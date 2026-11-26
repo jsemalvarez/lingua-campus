@@ -197,7 +197,8 @@ El resto de la familia no depende de la fecha y puede entrar cuando haya lugar:
 
 **Retomada el 2026-11-26 con el lote del cambio de año**
 ([`tareas/lote-2026-11-26.md`](../tareas/lote-2026-11-26.md), local): [FIN-37](#fin-37) (cerrar los
-cursos), [FIN-16](#fin-16), [FIN-18](#fin-18), [FIN-19](#fin-19), la parte 2 de [BUG-08](#bug-08) y
+cursos), [ARQ-20](#arq-20) (archivar y eliminar), [FIN-09](#fin-09) (la deuda del curso terminado),
+[FIN-16](#fin-16), [FIN-18](#fin-18), [FIN-19](#fin-19), la parte 2 de [BUG-08](#bug-08) y
 [FEAT-36](#feat-36) (las salidas). [FIN-15](#fin-15) queda afuera hasta decidir si dos señas del mismo
 alumno pueden ser a propósito.
 
@@ -361,6 +362,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [ARQ-17](#arq-17) | P1 · antes de fin de 2026 | Supabase retira las claves heredadas y prod puede estar usándolas | [ ] |
 | [ARQ-18](#arq-18) | P2 | Mostrar una fecha, sólo con `dates.ts`: faltan ocho archivos | [ ] |
 | [ARQ-19](#arq-19) | P2 | Finanzas lee la caja entera para mostrar veinte renglones | [ ] |
+| [ARQ-20](#arq-20) | P2 | Archivar y eliminar: hoy son una sola acción con cinco nombres | [ ] |
 | [PED-01](#ped-01) | P1 | Generar la práctica desde `topic`/`content` con un botón | [x] |
 | [PED-02](#ped-02) | P1 | Devolver el `weakArea` agregado al docente | [ ] |
 | [PED-03](#ped-03) | P1 | Validez de la evaluación de pronunciación | [ ] |
@@ -1703,6 +1705,10 @@ vuelve. Está en [FIN-26](#fin-26), junto con las otras formas de conciliar una 
 
 ### 🗣️ Ampliado por el cliente — 2026-09-02 · activos, y en cursos activos
 
+> **Corregido el 2026-11-26: el criterio «en cursos activos» no lo pidió el instituto.** Lo puso el
+> dueño o salió de una charla con otra sesión: Patricia no pide en esos términos. Se deja el texto
+> como estaba para que se entienda de dónde salió el filtro. La regla nueva está al final de esta ficha.
+
 **Pedido.** Que los deudores que muestra la pantalla sean los de **alumnos activos en cursos
 activos**.
 
@@ -1790,6 +1796,39 @@ una:
 | Con Ámbar Pastor en la papelera un momento ($ 49.000) | Por defecto 66 deudores y $ 4.712.700, con *«1 cuota de un alumno dado de baja o de un curso que no está activo no se ve en esta vista. Ver todos»*; *Alumnos dados de baja (1)*; el enlace lleva a *Todos (67)*, $ 4.761.700 |
 
 Ámbar volvió a activa después de la prueba.
+
+### Decidido — 2026-11-26 · terminar el curso no esconde la deuda: la esconde archivar al alumno
+
+**De dónde sale.** De [FIN-37](#fin-37): en diciembre se cierran 29 de los 30 cursos, y con el filtro de
+arriba la deuda de todos ellos sale de la vista por defecto, justo cuando hay que ir a cobrarla.
+
+**Las tres situaciones reales, contadas por el dueño ese día:**
+
+1. **Cursa y debe**, porque los padres se colgaron o por otra situación particular.
+2. **Terminó el curso debiendo**, y al año siguiente vuelve a cursar y paga sin problema.
+3. **Debe y no vuelve más.**
+
+**Por qué el filtro de arriba no sirve para ninguna de las tres.** Mira el curso **de cada cuota**, no
+la situación del alumno ([`debtors/page.tsx`](../src/app/payments/debtors/page.tsx)). En enero esconde
+las tres. Y la 2 queda escondida **aunque el alumno vuelva**: cursa en un curso activo de 2027, pero
+la cuota es del curso de 2026, que está terminado. El cobro sí la ofrece —el formulario trae toda la
+deuda del alumno, de cualquier curso, y elige primero la más vieja ([FIN-35](#fin-35))—, pero en Deudores
+no está.
+
+**La regla nueva.** Lo único que saca una deuda de la vista por defecto es **una decisión del instituto
+sobre el alumno: archivarlo** ([ARQ-20](#arq-20)). Terminar el curso no esconde nada. Cada alumno se
+muestra con su situación al lado:
+
+- **1** figura como «cursando», como hoy.
+- **2** figura como «terminó el curso». Cuando se inscribe en 2027 pasa a «cursando», con la deuda vieja a
+  la vista.
+- **3** figura igual que la 2 hasta que empieza el año siguiente y no se inscribe. Ahí el sistema dice lo
+  que sabe —«terminó el curso y no tiene curso este año»—, no que no vuelve, porque eso no lo sabe. Cuando
+  el instituto da la deuda por perdida, archiva al alumno y la deuda pasa a la vista de archivados, donde
+  sigue a mano. Perdonarla todavía no existe: es [FIN-26](#fin-26).
+
+«Dejaron el curso» y «Cursos que no están activos» pueden seguir como filtros del selector; ya no
+recortan la vista por defecto.
 
 ---
 
@@ -4177,8 +4216,9 @@ exámenes.
   que corresponde.
 - **Deudores abre en «activos en cursos activos»** ([FIN-09](#fin-09)): la deuda de un curso terminado
   sale de la vista por defecto, aunque sigue en el selector. Cerrar un curso a mediados de diciembre
-  saca de esa vista la cuota de diciembre que sus alumnos todavía no pagaron. Lo pidió el instituto,
-  pero sin esta fecha a la vista. Se decide con el ensayo delante y sin taparlo con un aviso.
+  saca de esa vista la cuota de diciembre que sus alumnos todavía no pagaron. **Decidido el mismo día**:
+  terminar el curso deja de esconder la deuda; la esconde sólo archivar al alumno (ver la regla nueva al
+  final de [FIN-09](#fin-09)).
 - **No tiene vuelta atrás desde la aplicación.** No hay acción que devuelva el curso o sus inscripciones
   a `ACTIVE`. La confirmación ([`FinishCourseButton.tsx`](../src/app/courses/components/FinishCourseButton.tsx))
   pregunta *«¿Finalizar curso …?»*; el texto de la tarjeta explica que archiva el grupo y marca a los
@@ -11398,6 +11438,66 @@ indicadores del mes, busca y pagina.
 
 **Por qué no entró en la tanda del 24/11.** De esa consulta salen los indicadores, los movimientos y el buscador: es
 lo más delicado de Finanzas y el pase no lo empeora. Va aparte, con su propia prueba contra los números de hoy.
+
+---
+
+<a id="arq-20"></a>
+## ARQ-20 · Archivar y eliminar: hoy son una sola acción con cinco nombres · **P2**
+
+**Pedido del dueño (2026-11-26).** Los nombres y las acciones tienen que ser consistentes: **archivar es
+archivar y eliminar es eliminar.** Eliminar es un borrado lógico ([ARQ-05](#arq-05)), no físico, pero
+para el sistema lo eliminado está eliminado.
+
+**Hoy es una sola acción.** [`softDeleteStudent`](../src/app/students/[id]/actions.ts) pasa al alumno a
+`DELETED`, y `restoreStudentAction` lo devuelve. Cada pantalla la llama distinto:
+
+| Dónde | Cómo la llama |
+|---|---|
+| Botón de la ficha ([`StudentDangerZone.tsx`](../src/app/students/[id]/StudentDangerZone.tsx)) | «Eliminar Estudiante» |
+| Texto al lado del botón | «Dar de baja al estudiante (borrado lógico)» |
+| Confirmación | «¿…eliminar este estudiante? … será dado de baja … Esta acción se puede revertir» |
+| Pestaña de Alumnos | «Archivados» |
+| Error si tiene un curso activo | «…antes de enviarlo a la papelera» |
+| Deudores | «Alumnos dados de baja» |
+| Ayuda ([`help/page.tsx`](../src/app/dashboard/help/page.tsx)) | «inactivo o eliminado … se archiva» |
+
+Son cinco verbos: eliminar, dar de baja, archivar, mandar a la papelera y dejar inactivo. Con los
+docentes pasa lo mismo: «Eliminar profesor», «Dar de baja al profesor (borrado lógico)», y
+`docentes.eliminar` dice «Dar de baja un docente» en el registro de errores.
+
+**Las dos acciones, como se entendió el pedido** (a confirmar al tomar la ficha):
+
+- **Eliminar** es lo que hace hoy el botón, y se queda con `DELETED`. El alumno deja de existir para el
+  sistema: no aparece en listas, métricas ni Deudores. La fila queda en la base y se puede restaurar
+  desde «Eliminados». Es para lo cargado por error: un duplicado, una prueba.
+- **Archivar** es nueva: el alumno se fue del instituto. Sale de las listas de todos los días, pero su
+  historia y su deuda siguen existiendo, cada una en su lugar: «Archivados» en Alumnos y en Deudores.
+  Se reactiva si vuelve, y la deuda vuelve con él. Es lo único que saca una deuda de la vista por defecto
+  de Deudores ([FIN-09](#fin-09), decidido el 26/11).
+
+**Lo que lleva.**
+
+1. **Un estado propio para el archivado** (`ARCHIVED`), al lado de `DELETED`. `Student.status` es texto,
+   así que no hay enum que migrar, pero hay que revisar cada lugar que mira `DELETED`: la pestaña, Deudores
+   y la preinscripción, que distingue al que vuelve
+   ([`inscription/actions.ts`](../src/app/inscription/actions.ts)). El login ya deja entrar sólo a los
+   `ACTIVE` ([`auth.ts`](../src/lib/auth.ts)), así que el archivado no entra sin tocar nada.
+2. **Un solo verbo por acción en todos los textos**: botón, confirmación, pestaña, errores, Deudores,
+   ayuda y registro de errores.
+3. **Los 33 alumnos que hoy están en `DELETED` en prod se quedan como eliminados**, que es lo que decía
+   el botón. Ninguno tiene cuotas impagas (medido el 26/11), así que el cambio no mueve plata. Si alguno
+   era un alumno que se fue, se lo archiva a mano.
+4. **Docentes**, con la misma regla.
+
+**Lo que queda por definir.** Si la cuota impaga de un eliminado sigue contando como deuda en algún lado;
+sus cobros ya están en la caja y no se tocan. Y la preinscripción, que hoy se borra de verdad con
+«Borrar Inscripción» y es el primer caso del inventario de [ARQ-05](#arq-05).
+
+**La regla vale para todo el sistema**, no sólo para alumnos y docentes: cada vez que [ARQ-05](#arq-05)
+convierta un borrado, la acción se llama por lo que hace.
+
+**Relacionado.** [ARQ-05](#arq-05) (el borrado lógico), [FIN-09](#fin-09) (qué esconde Deudores),
+[FIN-37](#fin-37) (el cierre de los cursos), [SEC-12](#sec-12) (el login mira el estado).
 
 ---
 
