@@ -195,6 +195,12 @@ en curso.
 El resto de la familia no depende de la fecha y puede entrar cuando haya lugar:
 [FIN-15](#fin-15), [FIN-16](#fin-16), [FIN-17](#fin-17) y [FIN-19](#fin-19).
 
+**Retomada el 2026-11-26 con el lote del cambio de año**
+([`tareas/lote-2026-11-26.md`](../tareas/lote-2026-11-26.md), local): [FIN-37](#fin-37) (cerrar los
+cursos), [FIN-16](#fin-16), [FIN-18](#fin-18), [FIN-19](#fin-19), la parte 2 de [BUG-08](#bug-08) y
+[FEAT-36](#feat-36) (las salidas). [FIN-15](#fin-15) queda afuera hasta decidir si dos señas del mismo
+alumno pueden ser a propósito.
+
 ### Sobre intercalar features del cliente
 
 Este orden asume que no aparece nada nuevo, cosa que no va a pasar. La regla práctica: los pedidos
@@ -258,6 +264,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FIN-34](#fin-34) | P2 | Un cobro de después de las 21 aparece al día siguiente en los movimientos | [x] |
 | [FIN-35](#fin-35) | P1 | El cobro elige sola la cuota más nueva | [x] |
 | [FIN-36](#fin-36) | P2 | Anular un adelanto no le saca el saldo a favor al alumno | [x] |
+| [FIN-37](#fin-37) | P2 · antes de cerrar los cursos | «Finalizar curso» nunca se usó con alumnos, y en diciembre se usa en casi todos | [ ] |
 | [BUG-01](#bug-01) | P1 | El alumno que entra con DNI no puede guardar prácticas | [x] |
 | [BUG-02](#bug-02) | P1 | Borrar una clase con prácticas hechas falla | [x] |
 | [BUG-03](#bug-03) | P1 | Vaciar las frases de una clase ya practicada falla | [x] |
@@ -331,9 +338,10 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FEAT-30](#feat-30) | P3 | Que la familia vea todas las clases del curso y en cuáles estuvo | [ ] |
 | [FEAT-31](#feat-31) | P2 | 🗣️ Ver los gastos cargados, filtrados por mes | [x] |
 | [FEAT-32](#feat-32) | P1 | 🗣️ El boletín del tutor está al final de la página y abre en el primer período | [x] |
-| [FEAT-33](#feat-33) | P3 | 🗣️ Incorporar las clases particulares al sistema | [ ] |
+| [FEAT-33](#feat-33) | P3 · en el radar para 2027 | 🗣️ Incorporar las clases particulares al sistema, y los alumnos de apoyo | [ ] |
 | [FEAT-34](#feat-34) | P3 | Que cada instituto conecte su Mercado Pago y la familia pague la cuota desde el campus | [ ] |
 | [FEAT-35](#feat-35) | P3 | Preguntarle al campus por el instituto y que conteste con los datos de las pantallas | [ ] |
+| [FEAT-36](#feat-36) | P2 | Salidas: armarlas como un curso, cargar quiénes van y saber quién pagó | [ ] |
 | [ARQ-01](#arq-01) | P2 | Multi-tenancy manual: FK e índices faltantes | [ ] |
 | [ARQ-02](#arq-02) | P2 | Pooling de conexiones Prisma/Supabase | [ ] |
 | [ARQ-03](#arq-03) | P2 | Dominios hardcodeados en `tenant.ts` | [ ] |
@@ -811,6 +819,34 @@ Menos de lo que parece, y en un punto la mejora:
   pasa a depender del instituto, así que `isDefaultForUser` necesita saber cuál. Vuelve a tocar las
   diez escrituras. Es mecánico, pero hay que contarlo.
 
+### Decidido — 2026-11-26 · los adultos arman su contraseña desde un correo; los chicos siguen con el DNI
+
+**Cambia la modalidad, y reemplaza el orden recomendado de arriba para los adultos.** Tutores,
+docentes y alumnos mayores de edad dejan de recibir una contraseña: al darlos de alta les llega un
+correo con un enlace para que elijan la suya. No hay contraseña por defecto, ni una aleatoria que
+dictar, ni un secreto compartido. Los alumnos chicos siguen como hoy, con el DNI.
+
+**Lo que ya existe para hacerlo.** La recuperación de [FEAT-05](#feat-05) ya manda por Resend un enlace
+de un solo uso (`PasswordResetToken`, que distingue `USER` de `STUDENT`). El alta sería el mismo enlace
+con otro texto y otro vencimiento. «Mayor» ya tiene corte en el campus: 18 años con `ageOn`, el mismo
+que usa el formulario de inscripción.
+
+**Lo que cambia en las otras fichas.**
+
+- [SEC-11](#sec-11) deja de hacer falta para las cuentas nuevas de adultos, porque no hay contraseña
+  por defecto que cambiar. Sigue sirviendo para las que ya existen con alguna de las ocho de la tabla:
+  la métrica 6 de [FEAT-11](#feat-11) dice cuántas son.
+- La contraseña aleatoria mostrada una sola vez queda descartada para los adultos.
+- Para los chicos sigue valiendo lo de arriba: el DNI es un secreto flojo, asumido a sabiendas.
+
+**Lo que queda por charlar**, antes de diseñar:
+
+- El adulto sin correo cargado, o con uno que rebota.
+- Las cuentas que ya existen: si a todas les llega el correo de una vez, o al próximo ingreso.
+- El alumno que cumple 18 durante la cursada, y el que entra por la preinscripción pública
+  (`inscripcion123`).
+- El personal —dirección y secretaría— no estaba en la lista; por la misma lógica entraría.
+
 ---
 
 <a id="sec-07"></a>
@@ -1010,6 +1046,10 @@ Sin proveedor de correo, sin SPF ni DKIM, sin esperar a nada.
 **Relacionado.** [SEC-06](#sec-06) es la otra mitad y va después. [FEAT-11](#feat-11) aporta el
 número: cuántas cuentas siguen con la contraseña por defecto, partido en alumnos, tutores y
 profesores, que es la barra de avance de este despliegue y termina en cero.
+
+> **2026-11-26 · Achicada por la decisión de [SEC-06](#sec-06).** Los adultos nuevos van a elegir su
+> contraseña desde un correo, así que para ellos esta compuerta no hace falta. Queda para las cuentas
+> que ya existen con una contraseña por defecto, y los chicos siguen con el DNI.
 
 ---
 
@@ -4113,6 +4153,50 @@ Anular un adelanto descuenta el saldo, con **la misma regla que anular un cobro 
 anulaciones a la vez no pueden descontar dos veces.
 
 **En stage.** Con $2.000 de saldo: un adelanto de $1.500 lo lleva a $3.500 y anularlo lo devuelve a $2.000. Usado en la matrícula, anularlo no deja y la nombra; anulando antes la aplicación, sí. Se repitió el cobro con excedente de Octavio, cuyo código se movió: $7.000 de saldo, y $0 al anularlo.
+
+---
+
+<a id="fin-37"></a>
+## FIN-37 · «Finalizar curso» nunca se usó con alumnos, y en diciembre se usa en casi todos · **P2 · antes de cerrar los cursos**
+
+**De dónde sale (2026-11-26).** Armando el lote del cambio de año. Medido en producción ese día:
+**29 de los 30 cursos activos terminan en noviembre o diciembre** (28 en diciembre, uno en noviembre,
+uno sin fecha de fin) y **no hay ninguna inscripción `FINISHED`**. El único curso terminado,
+*Pre-adolescents 1 M-J early shift*, se cerró sin alumnos activos —ver [FEAT-18](#feat-18)—, así que el
+botón no corrió nunca sobre un grupo con alumnos. En diciembre va a correr sobre unas doscientas
+inscripciones.
+
+**Lo que hace.** [`finishCourseAction`](../src/app/courses/actions.ts) pasa en una transacción el curso
+a `FINISHED` y todas sus inscripciones `ACTIVE` a `FINISHED`. Nada más: no mira cuotas, boletines ni
+exámenes.
+
+**Lo que cambia, leído en el código** (no visto por pantalla):
+
+- La asistencia y las notas del curso quedan de sólo lectura ([`lessonAccess.ts`](../src/lib/lessonAccess.ts)).
+- El generador mensual deja de emitirle cuotas ([`monthlyFees.ts`](../src/lib/monthlyFees.ts)), que es lo
+  que corresponde.
+- **Deudores abre en «activos en cursos activos»** ([FIN-09](#fin-09)): la deuda de un curso terminado
+  sale de la vista por defecto, aunque sigue en el selector. Cerrar un curso a mediados de diciembre
+  saca de esa vista la cuota de diciembre que sus alumnos todavía no pagaron. Lo pidió el instituto,
+  pero sin esta fecha a la vista. Se decide con el ensayo delante y sin taparlo con un aviso.
+- **No tiene vuelta atrás desde la aplicación.** No hay acción que devuelva el curso o sus inscripciones
+  a `ACTIVE`. La confirmación ([`FinishCourseButton.tsx`](../src/app/courses/components/FinishCourseButton.tsx))
+  pregunta *«¿Finalizar curso …?»*; el texto de la tarjeta explica que archiva el grupo y marca a los
+  alumnos, pero no que no se puede deshacer.
+
+**Lo que no se sabe, y es lo que hay que ensayar.** Qué ven después la familia y el alumno —la portada
+del tutor, Progreso, el boletín firmado, los pagos, la práctica—, y qué pasa con un boletín programado
+o un examen final pendiente del curso que se cierra.
+
+**El arreglo empieza por el ensayo.** Con el backup de prod restaurado en stage, finalizar dos cursos
+—uno con cuotas de diciembre impagas y otro con boletín del 3.er trimestre— y recorrer las pantallas de
+los cuatro roles con los números predichos antes de mirar. Cada cosa que aparezca va con su ficha. Lo
+que ya se ve que falta, a confirmar ahí: una forma de deshacer el clic equivocado, y que la
+confirmación diga lo que cambia.
+
+**Relacionado.** [FIN-09](#fin-09) (la vista de deudores), [FEAT-18](#feat-18) (las tres listas del curso),
+[FIN-16](#fin-16) (el generador, que es la otra punta del cambio de año), [FIN-30](#fin-30) (volver a un
+curso, que tampoco tiene camino propio).
 
 ---
 
@@ -10123,6 +10207,23 @@ o las lleva fuera del sistema. Lo que ya haya cargado dice cuál de los tres pun
 [FEAT-14](#feat-14) (el carrito: un paquete de clases es varias cuotas en un solo cobro),
 [FIN-29](#fin-29) (la cuota que se emite al inscribir, que una particular por clase no seguiría).
 
+### En el radar para 2027 — 2026-11-26 · los alumnos de apoyo
+
+**Lo que agrega.** No son sólo particulares sueltas: son **alumnos de apoyo**, chicos que van a clases
+particulares para reforzar lo que ven en el colegio. Para el año que viene la aplicación los tiene que
+poder llevar.
+
+**Lo que cambia respecto de lo de arriba.**
+
+- **El contenido de la clase sale del colegio**, no del programa del instituto. La práctica atada a la
+  clase —el diferencial, ver la tesis del módulo pedagógico— le sirve igual: la clase de apoyo registra
+  lo que se reforzó y la práctica sale de ahí.
+- **La cuarta pregunta de arriba pasa a ser la primera**: si el alumno de apoyo es además alumno de un
+  curso del instituto, o sólo de la particular.
+- Siguen en pie las tres trabas de arriba: el cobro, la liquidación del docente y la agenda.
+
+**Cuándo.** Para el comienzo de 2027, a charlar antes de diseñar. Sigue en P3 hasta que se defina.
+
 ---
 
 <a id="feat-34"></a>
@@ -10297,6 +10398,68 @@ pantalla, no antes.
 
 **Relacionado.** [SEC-07](#sec-07) y [PED-07](#ped-07) (el tope), [PED-04](#ped-04) (guardar lo que se
 le escribe a la IA), [PED-05](#ped-05) (las fallas de los proveedores).
+
+---
+
+<a id="feat-36"></a>
+## FEAT-36 · Salidas: armarlas como un curso, cargar quiénes van y saber quién pagó · **P2**
+
+**Pedido (2026-11-26).** Poder crear una salida como se crea un curso, que la secretaría vaya
+cargando a los alumnos que van, ponerle un precio y saber quiénes pagaron y cuánto.
+
+**Hoy se cobra, pero no se sabe quién falta.** El ingreso suelto tiene la categoría *«Excursión /
+Salida»* ([`cashCategories.ts`](../src/lib/cashCategories.ts)) y el instituto ya la usó. Medido en
+producción el 26/11: una salida de noviembre, a $ 18.000 por alumno, cobrada entre el 30/10 y el 12/11.
+
+| | |
+|---|---|
+| Cobros válidos | 34, por $ 594.000, de 32 alumnos |
+| Pagaron $ 18.000 de una vez | 30 |
+| Pagó en dos partes, $ 10.000 + $ 8.000 | 1 |
+| Figura dos veces con $ 18.000 | 1: dos hermanos cobrados a uno, o un cobro repetido; el sistema no lo puede decir |
+| Anulados | 3, uno de ellos de $ 180.000 |
+
+Lo que no se puede contestar: **quién va y todavía no pagó**, ni cuánto falta en total. No hay lista
+de los que van, y el pago en dos partes son dos ingresos sueltos que nada suma.
+
+**La forma recomendada: que la salida emita una cuota por alumno.** Una `Fee` de un tipo nuevo,
+`OUTING`, que apunte a la salida y venza el día de la salida, igual que el derecho de examen vence el
+día del examen ([`feeDue.ts`](../src/lib/feeDue.ts)). Con eso, lo que el cobro ya sabe hacer sirve sin
+escribirlo de nuevo: el pago parcial y el *«quedan $ X»* ([FIN-32](#fin-32)), el recibo
+([FIN-31](#fin-31)), el saldo a favor, la anulación ([FIN-33](#fin-33)), Deudores, y los Pagos de la
+familia, que listan las cuotas del alumno. Seguir con el ingreso suelto obliga a armar al lado la
+deuda, el parcial y el recibo, y deja dos maneras de cobrar lo mismo.
+
+**Lo que lleva.**
+
+1. **Migración aditiva.** Un modelo `Outing` (instituto, nombre, fecha, precio, descripción, estado),
+   `OUTING` en `FeeType` y `Fee.outingId`, con una única `[outingId, studentId]`: la única de `Fee` no
+   la alcanza, porque estas cuotas van sin inscripción, el mismo hueco de la matrícula anticipada
+   ([FIN-15](#fin-15)).
+2. **Una pantalla de salidas como la de cursos.** Crear la salida y, adentro, la lista de los que van con
+   lo pagado y lo que falta. Sumar alumnos de a uno o un curso entero de una vez. Sacar a uno que al
+   final no va sigue la regla de cualquier cuota ([FIN-33](#fin-33)).
+3. **La etiqueta de la cuota.** [`formatFeeLabel`](../src/lib/utils.ts), la misma función que toca
+   [FIN-19](#fin-19), y la del portal del tutor, que tiene la suya propia (ver [FIN-17](#fin-17)).
+4. **Con la estética actual**: Inter, el verde #38b397 y los componentes de hoy. La pantalla se muestra
+   en un lienzo antes de escribir el código.
+
+**Lo de noviembre no se migra.** Es plata cobrada que ya está en la caja: convertirla tocaría asientos
+para ganar sólo la lista de una salida que ya pasó.
+
+**Para preguntarle al instituto antes de diseñar.**
+
+- ¿La salida es de un curso, o mezcla alumnos de varios?
+- ¿El precio es uno solo, o hay hermanos, becados o acompañantes que pagan otra cosa o nada?
+- ¿La familia tiene que ver la salida en el campus y firmar una autorización? La firma ya existe para
+  los informes ([FEAT-09](#feat-09)).
+
+**Por qué P2.** El instituto ya la necesitó y la resolvió a medias: cobró, pero sin forma de saber quién
+falta.
+
+**Relacionado.** [FIN-17](#fin-17) (la cuota de examen, el antecedente más cercano), [FIN-19](#fin-19)
+(la etiqueta), [FIN-15](#fin-15) (la restricción que no alcanza a las cuotas sin inscripción),
+[FEAT-14](#feat-14) (el carrito), [FEAT-09](#feat-09) (la firma).
 
 ---
 
