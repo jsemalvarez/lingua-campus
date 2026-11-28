@@ -2205,6 +2205,50 @@ son gratis o un error). La contrapartida es que no se puede bonificar el 100% po
 hay que borrar la cuota. La política de repartir los descuentos entre los cursos existe justamente
 para no necesitar el cero.
 
+### El descuento a la vista en Movimientos — 2026-11-28 · rama `feat/descuento-en-movimientos` · verificado por pantalla en local
+
+**El caso (26/11/2026).** Un derecho de examen de $60.000: $3.000 en efectivo el 10/11 y, el 24/11,
+$27.000 por transferencia con $30.000 de descuento, que lo dejó saldado. Patricia preguntó por qué el
+sistema mostraba $27.000 si el examen valía $60.000, y nadie pudo reconstruirlo: buscando al alumno
+en Movimientos se veían los dos cobros y nada más. El descuento estaba sólo en el recibo del 24/11.
+Lo que hizo la persona: cargó la diferencia como descuento para que el total diera lo transferido, y
+la pantalla de prod le confirmó «Se cancela parte de la deuda» (eso es [FIN-32](#fin-32), ya resuelto
+en `stage`). Lo que no permitía el sistema: ver después que hubo un descuento.
+
+**Lo que se hizo**, con el lienzo aprobado (https://claude.ai/artifact/Rn5FjqQGN6LN77eVXKTQiG), en
+[`TransactionTable.tsx`](../src/app/payments/components/TransactionTable.tsx) y
+[`payments/page.tsx`](../src/app/payments/page.tsx):
+
+- El descuento de un cobro que trajo plata va debajo del monto, más chico, en el índigo de
+  «Descuentos Otorgados». Al pasar el mouse o al tocarlo, el globo dice «Descuento». El del 100% ya
+  tenía su propia fila.
+- Al lado de «INGRESO», un ícono por forma de pago, con los mismos grupos que Cobros
+  (`collectionGroup` y `collectionMethodLabel` de [`collections.ts`](../src/lib/collections.ts)):
+  billete, banco, tarjeta (tarjeta, Mercado Pago u otra) y círculo punteado (la carga inicial, sin
+  operador). En gris: la transferencia es índigo en Cobros y acá se confundiría con el descuento. El
+  globo dice «Forma de pago · Transferencia». Las anulaciones y los gastos no lo llevan.
+- Nada más. El operador sigue siendo un ícono que se consulta. Decisión del dueño: «información
+  visual acotada, que nutre y no contamina»; quedaron afuera el estado de la cuota en el renglón y
+  abrir la cuota desde la fila.
+- `Hint` acepta un globo sin texto y abierto hacia la izquierda, para no tapar el importe.
+
+**Verificado** en local, con la rama sobre una copia del backup de prod del 26/11 01:54 migrada a
+`stage`, con la cuenta de Patricia y buscando el apellido. Lo esperado se anotó antes de mirar:
+
+| Cobro | Esperado | Se vio |
+|---|---|---|
+| 24/11, examen | banco, +$27.000 y 30.000 debajo | igual |
+| 10/11, examen | billete, +$3.000, sin descuento | igual |
+| 01/09, cuota de septiembre | billete, +$49.000 y 3.000 | igual |
+| 10/08, cuota de julio de otro alumno de la familia | banco, +$65.000 y 7.000 | igual |
+| 15/06, cuotas de la carga inicial | círculo punteado, «Sin registro»; 3.000 en una | igual |
+| Anulaciones | sin ícono de forma de pago | igual |
+
+En oscuro y en claro. A 375 de ancho, el globo se abre al tocar y la página no se ensancha.
+
+**Lo que sigue abierto de FIN-13:** el motivo del descuento, que no se guarda, y el operador en el
+pago mismo (hoy se lee del asiento).
+
 ---
 
 <a id="fin-14"></a>

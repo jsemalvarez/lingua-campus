@@ -329,6 +329,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         // se muestra: es la única huella en la caja de quién perdonó la cuota, y desde
         // acá se anula. Su contra-asiento es un ADJUSTMENT y queda afuera. FIN-32.
         const isFullDiscount = t.type === "PAYMENT" && t.amount === 0 && (t.payment?.discount ?? 0) > 0;
+        // Plata que entró: lleva su forma de pago, agrupada como en Cobros para que
+        // las dos pantallas digan lo mismo del mismo cobro.
+        const isIncome = (t.type === "PAYMENT" || t.type === "MISC_INCOME") && !isFullDiscount;
 
         const entityId = t.paymentId || t.expenseId || t.miscIncomeId;
         const originalId = entityId || t.id;
@@ -362,6 +365,13 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                 : Math.abs(t.amount),
             isCreditApplication,
             isFullDiscount,
+            // El descuento de un cobro que sí trajo plata. Sin él, «+$27.000» se lee
+            // como un pago parcial cuando canceló $57.000 de la cuota: pasó con el
+            // examen de un alumno el 24/11/2026 y nadie pudo reconstruirlo. El del
+            // 100% ya tiene su propia fila. FIN-13.
+            discount: t.type === "PAYMENT" && !isFullDiscount ? (t.payment?.discount ?? 0) : 0,
+            methodGroup: isIncome ? collectionGroup(t) : null,
+            methodLabel: isIncome ? collectionMethodLabel(t) : null,
             type: t.amount >= 0 ? "INCOME" as const : "EXPENSE" as const,
             status: t.status,
             method: t.method,

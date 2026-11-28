@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, type ReactNode } from "react";
-import { Search, Wallet, Percent, ArrowUpRight, ArrowDownLeft, ChevronLeft, ChevronRight, FileText, User } from "lucide-react";
+import { Search, Wallet, Percent, ArrowUpRight, ArrowDownLeft, ChevronLeft, ChevronRight, FileText, User, Banknote, Landmark, CreditCard, CircleDashed } from "lucide-react";
 import { formatDate } from "@/lib/dates";
+import type { CollectionGroup } from "@/lib/collections";
 import { TransactionActions } from "./TransactionActions";
 import { useRouter, usePathname } from "next/navigation";
 
@@ -32,6 +33,11 @@ interface Transaction {
     isCreditApplication?: boolean;
     /** Cuota saldada con un descuento del 100%: tampoco movió caja. Ver FIN-32. */
     isFullDiscount?: boolean;
+    /** El descuento de un cobro que trajo plata; 0 si no tuvo. FIN-13. */
+    discount?: number;
+    /** La forma de pago de lo que entró, agrupada como en Cobros. `null` si no entró plata. */
+    methodGroup?: CollectionGroup | null;
+    methodLabel?: string | null;
 }
 
 interface TransactionTableProps {
@@ -55,6 +61,15 @@ const KIND: Record<Kind, { label: string; text: string; icon: string }> = {
     discount: { label: "DESCUENTO 100%", text: "text-indigo-700 dark:text-indigo-400", icon: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400" },
 };
 
+// Los íconos de Cobros, en gris: en color, la transferencia —índigo allá— se
+// confundiría con el descuento, que es índigo acá.
+const METHOD_ICON: Record<CollectionGroup, ReactNode> = {
+    efectivo: <Banknote size={13} />,
+    transferencia: <Landmark size={13} />,
+    otras: <CreditCard size={13} />,
+    "sin-registro": <CircleDashed size={13} />,
+};
+
 /** Lo que no entró ni salió de la caja: se muestra sin signo y con «no mueve caja». */
 function movesNoCash(tx: Transaction) {
     return !!tx.isCreditApplication || !!tx.isFullDiscount;
@@ -75,23 +90,44 @@ function hasActions(tx: Transaction) {
 
 /**
  * Un dato que se consulta y no se lee en cada fila —la nota, quién cargó el
- * movimiento—: un ícono con el texto en un globo, al pasar el mouse o al tocarlo.
+ * movimiento, la forma de pago, qué es el número violeta—: el globo se abre al
+ * pasar el mouse o al tocarlo.
+ *
+ * Sin `text`, el globo dice sólo `label`. `side="left"` lo abre a la izquierda,
+ * para no tapar lo que está arriba (el importe, en el caso del descuento).
  */
-function Hint({ icon, label, text, className }: { icon: ReactNode; label: string; text: string; className: string }) {
+function Hint({ icon, label, text, ariaLabel, side = "top", className }: {
+    icon: ReactNode;
+    label: string;
+    text?: string;
+    ariaLabel?: string;
+    side?: "top" | "left";
+    className: string;
+}) {
+    const place = side === "left"
+        ? "right-full top-1/2 -translate-y-1/2 mr-2"
+        : "bottom-full left-1/2 -translate-x-1/2 mb-2";
+    const arrow = side === "left"
+        ? "left-full top-1/2 -translate-y-1/2 border-l-slate-800"
+        : "top-full left-1/2 -translate-x-1/2 border-t-slate-800";
     return (
         <span className="relative group/tooltip inline-flex">
             <button
                 type="button"
-                aria-label={`${label}: ${text}`}
+                aria-label={ariaLabel ?? (text ? `${label}: ${text}` : label)}
                 className={`flex cursor-help transition-opacity ${className}`}
                 onClick={(e) => e.preventDefault()}
             >
                 {icon}
             </button>
-            <span role="tooltip" className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tooltip:block group-focus-within/tooltip:block w-max max-w-[220px] bg-slate-800 text-white text-[11px] sm:text-xs font-normal normal-case tracking-normal px-3 py-2 rounded-lg shadow-xl z-50 whitespace-normal break-words pointer-events-none">
-                <span className="font-bold block mb-0.5 opacity-70">{label}</span>
-                {text}
-                <span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-800" />
+            <span role="tooltip" className={`absolute ${place} hidden group-hover/tooltip:block group-focus-within/tooltip:block w-max max-w-[220px] bg-slate-800 text-white text-[11px] sm:text-xs font-normal normal-case tracking-normal px-3 py-2 rounded-lg shadow-xl z-50 whitespace-normal break-words pointer-events-none`}>
+                {text ? (
+                    <>
+                        <span className="font-bold block mb-0.5 opacity-70">{label}</span>
+                        {text}
+                    </>
+                ) : label}
+                <span className={`absolute ${arrow} border-4 border-transparent`} />
             </span>
         </span>
     );
@@ -110,11 +146,28 @@ function MovementIcon({ tx }: { tx: Transaction }) {
 
 function Amount({ tx }: { tx: Transaction }) {
     const voided = tx.status === "VOIDED";
-    return (
+    const amount = (
         <span className={`font-bold tabular-nums tracking-tight whitespace-nowrap ${KIND[kindOf(tx)].text} ${voided ? "line-through" : ""}`}>
             {/* Sin `+` ni `-`: no entró ni salió plata. El importe está para
                 reconocer cuál es, no para sumarlo a la caja. */}
             {movesNoCash(tx) ? "" : tx.type === "INCOME" ? "+" : "-"}${tx.amount.toLocaleString("es-AR")}
+        </span>
+    );
+    if (!tx.discount) return amount;
+
+    // El descuento, abajo y más chico, en el índigo de «Descuentos Otorgados»: lo
+    // que se le restó a la cuota además de lo que entró. Qué es, lo dice el globo.
+    const discount = tx.discount.toLocaleString("es-AR");
+    return (
+        <span className="inline-flex flex-col items-end gap-0.5">
+            {amount}
+            <Hint
+                icon={<span className={`text-xs font-semibold tabular-nums ${voided ? "line-through" : ""}`}>{discount}</span>}
+                label="Descuento"
+                ariaLabel={`Descuento: $${discount}`}
+                side="left"
+                className={KIND.discount.text}
+            />
         </span>
     );
 }
@@ -141,6 +194,18 @@ function MovementText({ tx, trailing }: { tx: Transaction; trailing?: ReactNode 
                     vez de bajar entero y dejar «ANULACIÓN ·» suelto arriba. */}
                 <p className="min-w-0 text-sm leading-snug">
                     <span className={`text-[11px] font-bold tracking-wide ${kind.text}`}>{kind.label}</span>
+                    {/* Cómo entró la plata, al lado de «INGRESO»: se distingue de un
+                        vistazo por la forma, y el nombre está en el globo. */}
+                    {tx.methodGroup && tx.methodLabel && (
+                        <span className="ml-1.5 inline-flex align-middle">
+                            <Hint
+                                icon={METHOD_ICON[tx.methodGroup]}
+                                label="Forma de pago"
+                                text={tx.methodLabel}
+                                className="text-muted-foreground hover:text-foreground focus:text-foreground"
+                            />
+                        </span>
+                    )}
                     <span aria-hidden="true" className="text-[11px] text-muted-foreground mx-1.5">·</span>
                     <span className={`font-semibold ${voided ? "line-through text-muted-foreground" : "text-foreground"}`}>
                         {tx.concept}
