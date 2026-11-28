@@ -2220,13 +2220,15 @@ en `stage`). Lo que no permitía el sistema: ver después que hubo un descuento.
 [`payments/page.tsx`](../src/app/payments/page.tsx):
 
 - El descuento de un cobro que trajo plata va debajo del monto, más chico, en el índigo de
-  «Descuentos Otorgados». Al pasar el mouse o al tocarlo, el globo dice «Descuento». El del 100% ya
-  tenía su propia fila.
+  «Descuentos Otorgados»: el 700 en claro y el 300 en oscuro (#a5b4fc, el del lienzo, un tono más
+  claro que la fila «DESCUENTO 100%»). Al pasar el mouse o al tocarlo, el globo dice «Descuento».
+  El del 100% ya tenía su propia fila.
 - Al lado de «INGRESO», un ícono por forma de pago, con los mismos grupos que Cobros
   (`collectionGroup` y `collectionMethodLabel` de [`collections.ts`](../src/lib/collections.ts)):
   billete, banco, tarjeta (tarjeta, Mercado Pago u otra) y círculo punteado (la carga inicial, sin
   operador). En gris: la transferencia es índigo en Cobros y acá se confundiría con el descuento. El
-  globo dice «Forma de pago · Transferencia». Las anulaciones y los gastos no lo llevan.
+  globo dice sólo cuál —«Transferencia»—, como en el lienzo; el lector de pantalla recibe «Forma de
+  pago: Transferencia». Las anulaciones y los gastos no lo llevan.
 - Nada más. El operador sigue siendo un ícono que se consulta. Decisión del dueño: «información
   visual acotada, que nutre y no contamina»; quedaron afuera el estado de la cuota en el renglón y
   abrir la cuota desde la fila.

@@ -157,6 +157,8 @@ function Amount({ tx }: { tx: Transaction }) {
 
     // El descuento, abajo y más chico, en el índigo de «Descuentos Otorgados»: lo
     // que se le restó a la cuota además de lo que entró. Qué es, lo dice el globo.
+    // En oscuro, un tono más claro que el de la fila «DESCUENTO 100%», como en el
+    // lienzo: a ese tamaño el 400 se apagaba al lado del verde del monto.
     const discount = tx.discount.toLocaleString("es-AR");
     return (
         <span className="inline-flex flex-col items-end gap-0.5">
@@ -166,7 +168,7 @@ function Amount({ tx }: { tx: Transaction }) {
                 label="Descuento"
                 ariaLabel={`Descuento: $${discount}`}
                 side="left"
-                className={KIND.discount.text}
+                className="text-indigo-700 dark:text-indigo-300"
             />
         </span>
     );
@@ -195,13 +197,15 @@ function MovementText({ tx, trailing }: { tx: Transaction; trailing?: ReactNode 
                 <p className="min-w-0 text-sm leading-snug">
                     <span className={`text-[11px] font-bold tracking-wide ${kind.text}`}>{kind.label}</span>
                     {/* Cómo entró la plata, al lado de «INGRESO»: se distingue de un
-                        vistazo por la forma, y el nombre está en el globo. */}
+                        vistazo por la forma, y el globo dice sólo cuál —«Transferencia»—:
+                        al lado de un ícono de billete, «Forma de pago» sobraba. El lector
+                        de pantalla sí lo recibe entero. */}
                     {tx.methodGroup && tx.methodLabel && (
                         <span className="ml-1.5 inline-flex align-middle">
                             <Hint
                                 icon={METHOD_ICON[tx.methodGroup]}
-                                label="Forma de pago"
-                                text={tx.methodLabel}
+                                label={tx.methodLabel}
+                                ariaLabel={`Forma de pago: ${tx.methodLabel}`}
                                 className="text-muted-foreground hover:text-foreground focus:text-foreground"
                             />
                         </span>
