@@ -4370,6 +4370,25 @@ Y las dos confirmaciones dicen lo que pasa, sin asustar:
 No lleva migración. Se verifica en la misma copia del ensayo, reabriendo uno de los dos cursos, con
 los números predichos antes de mirar.
 
+**Estado: resuelto en `feat/cambio-de-anio` (`aa93723`) y verificado por pantalla en la copia el
+2026-11-29; falta mezclarlo a `stage`.** Los arreglos 1 a 5 y «Reabrir curso». La regla «los que
+cursaron» (`ACTIVE` y `FINISHED`) quedó en un solo lugar,
+[`enrollmentStatus.ts`](../src/lib/enrollmentStatus.ts), junto con la etiqueta de la inscripción. La
+práctica abre también en el servidor ([`guard.ts`](../src/lib/practice/guard.ts) y
+`/api/practice/session`), no sólo en la lista. Lo visto, todo como se predijo:
+
+| Dónde | Visto |
+|---|---|
+| Hub académico de la tutora, hija del curso cerrado | «Curso terminado», su docente y la nota de octubre; la otra hija, «Curso activo» |
+| Alumno con el curso cerrado | inicio *«En este momento no estás cursando.»*; sus 3 prácticas; el servidor guarda la sesión |
+| Planilla del curso cerrado | 2.º trimestre 10 de 10, publicado; 3.º 0 de 10, en borrador, con los diez para cargar |
+| Ficha | «Finalizado» sin «Cambiar curso»; en una activa, «Cambiar curso» ofrece los 28 cursos activos y ninguno cerrado |
+| Reabrir *Adolescents 1* (con una cuota de noviembre quitada a mano para simular la que no se emitió) | curso y 5 inscripciones activas; una sola cuota nueva, la que faltaba, $ 52.000 |
+| Deudores, antes → después de reabrir | por defecto 45 · $ 4.100.700 → 48 · $ 4.360.700; cursos no activos 5 → 3 · $ 235.000; todos 50 → 51 |
+
+Aparte, de antes: sin ninguna asistencia tomada, el registro de faltas del tutor dice «Asistencia
+perfecta».
+
 **Relacionado.** [FIN-09](#fin-09) (la vista de deudores), [FEAT-18](#feat-18) (las tres listas del curso),
 [FIN-16](#fin-16) (el generador, que es la otra punta del cambio de año), [FIN-30](#fin-30) (volver a un
 curso, que tampoco tiene camino propio).
