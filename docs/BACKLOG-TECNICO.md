@@ -4344,7 +4344,31 @@ alumnos del curso, también el de los que no tienen ninguna nota, que ven un bol
 cuentan también las inscripciones finalizadas; «Cambiar curso» sólo sobre inscripciones activas y
 hacia cursos activos (el servidor también lo rechaza); la práctica y el hub académico muestran lo de
 los cursos terminados como terminado, sin pedirle nada a la familia; los textos. El 6 va con
-[ARQ-20](#arq-20) o aparte. Falta decidir **qué se hace con el clic equivocado**.
+[ARQ-20](#arq-20) o aparte. Lo del clic equivocado, abajo.
+
+### Decidido — 2026-11-29 · el clic equivocado se deshace con «Reabrir curso»
+
+En la página del curso finalizado, donde hoy está «Finalizar Curso», un botón **Reabrir curso** sólo
+para Dirección. Hace lo inverso de `finishCourseAction`, en una transacción:
+
+- El curso vuelve a `ACTIVE`, y sus inscripciones `FINISHED` vuelven a `ACTIVE`. Es exacto porque
+  `finishCourseAction` es lo único que pone `FINISHED` a una inscripción: no hay otra que se reactive
+  por error. Las `INCOMPLETE` siguen como estaban.
+- **Las consecuencias las resuelve el sistema**, no un cartel. Si mientras estuvo cerrado corrió el
+  generador del mes, a esas inscripciones les falta la cuota del mes en curso: la reapertura la emite
+  con la misma regla que el alta de una inscripción ([FIN-29](#fin-29), `monthlyFeesToIssue`, con
+  `skipDuplicates`). La que el instituto borró a mano no vuelve.
+
+Y las dos confirmaciones dicen lo que pasa, sin asustar:
+
+- **Finalizar:** *«Finalizar Children 3 L-M TT: sus 10 alumnos pasan a "finalizó el curso", el curso
+  deja de emitir cuotas y la asistencia y las notas quedan de sólo lectura. Si fue un error, se puede
+  reabrir.»*
+- **Reabrir:** *«Reabrir Children 3 L-M TT: sus 10 alumnos vuelven a estar cursando y, si ya se
+  emitieron las cuotas de este mes, se les emite la suya.»*
+
+No lleva migración. Se verifica en la misma copia del ensayo, reabriendo uno de los dos cursos, con
+los números predichos antes de mirar.
 
 **Relacionado.** [FIN-09](#fin-09) (la vista de deudores), [FEAT-18](#feat-18) (las tres listas del curso),
 [FIN-16](#fin-16) (el generador, que es la otra punta del cambio de año), [FIN-30](#fin-30) (volver a un
