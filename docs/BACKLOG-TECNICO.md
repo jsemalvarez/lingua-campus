@@ -4280,6 +4280,72 @@ los cuatro roles con los números predichos antes de mirar. Cada cosa que aparez
 que ya se ve que falta, a confirmar ahí: una forma de deshacer el clic equivocado, y que la
 confirmación diga lo que cambia.
 
+### Ensayo — 2026-11-28, en una copia local
+
+No en stage, que Patricia revisaba ese finde: el backup de prod del 26/11 01:54 restaurado en una base
+aparte del Postgres local, llevado al esquema de `stage` (`d4f1a54`), con el campus de la rama
+`feat/cambio-de-anio` y sin correos. Antes de cerrar nada, la docente de *Adolescents 1* cargó el
+3.er trimestre de un alumno y lo programó para el 29/11. Se finalizaron **Children 3 L-M TT** (10
+inscripciones, cuotas impagas, hermanos en otros cursos, boletines firmados) y **Adolescents 1** (5
+inscripciones, tres prácticas publicadas), y se recorrieron los cuatro roles con los números
+predichos antes de mirar.
+
+**Lo que coincidió con lo predicho:**
+
+| Dónde | Antes | Después |
+|---|---|---|
+| Portada de Dirección: cursos activos · alumnos en cursos | 30 · 196 | 28 · 181 |
+| Cursos › Historial | 1 | 3 (con 10 y 5 «que finalizaron») |
+| Deudores, vista por defecto | 51 · $ 4.595.700 | 45 · $ 4.100.700 |
+| Deudores, «Cursos que no están activos» | 0 | 6 · $ 495.000, los seis nombrados de antemano |
+| Portada de la docente: cursos · alumnos | 4 · 20 | — (se vio desde Dirección) |
+| Inicio del alumno | su curso | *«No tienes matrículas activas.»* |
+| Práctica del alumno | 3 prácticas | *«Todavía no hay prácticas»* |
+| Progreso del alumno | su curso | sigue el curso, el docente y *«Pagar cuotas pendientes (3)»* |
+| Boletines 1.º y 2.º, alumno y tutora | se ven | se ven, con las firmas |
+| Boletín del 3.er trimestre programado | — | aparece a las 00:00 del 29/11 con el curso ya cerrado |
+| Pagos de la tutora | — | noviembre del curso cerrado sigue pendiente; diciembre «en fecha»; examen «vence el 18/12» |
+
+La confirmación dice sólo *«¿Finalizar curso "…"?»* y, una vez hecho, no hay nada para volver.
+
+**Lo que apareció y no estaba previsto:**
+
+1. **La planilla de boletines del curso finalizado queda vacía.** Los tres trimestres dicen *«No hay
+   estudiantes activos inscritos en este curso para calificar»*, y el 1.º y el 2.º —publicados y
+   firmados— figuran «En borrador» con 0 de 0. La planilla y la publicación leen sólo inscripciones
+   `ACTIVE` ([`entries/route.ts`](../src/app/api/courses/[id]/reports/[templateId]/entries/route.ts),
+   [`publish/route.ts`](../src/app/api/courses/[id]/reports/[templateId]/publish/route.ts)); la
+   asistencia y las notas ya cuentan `FINISHED`. **Si un curso se cierra antes de cargar el 3.er
+   trimestre, ese boletín no se puede hacer.** El panel del curso, mientras, sigue diciendo «0/10».
+2. **«Cambiar curso» muda la historia de 2026.** La ficha lo sigue ofreciendo sobre la inscripción
+   finalizada. Probado de *Adolescents 1* a *Adolescents 2*: no crea inscripción, mueve la misma —sigue
+   `FINISHED`—; la cuota de noviembre pasa a decir «(Adolescents 2)», la alumna vuelve a la vista por
+   defecto de Deudores (46 · $ 4.152.700) y figura en *Adolescents 2* como «FINALIZADO» sin estar activa.
+   La ventana ofrece también cursos finalizados como destino. En enero es el camino que parece natural
+   para pasar a alguien a su curso de 2027.
+3. **A la familia le llega «Matriculación pendiente».** El hub académico del tutor dice, del hijo del
+   curso cerrado, *«Sin cursos activos — Aún no hemos registrado inscripciones este periodo. Contacta a
+   secretaría para asignar un curso»*
+   ([`GuardianAcademicsView.tsx`](../src/app/guardian/academics/components/GuardianAcademicsView.tsx)), y
+   *«Notas: sin calificaciones»* aunque la portada muestra una de octubre. En diciembre se lo diría a
+   todas las familias a la vez.
+4. **El alumno pierde la práctica del año** justo antes del verano: [`practice/page.tsx`](../src/app/practice/page.tsx)
+   lee sólo inscripciones activas, y el texto da a entender que nunca hubo.
+5. **Textos.** La ficha del alumno muestra el estado crudo «FINISHED»; la lista del curso cerrado se
+   sigue titulando «Listado oficial de estudiantes activos en este grupo»; el inicio del alumno dice
+   «matrículas» —que acá es el cobro— y tutea.
+6. **El curso finalizado sigue ofreciendo «Eliminar Curso por Completo»**, que borra horarios, clases,
+   asistencia e inscripciones ([ARQ-05](#arq-05)).
+
+Aparte, sin relación con cerrar el curso: publicar el trimestre publica el informe de todos los
+alumnos del curso, también el de los que no tienen ninguna nota, que ven un boletín vacío.
+
+**Qué entra en este lote.** Los puntos 1 a 5 son chicos y entran en T1: la planilla y la publicación
+cuentan también las inscripciones finalizadas; «Cambiar curso» sólo sobre inscripciones activas y
+hacia cursos activos (el servidor también lo rechaza); la práctica y el hub académico muestran lo de
+los cursos terminados como terminado, sin pedirle nada a la familia; los textos. El 6 va con
+[ARQ-20](#arq-20) o aparte. Falta decidir **qué se hace con el clic equivocado**.
+
 **Relacionado.** [FIN-09](#fin-09) (la vista de deudores), [FEAT-18](#feat-18) (las tres listas del curso),
 [FIN-16](#fin-16) (el generador, que es la otra punta del cambio de año), [FIN-30](#fin-30) (volver a un
 curso, que tampoco tiene camino propio).
