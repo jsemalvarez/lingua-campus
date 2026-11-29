@@ -362,7 +362,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [ARQ-17](#arq-17) | P1 · antes de fin de 2026 | Supabase retira las claves heredadas y prod puede estar usándolas | [ ] |
 | [ARQ-18](#arq-18) | P2 | Mostrar una fecha, sólo con `dates.ts`: faltan ocho archivos | [ ] |
 | [ARQ-19](#arq-19) | P2 | Finanzas lee la caja entera para mostrar veinte renglones | [ ] |
-| [ARQ-20](#arq-20) | P2 | Archivar y eliminar: hoy son una sola acción con cinco nombres | [ ] |
+| [ARQ-20](#arq-20) | P2 | Archivar y eliminar: cada uno con su nombre, y eliminar sólo desde Archivados | [ ] |
 | [PED-01](#ped-01) | P1 | Generar la práctica desde `topic`/`content` con un botón | [x] |
 | [PED-02](#ped-02) | P1 | Devolver el `weakArea` agregado al docente | [ ] |
 | [PED-03](#ped-03) | P1 | Validez de la evaluación de pronunciación | [ ] |
@@ -11192,6 +11192,11 @@ no depende de ninguna métrica y resuelve el problema del cliente rancio.
 <a id="arq-14"></a>
 ## ARQ-14 · La purga de un alumno no puede borrar a ningún alumno real · **P3**
 
+> **2026-11-28 · Decidido en [ARQ-20](#arq-20): se saca.** «Eliminar permanentemente», en la lista de
+> Archivados, pasa a ser un borrado lógico que sólo alcanza a alumnos archivados. Se cierra cuando ARQ-20
+> esté hecha. Borrar los datos de una persona que lo pide es otra cosa —anonimizar—, y está entre las
+> notas del borrador de términos y condiciones.
+
 **Cómo apareció (2026-08-16).** Mirando las claves foráneas de verdad en la base de producción
 mientras se analizaba [FIN-23](#fin-23). No lo reportó nadie, y es probable que nunca se haya
 intentado usar.
@@ -11488,14 +11493,26 @@ lo más delicado de Finanzas y el pase no lo empeora. Va aparte, con su propia p
 ---
 
 <a id="arq-20"></a>
-## ARQ-20 · Archivar y eliminar: hoy son una sola acción con cinco nombres · **P2**
+## ARQ-20 · Archivar y eliminar: cada uno con su nombre, y eliminar sólo desde Archivados · **P2**
 
 **Pedido del dueño (2026-11-26).** Los nombres y las acciones tienen que ser consistentes: **archivar es
 archivar y eliminar es eliminar.** Eliminar es un borrado lógico ([ARQ-05](#arq-05)), no físico, pero
 para el sistema lo eliminado está eliminado.
 
-**Hoy es una sola acción.** [`softDeleteStudent`](../src/app/students/[id]/actions.ts) pasa al alumno a
-`DELETED`, y `restoreStudentAction` lo devuelve. Cada pantalla la llama distinto:
+**Los estados del alumno, definidos por el dueño (2026-11-28):**
+
+| Estado | Qué es |
+|---|---|
+| **Preinscripto** | Llenó el formulario y el instituto lo tiene que aceptar |
+| **Activo** | El instituto aceptó la inscripción |
+| **Archivado** | El instituto no sabe si va a volver, y lo archiva |
+
+**Eliminar no es un cuarto estado a la vista**: es sacarlo del sistema. Se hace sólo desde la pestaña
+«Archivados» y sólo con un alumno archivado. En cualquier otro lugar de la aplicación, la acción es
+**archivar**.
+
+**Hoy archivar es una sola acción con cinco nombres.** [`softDeleteStudent`](../src/app/students/[id]/actions.ts)
+pasa al alumno a `DELETED`, y `restoreStudentAction` lo devuelve. Cada pantalla la llama distinto:
 
 | Dónde | Cómo la llama |
 |---|---|
@@ -11511,39 +11528,51 @@ Son cinco verbos: eliminar, dar de baja, archivar, mandar a la papelera y dejar 
 docentes pasa lo mismo: «Eliminar profesor», «Dar de baja al profesor (borrado lógico)», y
 `docentes.eliminar` dice «Dar de baja un docente» en el registro de errores.
 
-**Las dos acciones, como se entendió el pedido** (a confirmar al tomar la ficha):
+> **Corregido el 2026-11-28.** La versión del 26/11 entendió al revés que el botón de hoy era
+> «eliminar» y que archivar era nuevo. El botón de hoy **archiva**: lo que falta es el nombre.
 
-- **Eliminar** es lo que hace hoy el botón, y se queda con `DELETED`. El alumno deja de existir para el
-  sistema: no aparece en listas, métricas ni Deudores. La fila queda en la base y se puede restaurar
-  desde «Eliminados». Es para lo cargado por error: un duplicado, una prueba.
-- **Archivar** es nueva: el alumno se fue del instituto. Sale de las listas de todos los días, pero su
-  historia y su deuda siguen existiendo, cada una en su lugar: «Archivados» en Alumnos y en Deudores.
-  Se reactiva si vuelve, y la deuda vuelve con él. Es lo único que saca una deuda de la vista por defecto
-  de Deudores ([FIN-09](#fin-09), decidido el 26/11).
+**Y eliminar ya existe, pero borra de verdad.** En la lista de «Archivados»
+([`StudentListActions.tsx`](../src/app/students/components/StudentListActions.tsx)) cada fila tiene
+«Restaurar estudiante» y «Eliminar permanentemente», que llama a `hardDeleteStudentAction`: la purga
+física de [ARQ-14](#arq-14), que además falla con cualquier alumno que haya pagado, tenga tutor o haya
+practicado. La ficha del preinscripto tiene otro borrado físico más, «Borrar Inscripción».
+
+**Cómo queda cada lugar.**
+
+| Lugar | Hoy | Queda |
+|---|---|---|
+| Ficha del alumno activo | «Eliminar Estudiante», que archiva | **Archivar** |
+| Lista de Archivados | «Restaurar estudiante» | Restaurar, que lo vuelve a activo |
+| Lista de Archivados | «Eliminar permanentemente», borrado físico | **Eliminar**, lógico, sólo si está archivado |
+| Ficha del preinscripto | «Borrar Inscripción», borrado físico | A definir (abajo) |
 
 **Lo que lleva.**
 
-1. **Un estado propio para el archivado** (`ARCHIVED`), al lado de `DELETED`. `Student.status` es texto,
-   así que no hay enum que migrar, pero hay que revisar cada lugar que mira `DELETED`: la pestaña, Deudores
-   y la preinscripción, que distingue al que vuelve
+1. **Un estado propio para el archivado** (`ARCHIVED`), y `DELETED` pasa a ser el eliminado.
+   `Student.status` es texto, así que no hay enum que migrar, pero hay que revisar cada lugar que mira
+   `DELETED`: la pestaña, Deudores y la preinscripción, que distingue al que vuelve
    ([`inscription/actions.ts`](../src/app/inscription/actions.ts)). El login ya deja entrar sólo a los
-   `ACTIVE` ([`auth.ts`](../src/lib/auth.ts)), así que el archivado no entra sin tocar nada.
-2. **Un solo verbo por acción en todos los textos**: botón, confirmación, pestaña, errores, Deudores,
+   `ACTIVE` ([`auth.ts`](../src/lib/auth.ts)): el archivado y el eliminado no entran sin tocar nada.
+2. **Los 33 alumnos que hoy están en `DELETED` en prod pasan a `ARCHIVED`**: los archivó el botón de la
+   ficha, aunque dijera «Eliminar». Ninguno tiene cuotas impagas (medido el 26/11), así que no mueve
+   plata. Es una actualización de datos y va con su ensayo sobre la copia de prod.
+3. **Eliminar del sistema**: el servidor sólo lo deja con un alumno `ARCHIVED`, y el eliminado no aparece
+   en ninguna lista, métrica ni en Deudores. La fila queda en la base ([ARQ-05](#arq-05)). Reemplaza a
+   la purga física, y con eso [ARQ-14](#arq-14) se cierra: la decisión que pedía era sacarla o arreglarla.
+4. **Un solo verbo por acción en todos los textos**: botones, confirmaciones, pestaña, errores, Deudores,
    ayuda y registro de errores.
-3. **Los 33 alumnos que hoy están en `DELETED` en prod se quedan como eliminados**, que es lo que decía
-   el botón. Ninguno tiene cuotas impagas (medido el 26/11), así que el cambio no mueve plata. Si alguno
-   era un alumno que se fue, se lo archiva a mano.
-4. **Docentes**, con la misma regla.
+5. **Docentes**, con la misma regla.
 
-**Lo que queda por definir.** Si la cuota impaga de un eliminado sigue contando como deuda en algún lado;
-sus cobros ya están en la caja y no se tocan. Y la preinscripción, que hoy se borra de verdad con
-«Borrar Inscripción» y es el primer caso del inventario de [ARQ-05](#arq-05).
+**Lo que queda por definir.** La preinscripción falsa o repetida: hoy se borra de verdad, y con la regla
+de arriba habría que archivarla para poder eliminarla. Y si la cuota impaga de un eliminado sigue
+contando en algún lado; sus cobros ya están en la caja y no se tocan.
 
 **La regla vale para todo el sistema**, no sólo para alumnos y docentes: cada vez que [ARQ-05](#arq-05)
 convierta un borrado, la acción se llama por lo que hace.
 
-**Relacionado.** [ARQ-05](#arq-05) (el borrado lógico), [FIN-09](#fin-09) (qué esconde Deudores),
-[FIN-37](#fin-37) (el cierre de los cursos), [SEC-12](#sec-12) (el login mira el estado).
+**Relacionado.** [ARQ-05](#arq-05) (el borrado lógico), [ARQ-14](#arq-14) (la purga que reemplaza),
+[FIN-09](#fin-09) (qué esconde Deudores), [FIN-37](#fin-37) (el cierre de los cursos), [SEC-12](#sec-12)
+(el login mira el estado), [BUG-08](#bug-08) (sólo un activo se inscribe).
 
 ---
 
