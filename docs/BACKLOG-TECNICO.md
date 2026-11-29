@@ -11544,7 +11544,7 @@ practicado. La ficha del preinscripto tiene otro borrado físico más, «Borrar 
 | Ficha del alumno activo | «Eliminar Estudiante», que archiva | **Archivar** |
 | Lista de Archivados | «Restaurar estudiante» | Restaurar, que lo vuelve a activo |
 | Lista de Archivados | «Eliminar permanentemente», borrado físico | **Eliminar**, lógico, sólo si está archivado |
-| Ficha del preinscripto | «Borrar Inscripción», borrado físico | A definir (abajo) |
+| Ficha del preinscripto | «Borrar Inscripción», borrado físico | **Archivar**, y desde Archivados se elimina (decidido el 28/11) |
 
 **Lo que lleva.**
 
@@ -11563,9 +11563,24 @@ practicado. La ficha del preinscripto tiene otro borrado físico más, «Borrar 
    ayuda y registro de errores.
 5. **Docentes**, con la misma regla.
 
-**Lo que queda por definir.** La preinscripción falsa o repetida: hoy se borra de verdad, y con la regla
-de arriba habría que archivarla para poder eliminarla. Y si la cuota impaga de un eliminado sigue
-contando en algún lado; sus cobros ya están en la caja y no se tocan.
+**La preinscripción falsa o repetida (decidido el 2026-11-28):** se archiva como cualquier alumno, y
+desde Archivados se elimina. Deja de haber borrado físico en la ficha del alumno. Arrastra dos cosas que
+el sistema tiene que resolver solo:
+
+- **Restaurar devuelve al estado que tenía.** Un preinscripto archivado por error vuelve a preinscripto,
+  no a activo: restaurarlo no puede equivaler a aceptarlo. Hoy `restoreStudentAction` pasa siempre a
+  `ACTIVE`, y nada guarda de dónde venía (`activateStudentAction` sólo cambia el estado). Hay que
+  guardarlo al archivar.
+- **El eliminado no puede seguir ocupando el DNI ni el correo.** Las únicas `[dni, instituteId]` y
+  `[email, instituteId]` lo cuentan, y la preinscripción pública trata al que vuelve a llenar el
+  formulario como «ya tiene una ficha dada de baja», con enlace a esa ficha
+  ([`inscription/actions.ts`](../src/app/inscription/actions.ts)). Con la preinscripción falsa es el caso
+  real: quien cargó un DNI ajeno dejaría a la persona de verdad sin poder anotarse. Lo que corresponde
+  es que las únicas no cuenten a los `DELETED`: índices parciales escritos a mano en la migración, que es
+  el punto 5 de [ARQ-05](#arq-05).
+
+**Lo que queda por definir.** Si la cuota impaga de un eliminado sigue contando en algún lado; sus cobros
+ya están en la caja y no se tocan.
 
 **La regla vale para todo el sistema**, no sólo para alumnos y docentes: cada vez que [ARQ-05](#arq-05)
 convierta un borrado, la acción se llama por lo que hace.
