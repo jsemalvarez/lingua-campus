@@ -151,7 +151,9 @@ export function StudentDashboardV2View({
                         )}
                      </div>
                   ) : (
-                     <p className="text-white/40 italic">No tienes matrículas activas.</p>
+                     // «Matrícula» acá es el cobro de inscripción: no sirve para decir que
+                     // no hay curso. Pasa sobre todo cuando el curso terminó (FIN-37).
+                     <p className="text-white/40 italic">En este momento no estás cursando.</p>
                   )}
                </div>
 

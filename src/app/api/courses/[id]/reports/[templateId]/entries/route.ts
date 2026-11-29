@@ -6,6 +6,7 @@ import { reportContentHash } from "@/lib/reports/signatures";
 import { asSignedHashes, fallenStudentIds } from "@/lib/reports/batchSignatures";
 import { notifyAfterGradeEdit } from "@/lib/reports/batchSignatureNotices";
 import { reportError, userMessageFor } from "@/lib/errors/report";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
 
 export async function GET(
     req: NextRequest,
@@ -43,9 +44,10 @@ export async function GET(
             ? parseInt(searchParams.get("periodIndex")!)
             : 0;
 
-        // Fetch active enrolled students
+        // Los que cursaron: también los del curso ya finalizado, que el boletín del
+        // último trimestre se carga y se publica después de cerrarlo (FIN-37).
         const enrollments = await prisma.enrollment.findMany({
-            where: { courseId, status: "ACTIVE" },
+            where: { courseId, status: { in: [...COURSE_MEMBER_STATUSES] } },
             include: {
                 student: { select: { id: true, name: true } }
             },

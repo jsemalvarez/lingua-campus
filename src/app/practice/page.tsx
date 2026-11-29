@@ -5,6 +5,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { getActiveRole } from "@/lib/roles";
 import { StudentPracticeView } from "../dashboard/components/StudentPracticeView";
 import prisma from "@/lib/prisma";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
 
 export default async function StudentPracticePage() {
     const session = await getServerSession(authOptions);
@@ -16,9 +17,10 @@ export default async function StudentPracticePage() {
 
     if (activeRole !== "STUDENT") redirect("/dashboard");
 
-    // Get enrolled active courses
+    // Los cursos que cursa y los que terminó: la práctica del año sigue a mano en
+    // el verano, que es cuando más sirve repasar (FIN-37).
     const enrollments = await prisma.enrollment.findMany({
-        where: { studentId: sessionUser.id, status: "ACTIVE" },
+        where: { studentId: sessionUser.id, status: { in: [...COURSE_MEMBER_STATUSES] } },
         select: { courseId: true }
     });
 

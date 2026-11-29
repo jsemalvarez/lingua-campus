@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { consumeAiQuota, QuotaResult } from "@/lib/practice/quota";
 import { sanitizeFocus, sanitizeWords, selectedWords, type AgeRange } from "@/lib/lessonPlan/plan";
 import { courseAgeRange } from "@/lib/lessonPlan/ages";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
 
 /**
  * Puerta de entrada única a los endpoints de IA de `/api/practice` (SEC-07).
@@ -124,7 +125,9 @@ function findForStudent(id: string, studentId: string, instituteId: string | nul
                 status: "ACTIVE",
                 course: {
                     instituteId,
-                    enrollments: { some: { studentId, status: "ACTIVE" } },
+                    // También el curso que terminó: la práctica del año se puede
+                    // seguir haciendo (FIN-37). El que dejó el curso, no.
+                    enrollments: { some: { studentId, status: { in: [...COURSE_MEMBER_STATUSES] } } },
                 },
             },
         },

@@ -290,6 +290,13 @@ export async function changeStudentCourseAction(enrollmentId: string, newCourseI
             return { success: false, error: "Inscripción no encontrada o sin permisos" };
         }
 
+        // Se cambia de curso al que está cursando. Mover una inscripción
+        // finalizada mudaría el año entero —cuotas incluidas— al curso nuevo
+        // (FIN-37); la pantalla ya no lo ofrece, y esto cubre a la que quedó abierta.
+        if (enrollment.status !== "ACTIVE") {
+            return { success: false, error: "Ese curso ya terminó para este alumno. Para que vuelva a cursar, inscribilo en el curso nuevo." };
+        }
+
         // Verificar que el nuevo curso existe y pertenece al instituto
         const newCourse = await prisma.course.findUnique({
             where: { id: newCourseId }
@@ -297,6 +304,10 @@ export async function changeStudentCourseAction(enrollmentId: string, newCourseI
 
         if (!newCourse || newCourse.instituteId !== user.instituteId) {
             return { success: false, error: "El curso de destino no existe o no pertenece a tu instituto" };
+        }
+
+        if (newCourse.status !== "ACTIVE") {
+            return { success: false, error: "Ese curso ya está finalizado. Elegí uno que se esté dictando." };
         }
 
         // Actualizar la inscripción

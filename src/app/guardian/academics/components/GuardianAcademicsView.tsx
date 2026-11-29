@@ -49,9 +49,11 @@ export function GuardianAcademicsView({
     if (!currentStudent) return null;
 
     // Computed Properties para el estudiante actual
+    // Vienen el que se cursa y el que terminó, primero el que se cursa (FIN-37).
     const enrollments = currentStudent.enrollments || [];
     const activeCourse = enrollments[0]?.course;
     const hasEnrollment = enrollments.length > 0;
+    const courseFinished = enrollments[0]?.status === "FINISHED";
 
     const attendances = currentStudent.attendances || [];
     const grades = currentStudent.grades || [];
@@ -124,8 +126,11 @@ export function GuardianAcademicsView({
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         {hasEnrollment ? (
                             <div>
-                                <span className="text-xs font-black uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full mb-3 inline-block">
-                                    Curso Activo
+                                <span className={cn(
+                                    "text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full mb-3 inline-block",
+                                    courseFinished ? "text-muted-foreground bg-muted" : "text-primary bg-primary/10"
+                                )}>
+                                    {courseFinished ? "Curso terminado" : "Curso Activo"}
                                 </span>
                                 <h2 className="text-3xl font-black mb-1">{activeCourse?.level || activeCourse?.name}</h2>
                                 <p className="text-muted-foreground font-medium flex items-center gap-2">

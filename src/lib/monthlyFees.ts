@@ -3,9 +3,10 @@ import { Prisma } from "@prisma/client";
 /**
  * A quién le corresponde la cuota mensual de un período (FIN-29).
  *
- * **Una sola regla para los dos caminos que emiten cuotas mensuales**: la corrida
- * del botón *Generar Cuotas*, que la pide para todo el instituto, y el alta de una
- * inscripción, que la pide para una sola. Antes sólo emitía la corrida, y el que
+ * **Una sola regla para los caminos que emiten cuotas mensuales**: la corrida
+ * del botón *Generar Cuotas*, que la pide para todo el instituto, el alta de una
+ * inscripción, que la pide para una sola, y reabrir un curso finalizado, que la
+ * pide para las de ese curso (FIN-37). Antes sólo emitía la corrida, y el que
  * se inscribía después de apretar el botón se quedaba sin la cuota de ese mes —
  * sin fila, así que tampoco figuraba en deudores. Las reglas viven acá y en ningún
  * otro lado: si se copiaran, la próxima se agregaría en uno solo de los dos, que
@@ -55,17 +56,21 @@ export async function monthlyFeesToIssue(
         month,
         year,
         enrollmentId,
+        courseId,
     }: {
         instituteId: string;
         month: number;
         year: number;
         /** Para el alta: sólo esta inscripción. Sin él, todo el instituto. */
         enrollmentId?: string;
+        /** Para reabrir un curso finalizado: sólo las de ese curso (FIN-37). */
+        courseId?: string;
     }
 ): Promise<MonthlyFeesToIssue> {
     const enrollments = await db.enrollment.findMany({
         where: {
             ...(enrollmentId ? { id: enrollmentId } : {}),
+            ...(courseId ? { courseId } : {}),
             status: "ACTIVE",
             billingMode: "MONTHLY",
             student: { status: "ACTIVE" },

@@ -1,6 +1,7 @@
 import { getAuthContext } from "@/lib/authz";
 import prisma from "@/lib/prisma";
 import { reportError } from "@/lib/errors/report";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
 
 /**
  * POST /api/practice/session
@@ -79,7 +80,8 @@ export async function POST(req: Request) {
                     status: "ACTIVE",
                     course: {
                         instituteId: auth.instituteId,
-                        enrollments: { some: { studentId: auth.userId, status: "ACTIVE" } },
+                        // La misma regla que `guard.ts`: también el curso que terminó (FIN-37).
+                        enrollments: { some: { studentId: auth.userId, status: { in: [...COURSE_MEMBER_STATUSES] } } },
                     },
                 },
             },

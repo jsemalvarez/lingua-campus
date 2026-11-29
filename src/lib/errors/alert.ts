@@ -105,6 +105,7 @@ const ACTION_LABELS: Record<string, string> = {
     "alumnos.crear": "Dar de alta un alumno",
     "alumnos.actualizar": "Guardar los datos de un alumno",
     "cursos.crear": "Crear un curso",
+    "cursos.reabrir": "Reabrir un curso finalizado",
     "instituto.actualizar": "Guardar los datos del instituto",
     "informes.avisar-firmantes": "Avisar a quienes tienen que firmar",
     "informes.avisar-publicacion": "Avisar que se publicó el informe",

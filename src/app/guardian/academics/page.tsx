@@ -8,6 +8,7 @@ import { GuardianAcademicsView } from "./components/GuardianAcademicsView";
 import { GUARDIAN_SECTIONS, recordActivity } from "@/lib/activity";
 import { instituteToday } from "@/lib/dates";
 import { signatureLinesByReport } from "@/lib/reports/batchSignatureQuery";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
 
 export default async function GuardianAcademicsPage({
     searchParams
@@ -51,8 +52,12 @@ export default async function GuardianAcademicsPage({
                     id: true,
                     name: true,
                     institute: { select: { name: true } },
+                    // También el curso que terminó: cerrarlo no es dejar al chico sin
+                    // curso, y sin esto la familia leía «Matriculación pendiente» (FIN-37).
+                    // `status` ascendente pone primero el que se está cursando (ACTIVE < FINISHED).
                     enrollments: {
-                        where: { status: "ACTIVE" },
+                        where: { status: { in: [...COURSE_MEMBER_STATUSES] } },
+                        orderBy: { status: "asc" },
                         include: {
                             course: {
                                 select: {

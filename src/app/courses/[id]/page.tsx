@@ -12,7 +12,7 @@ import { CoursePracticeMetrics } from "./lessons/components/CoursePracticeMetric
 import { EditCourseModal } from "../components/EditCourseModal";
 import { RemoveStudentButton } from "../components/RemoveStudentButton";
 import { DeleteCourseButton } from "../components/DeleteCourseButton";
-import { FinishCourseButton } from "../components/FinishCourseButton";
+import { CourseCycleButton } from "../components/CourseCycleButton";
 import { CourseExamModal } from "../components/CourseExamModal";
 import { ChangeCourseModal } from "@/app/students/[id]/components/ChangeCourseModal";
 import { BadgeCheck, Info } from "lucide-react";
@@ -234,6 +234,9 @@ export default async function CourseDetailPage({
     // la vista en Deudores. Ver FEAT-18.
     const listedEnrollments = course.enrollments.filter(e => e.status !== "INCOMPLETE");
     const leftEnrollments = course.enrollments.filter(e => e.status === "INCOMPLETE");
+    // Los que cambian al finalizar o al reabrir, para que la confirmación lo diga (FIN-37).
+    const activeCount = course.enrollments.filter(e => e.status === "ACTIVE").length;
+    const finishedCount = course.enrollments.filter(e => e.status === "FINISHED").length;
 
     return (
         <div className="min-h-screen bg-background text-foreground">
@@ -388,7 +391,9 @@ export default async function CourseDetailPage({
                                                 Alumnos Inscritos ({listedEnrollments.length})
                                             </h2>
                                             <p className="text-sm text-muted-foreground mt-1">
-                                                Listado oficial de estudiantes activos en este grupo.
+                                                {isFinished
+                                                    ? "Los que terminaron el curso con este grupo."
+                                                    : "Listado oficial de estudiantes activos en este grupo."}
                                             </p>
                                         </div>
                                         {!isFinished && (
@@ -568,15 +573,33 @@ export default async function CourseDetailPage({
                                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                                         <div className="max-w-3xl">
                                             <h4 className="font-bold text-foreground text-lg">Finalizar Ciclo del Curso</h4>
+                                            {/* Sin «se archivará»: archivar es lo que se hace con un alumno (ARQ-20). */}
                                             <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-                                                Al finalizar el curso, el estado del grupo pasará a <strong>"Finalizado"</strong> y se archivará. 
-                                                Todos los alumnos con estado "Activo" serán marcados automáticamente como <strong>"Finalizados"</strong>. 
-                                                Esta acción es ideal para cerrar el año o un nivel específico, permitiendo mantener un historial limpio sin borrar los datos del profesor o las notas obtenidas.
+                                                Al finalizar el curso, el grupo pasa a <strong>"Finalizado"</strong> y sus alumnos activos también.
+                                                Deja de emitir cuotas, y la asistencia y las notas quedan de sólo lectura; los boletines se pueden seguir cargando.
+                                                Es para cerrar el año o un nivel. Si se finaliza por error, Dirección lo puede reabrir.
                                             </p>
                                         </div>
                                         <div className="shrink-0">
-                                            <FinishCourseButton courseId={course.id} courseName={course.name} />
+                                            <CourseCycleButton mode="finish" courseId={course.id} courseName={course.name} studentCount={activeCount} />
                                         </div>
+                                    </div>
+                                </div>
+                            </Card>
+                        )}
+
+                        {/* REABRIR (FIN-37): deshace el clic equivocado. Sólo Dirección. */}
+                        {activeRole === "ADMIN" && isFinished && (
+                            <Card className="border-border/60 bg-muted/20 overflow-hidden">
+                                <div className="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                                    <div className="max-w-3xl">
+                                        <h4 className="font-bold text-foreground text-lg">Reabrir el curso</h4>
+                                        <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+                                            Si se finalizó por error, el curso y los alumnos que lo terminaron vuelven a estar activos.
+                                        </p>
+                                    </div>
+                                    <div className="shrink-0">
+                                        <CourseCycleButton mode="reopen" courseId={course.id} courseName={course.name} studentCount={finishedCount} />
                                     </div>
                                 </div>
                             </Card>

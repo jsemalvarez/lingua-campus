@@ -4,8 +4,9 @@ import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { syncFinalExamLesson } from "@/lib/feeDue";
-import { dayFromKey, dayKey } from "@/lib/dates";
+import { dayFromKey, dayKey, instituteMonth } from "@/lib/dates";
 import { userMessageFor } from "@/lib/errors/report";
+import { monthlyFeesToIssue } from "@/lib/monthlyFees";
 
 // Función auxiliar para obtener el usuario autenticado y su instituto
 async function getAuthAndInstitute() {
@@ -371,5 +372,62 @@ export async function finishCourseAction(courseId: string) {
         return { success: true };
     } catch (e: any) {
         return { success: false, error: "Error al finalizar el curso" };
+    }
+}
+
+/**
+ * Deshace «Finalizar curso» (FIN-37): el curso y sus inscripciones finalizadas
+ * vuelven a activas. Es exacto porque `finishCourseAction` es lo único que pone
+ * `FINISHED` a una inscripción; las que dejaron el curso (`INCOMPLETE`) siguen
+ * como estaban.
+ *
+ * Mientras estuvo cerrado pudo correr el generador del mes, que no le emite a
+ * un curso finalizado: la cuota del mes en curso se emite acá, con la misma
+ * regla que el alta de una inscripción (FIN-29). Lo que ya existe o el
+ * instituto borró a mano no se toca. Sólo Dirección.
+ */
+export async function reopenCourseAction(courseId: string) {
+    const user = await getAuthAndInstitute();
+    if (!user) return { success: false, error: "No autorizado" };
+    if (user.activeRole !== "ADMIN") return { success: false, error: "Sólo Dirección puede reabrir un curso" };
+
+    try {
+        const course = await prisma.course.findUnique({ where: { id: courseId } });
+        if (!course || course.instituteId !== user.instituteId) {
+            return { success: false, error: "Curso no encontrado o sin acceso" };
+        }
+        if (course.status !== "FINISHED") {
+            return { success: false, error: "El curso no está finalizado" };
+        }
+
+        const period = instituteMonth();
+        await prisma.$transaction(async (tx) => {
+            await tx.course.update({
+                where: { id: courseId },
+                data: { status: "ACTIVE" }
+            });
+            await tx.enrollment.updateMany({
+                where: { courseId, status: "FINISHED" },
+                data: { status: "ACTIVE" }
+            });
+
+            const { fees } = await monthlyFeesToIssue(tx, {
+                instituteId: user.instituteId as string,
+                month: period.month,
+                year: period.year,
+                courseId
+            });
+            if (fees.length > 0) {
+                await tx.fee.createMany({ data: fees, skipDuplicates: true });
+            }
+        });
+
+        revalidatePath(`/courses/${courseId}`);
+        revalidatePath("/courses");
+        revalidatePath("/students");
+        revalidatePath("/payments");
+        return { success: true };
+    } catch (e: any) {
+        return { success: false, error: await userMessageFor(e, "No se pudo reabrir el curso. Probá de nuevo en un momento.", { action: "cursos.reabrir" }) };
     }
 }

@@ -8,6 +8,7 @@ import {
     templateRequiresSignature
 } from "@/lib/reports/signatures";
 import { reportError, userMessageFor } from "@/lib/errors/report";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
 
 export async function PATCH(
     req: NextRequest,
@@ -53,9 +54,9 @@ export async function PATCH(
             return NextResponse.json({ error: "Template not found" }, { status: 404 });
         }
 
-        // Get all active student enrollments for this course
+        // Los mismos que la planilla: también los del curso ya finalizado (FIN-37).
         const enrollments = await prisma.enrollment.findMany({
-            where: { courseId, status: "ACTIVE" },
+            where: { courseId, status: { in: [...COURSE_MEMBER_STATUSES] } },
             select: { studentId: true }
         });
 

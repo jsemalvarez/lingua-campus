@@ -17,6 +17,7 @@ import { ReceiptDownloadButton } from "@/components/financials/ReceiptDownloadBu
 import { getActiveRole } from "@/lib/roles";
 import { muestraSeccionDeTutores } from "@/lib/tutores";
 import { formatCurrency, formatFeeLabel } from "@/lib/utils";
+import { enrollmentStatusLabel } from "@/lib/enrollmentStatus";
 
 export const dynamic = "force-dynamic";
 
@@ -141,8 +142,10 @@ export default async function StudentDetailPage({
 
     // Parallelize metadata fetching to reduce database connection hold time
     const [availableCourses, instituteLevels, appliedCredits] = await Promise.all([
+        // Los que siguen dictándose, como en la lista del curso: pasar a alguien a
+        // un curso cerrado lo dejaría inscripto donde ya no hay clases (FIN-37).
         prisma.course.findMany({
-            where: { instituteId: student.instituteId },
+            where: { instituteId: student.instituteId, status: "ACTIVE" },
             select: { id: true, name: true, level: true },
             orderBy: { name: 'asc' }
         }),
@@ -256,14 +259,17 @@ export default async function StudentDetailPage({
                                                 </Link>
                                                 <div className="flex flex-col items-end gap-1.5">
                                                     <span className={`px-2 py-1 text-xs font-bold rounded-lg ${e.status === 'ACTIVE' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-orange-500/10 text-orange-600'}`}>
-                                                        {e.status}
+                                                        {enrollmentStatusLabel(e.status)}
                                                     </span>
                                                     {(e as any).billingMode === "FULL_COURSE" && (
                                                         <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 shadow-xs">
                                                             💎 Pago Único 100%
                                                         </span>
                                                     )}
-                                                    {isAdmin && (
+                                                    {/* Sólo sobre la inscripción que se está cursando: sobre una
+                                                        finalizada mudaría la historia del año al curso nuevo, con
+                                                        sus cuotas (FIN-37). Volver a cursar es inscribirse. */}
+                                                    {isAdmin && e.status === "ACTIVE" && (
                                                         <ChangeCourseModal
                                                             enrollmentId={e.id}
                                                             currentCourseId={e.course.id}
