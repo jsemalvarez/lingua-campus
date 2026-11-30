@@ -273,8 +273,9 @@ export async function getDebtorsReportAction() {
                 ],
                 // El derecho de examen vence con el examen, no con el mes 0.
                 ...excludeNotYetDueFees(),
-                // El eliminado no aparece en Deudores (ARQ-20). Qué pasa con su
-                // cuota impaga queda por definir en la ficha.
+                // La deuda del eliminado no aparece en Deudores ni suma en
+                // Finanzas; sus pagos sí (ARQ-20). La cuota no se toca: si
+                // soporte lo devuelve a archivado, su deuda vuelve tal cual.
                 student: NOT_DELETED,
             },
             // Sin filtrar más por el estado del alumno, de la inscripción ni del

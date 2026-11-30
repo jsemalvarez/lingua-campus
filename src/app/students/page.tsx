@@ -337,6 +337,22 @@ export default async function StudentsPage(props: PageProps) {
                                                                     </div>
                                                                 );
                                                             })()}
+
+                                                            {/* Debajo de 1024 px la columna de acciones no se ve, y en
+                                                                Archivados es el único lugar para restaurar y eliminar:
+                                                                en pantallas angostas van acá, siempre a la vista. */}
+                                                            {!isActiveTab && (
+                                                                <div className="lg:hidden mt-2">
+                                                                    <StudentListActions
+                                                                        studentId={student.id}
+                                                                        studentName={student.name}
+                                                                        isActive={false}
+                                                                        status={student.status}
+                                                                        statusBeforeArchive={student.statusBeforeArchive}
+                                                                        layout="inline"
+                                                                    />
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </td>
