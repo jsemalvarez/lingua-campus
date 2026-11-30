@@ -11692,7 +11692,7 @@ el sistema tiene que resolver solo:
   el punto 5 de [ARQ-05](#arq-05).
 
 **Lo que queda por definir.** Si la cuota impaga de un eliminado sigue contando en algún lado; sus cobros
-ya están en la caja y no se tocan.
+ya están en la caja y no se tocan. *Decidido el 2026-11-30, abajo: sus pagos suman y su deuda no.*
 
 **La regla vale para todo el sistema**, no sólo para alumnos y docentes: cada vez que [ARQ-05](#arq-05)
 convierta un borrado, la acción se llama por lo que hace.
@@ -11740,12 +11740,48 @@ repetido sigue llegando como `P2002` con `[dni, instituteId]`, así que el aviso
 | DNI liberado | La preinscripción pública con ese DNI entra como nueva | Coincidió |
 | Deudores | «Alumnos archivados (0)»; por defecto 48 · $ 4.360.700; Todos 51 | Coincidió |
 
-> **Aparte, sin arreglar.** En la lista de alumnos la columna de acciones se esconde debajo de 1024 px:
-> en el celular, Archivados no muestra «Restaurar» ni «Eliminar», y Pre-inscriptos no muestra «Activar».
-> De paso se corrigió el encabezado «Baja», que en Archivados y Pre-inscriptos mostraba la fecha de ingreso.
+De paso se corrigió el encabezado «Baja» de la lista, que en Archivados y Pre-inscriptos mostraba la fecha
+de ingreso.
 
-**Sigue abierto lo de arriba.** Deudores ya no muestra la cuota impaga de un eliminado, pero los totales de
-Pagos (mora histórica y pendiente del mes) la siguen sumando. En prod ninguno de los 33 tiene cuotas impagas.
+### Decidido y hecho — 2026-11-30 · la deuda del eliminado, y Archivados en el celular
+
+**Estado: en `feat/cambio-de-anio` (`c0ff94b`), verificado por pantalla en la copia; falta mezclarlo a
+`stage`.**
+
+**Del eliminado, sus pagos suman y su deuda no** (decisión del dueño). Deudores ya no lo mostraba, y ahora
+Finanzas tampoco suma su cuota impaga en la mora ni en lo pendiente; de su cuota del mes cuenta, en «a
+cobrar», sólo lo que pagó. La caja, Movimientos, Cobros y los recibos siguen igual. **Las cuotas no se
+tocan**: se mira el estado del alumno, así que si vuelve a archivado su deuda reaparece tal cual estaba.
+
+**Restaurar a un eliminado no está en el campus: se hace por soporte.** Se lo devuelve a archivado y desde
+ahí el instituto lo restaura como a cualquiera. Antes hay que mirar que nadie haya tomado su DNI ni su
+correo: si la persona se volvió a anotar, hay dos fichas de la misma persona y se decide con cuál quedarse.
+
+```sql
+-- 1. Tiene que dar 0: nadie más usa su DNI ni su correo.
+SELECT count(*) FROM "Student" o JOIN "Student" s ON s.id = '<id>'
+WHERE o.id <> s.id AND o."instituteId" = s."instituteId" AND o.status <> 'DELETED'
+  AND ((s.dni IS NOT NULL AND o.dni = s.dni) OR (s.email IS NOT NULL AND o.email = s.email));
+-- 2. De eliminado a archivado.
+UPDATE "Student" SET status = 'ARCHIVED' WHERE id = '<id>' AND status = 'DELETED';
+```
+
+**Archivados se usa desde el celular.** Debajo de 1024 px la columna de acciones no se ve, y en Archivados
+era el único lugar para restaurar y eliminar. Ahora, en pantallas angostas, Archivados muestra «Restaurar» y
+«Eliminar» debajo del nombre, y Pre-inscriptos «Activar», siempre visibles y con la palabra al lado del
+ícono. Activos no suma nada: el nombre lleva a la ficha. En la computadora queda como estaba, y donde no hay
+mouse la columna se ve sin hover.
+
+**Verificación**, con Renatta Sapia (curso finalizado, $ 137.000 vencidos y 7 pagos por $ 291.000):
+
+| | Predicho | |
+|---|---|---|
+| Archivarla | Finanzas no cambia; Deudores «Alumnos archivados (1)» | Coincidió |
+| Eliminarla con el botón del celular | Noviembre: mora −$ 88.000, pendiente −$ 49.000, a cobrar −$ 49.000, cobrado igual; Deudores Todos 50 | Coincidió |
+| Diciembre | A cobrar −$ 49.000 | Coincidió |
+| Restaurarla por soporte | Todo vuelve a como estaba archivada, deuda incluida | Coincidió |
+| Celular (375 px) | Archivados con «Restaurar» y «Eliminar»; Pre-inscriptos con «Activar»; Activos sin botones | Coincidió |
+| Computadora (1280 px) | La lista igual que antes | Coincidió |
 
 ---
 
