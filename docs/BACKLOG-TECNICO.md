@@ -2511,6 +2511,56 @@ así que hoy `startDate` no dice cuándo empezó a dictarse el curso. Antes de a
 resolver eso —es lo que [FIN-28](#fin-28) empieza a ordenar—, o el filtro deja sin cobrar meses que se
 dictaron.
 
+### Decidido — 2026-11-30 · cursos nuevos cada año, y cuotas sólo dentro del período del curso
+
+El dueño contestó las dos preguntas que lo frenaban:
+
+- **2027 se arma con cursos nuevos.** La continuidad es el nivel (Children 2 en 2026, Children 3 en
+  2027), no el curso: el de 2027 puede tener otro horario y otros alumnos. Patricia los arma en marzo.
+  Cada período es un curso con sus fechas reales, así que la fecha de inicio vuelve a decir cuándo
+  empieza. Los dos cursos de las 26 cuotas son, según él, de adultos: duran cuatro meses y se reusaron.
+- **Las cuotas se cobran sólo en el período que dura el curso.** Si termina en diciembre, no hay enero.
+  Puede haber cursos de verano, que cobran enero y febrero porque esas son sus fechas.
+
+### Hecho — 2026-11-30 · en `feat/cambio-de-anio` (`bd58e3c`), verificado por pantalla en la copia
+
+**Estado: resuelto en la rama; falta mezclarlo a `stage`.**
+
+[`monthlyFeesToIssue`](../src/lib/monthlyFees.ts) emite sólo si **el curso se dicta ese mes**: el mes
+toca el período que va del inicio al fin del curso (`courseRunsInMonth`). Sin fecha de fin, ese lado no
+limita. Como la regla vive ahí, alcanza a los tres caminos: la corrida, el alta de una inscripción y
+reabrir un curso. Sin esto, inscribir en diciembre a un alumno en un curso que empieza en marzo le
+emitía la cuota de diciembre de ese curso, además de la de su curso de 2026.
+
+**No limita por la fecha de alta de la inscripción**, que era la otra forma de leer «el que entró en
+julio no recibe marzo». Medido en la copia de producción: **91 cuotas pagas de meses anteriores al alta
+de su inscripción**. El alta no dice cuándo empezó a cursar el alumno, y limitar por ella dejaría sin
+cobrar meses que se dictaron. Las 26 de los cursos de adultos no se tocan: la regla decide qué se emite
+de acá en más.
+
+**«Generar Cuotas» dice antes de apretar** qué va a hacer el mes elegido, con la misma función que la
+corrida: cuántas emite, cuántos alumnos y de cuántos cursos quedan afuera porque el curso no se dicta,
+cuántos tienen la cuota eliminada y cuántos una suelta. Avisa si el mes ya pasó o todavía no empezó, y
+con cero el botón se deshabilita. La confirmación lleva el número. Reabrir un curso aclara que la cuota
+del mes sale sólo si el curso se dicta ese mes.
+
+**Verificación** como Dirección sobre la copia, con lo esperado calculado por SQL antes de mirar:
+
+| | Predicho | |
+|---|---|---|
+| Enero 2027 | 0 cuotas; 186 alumnos de 28 cursos afuera; botón deshabilitado (sin esto, 186 cuotas) | Coincidió |
+| Diciembre 2026 | 1 cuota (isabella ortalli); al apretar, 201 → 202 en la base | Coincidió |
+| Mayo 2026 | «ya pasó»; 7 cuotas; 3 alumnos de 2 cursos afuera, los de adultos que empiezan en agosto | Coincidió |
+| Noviembre 2026 | 0 cuotas; 3 alumnos con la cuota eliminada; botón deshabilitado | Coincidió |
+| Curso de prueba 08/03/2027 al 17/12/2027, inscribir a isabella | Sólo la matrícula 2027 de $ 40.000; ninguna cuota mensual (sin esto, noviembre) | Coincidió |
+| Marzo 2027 | 1 cuota, la del curso de prueba; 186 alumnos de 28 cursos afuera | Coincidió |
+
+El curso de prueba se borró de la copia después.
+
+**Visto de paso, en producción:** diciembre ya está generado desde el 02/11 (201 cuotas), también a los
+tres alumnos de First Certificate Examinations, que termina el 30/11. Las tres están impagas. O el
+curso sigue en diciembre y hay que correrle la fecha, o esas cuotas sobran: es de Patricia.
+
 ---
 
 <a id="fin-17"></a>
