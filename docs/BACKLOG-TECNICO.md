@@ -10849,6 +10849,18 @@ para ganar sólo la lista de una salida que ya pasó.
 - ¿La familia tiene que ver la salida en el campus y firmar una autorización? La firma ya existe para
   los informes ([FEAT-09](#feat-09)).
 
+### Contestado — 2026-11-30 · por el dueño
+
+1. **Van alumnos de distintos cursos.** La salida no cuelga de un curso: se suman alumnos de cualquiera.
+   Sumar un curso entero sigue sirviendo como atajo.
+2. **El precio es uno solo, y se le puede hacer un descuento como a las cuotas.** No hay precios
+   distintos para hermanos, becados o acompañantes: el descuento se carga al cobrar, con el mismo campo
+   de siempre.
+3. **No se firma autorización en el campus.** La salida no suma nada a [FEAT-09](#feat-09).
+
+Lo que sigue es el lienzo con la estética actual. El código se escribe recién cuando el lienzo esté
+aprobado.
+
 **Por qué P2.** El instituto ya la necesitó y la resolvió a medias: cobró, pero sin forma de saber quién
 falta.
 
