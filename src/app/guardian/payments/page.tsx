@@ -18,15 +18,15 @@ import {
     Receipt,
     Info
 } from "lucide-react";
-import { getMonthName, cn } from "@/lib/utils";
+import { formatFeeLabel, cn } from "@/lib/utils";
 
-function getFeeLabel(fee: { type: string; month: number; year: number }) {
-    if (fee.type === "ENROLLMENT") return `Matrícula ${fee.year}`;
-    // Sin el mes, igual que `formatFeeLabel`. El derecho de examen es anual, y
-    // desde FIN-17 su mes es fijo (`EXAM_FEE_MONTH`): imprimirlo daría
-    // "Examen Mes 0 2026" en la pantalla que ve el tutor.
-    if (fee.type === "EXAM") return `Derecho de Examen ${fee.year}`;
-    return `Cuota ${getMonthName(fee.month)} ${fee.year}`;
+/**
+ * La misma etiqueta que el resto del campus, con el curso cuando lo hay (FIN-19):
+ * en diciembre la familia ve la matrícula de 2026 y la de 2027 juntas, y con dos
+ * hijos o dos cursos, varias cuotas del mismo mes.
+ */
+function getFeeLabel(fee: { type: string; month: number; year: number; enrollment?: { course?: { name?: string | null } | null } | null }) {
+    return formatFeeLabel(fee.type, fee.month, fee.year, fee.enrollment?.course?.name);
 }
 import { ReceiptDownloadButton } from "@/components/financials/ReceiptDownloadButton";
 import { getActiveRole } from "@/lib/roles";
@@ -77,8 +77,9 @@ export default async function GuardianPaymentsPage() {
                         orderBy: [{ year: 'desc' }, { month: 'desc' }],
                         include: {
                             payments: { where: { status: "VALID" } },
-                            // La fecha del examen es el vencimiento del derecho de examen.
-                            enrollment: { select: { course: { select: { examDate: true } } } }
+                            // La fecha del examen es el vencimiento del derecho de examen, y el
+                            // nombre va en la etiqueta (FIN-19).
+                            enrollment: { select: { course: { select: { examDate: true, name: true } } } }
                         }
                     }
                 }

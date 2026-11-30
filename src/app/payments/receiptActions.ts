@@ -129,10 +129,7 @@ export async function getReceiptDataAction(paymentId: string) {
             },
             fee: {
                 // Con el curso: un alumno con dos inscripciones tiene dos cuotas del mismo mes (FIN-33).
-                label: [
-                    formatFeeLabel(payment.fee.type, payment.fee.month, payment.fee.year),
-                    payment.fee.enrollment?.course.name
-                ].filter(Boolean).join(" - "),
+                label: formatFeeLabel(payment.fee.type, payment.fee.month, payment.fee.year, payment.fee.enrollment?.course.name),
                 price,
                 paidBefore,
                 /** Lo que este pago le descontó a la cuota, con su descuento adentro. */
