@@ -118,12 +118,20 @@ export async function createEnrollmentAction(formData: FormData) {
             })) > 0
             : false;
 
-        if (finalEnrollmentPrice > 0 && !alreadyHasEnrollmentFee) {
+        if (!alreadyHasEnrollmentFee) {
             // La matrícula es por curso (FIN-12): esta inscripción lleva la suya.
             // Antes de emitirla buscamos una matrícula anticipada sin vincular —la
             // seña que se cobró antes de saber a qué curso iba— y la consumimos.
             // Sólo la primera inscripción del alumno la aprovecha; la segunda paga
             // su propia matrícula.
+            //
+            // **Se busca aunque el curso no cobre matrícula** (FIN-18, 2026-11-30).
+            // La seña ya está cobrada y es de este alumno: si el curso es de
+            // matrícula $ 0 —los de adultos de la segunda mitad del año—, igual es
+            // el curso al que fue. Buscándola sólo cuando el curso cobraba, quedaba
+            // suelta para siempre: así quedaron las de Joaquín Fidalgo y Aylen
+            // Zunda, atadas después por soporte. Lo que depende del precio es
+            // emitir una nueva, no atar la que ya hay.
             //
             // Si el curso no tiene fecha de inicio no sabemos de qué ciclo es, así
             // que aceptamos también la del año siguiente, prefiriendo siempre la más
@@ -153,7 +161,7 @@ export async function createEnrollmentAction(formData: FormData) {
                     where: { id: existingStandaloneFee.id },
                     data: { enrollmentId: enrollment.id, month: ENROLLMENT_FEE_MONTH }
                 });
-            } else {
+            } else if (finalEnrollmentPrice > 0) {
                 // Crear una nueva
                 await prisma.fee.create({
                     data: {
