@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import { familyCourseName } from "@/lib/courseLabel";
 import { instituteToday } from "@/lib/dates";
 import { Card } from "@/components/ui/Card";
 import { Clock, User, MapPin, Video, BookOpen, Star } from 'lucide-react';
@@ -23,7 +24,7 @@ export function StudentAgenda({ enrollments }: StudentAgendaProps) {
         .filter((s: any) => s.dayOfWeek === i)
         .map((s: any) => ({
           ...s,
-          courseName: enrol.course.level || enrol.course.name,
+          courseName: familyCourseName(enrol.course),
           teacherName: enrol.course.teacher?.name,
           teacherAvatar: enrol.course.teacher?.avatarUrl,
           color: enrol.course.color || "var(--c-primary)"

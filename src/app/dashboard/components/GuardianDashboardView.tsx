@@ -1,6 +1,7 @@
 "use client";
 
 import { Card } from "@/components/ui/Card";
+import { familyCourseName } from "@/lib/courseLabel";
 import {
     Clock,
     Wallet,
@@ -146,7 +147,7 @@ export function GuardianDashboardView({
     let narrativeGreeting = "Con gusto te presentamos el desempeño académico de los estudiantes.";
     if (students.length === 1) {
         const s = students[0];
-        const courseName = s.enrollments?.[0]?.course?.level || s.enrollments?.[0]?.course?.name || "sus estudios";
+        const courseName = s.enrollments?.[0]?.course ? familyCourseName(s.enrollments[0].course) : "sus estudios";
         narrativeGreeting = `Con gusto te presentamos el desempeño académico de ${s.name.split(" ")[0]} en el curso ${courseName}.`;
     } else if (students.length === 2) {
         narrativeGreeting = `Con gusto te presentamos el desempeño académico de ${students[0].name.split(" ")[0]} y ${students[1].name.split(" ")[0]}.`;

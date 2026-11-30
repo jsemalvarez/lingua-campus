@@ -34,7 +34,7 @@ export default async function StudentAdministrationPage() {
                     payments: { where: { status: "VALID" } },
                     // La fecha del examen es el vencimiento del derecho de examen, y el
                     // nombre va en la etiqueta: la matrícula es por curso (FIN-19).
-                    enrollment: { select: { course: { select: { examDate: true, name: true } } } }
+                    enrollment: { select: { course: { select: { examDate: true, name: true, level: true } } } }
                 }
             }
         }

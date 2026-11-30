@@ -19,14 +19,17 @@ import {
     Info
 } from "lucide-react";
 import { formatFeeLabel, cn } from "@/lib/utils";
+import { familyCourseName } from "@/lib/courseLabel";
 
 /**
  * La misma etiqueta que el resto del campus, con el curso cuando lo hay (FIN-19):
  * en diciembre la familia ve la matrícula de 2026 y la de 2027 juntas, y con dos
- * hijos o dos cursos, varias cuotas del mismo mes.
+ * hijos o dos cursos, varias cuotas del mismo mes. El curso, por su nivel: es lo
+ * que la familia conoce.
  */
-function getFeeLabel(fee: { type: string; month: number; year: number; enrollment?: { course?: { name?: string | null } | null } | null }) {
-    return formatFeeLabel(fee.type, fee.month, fee.year, fee.enrollment?.course?.name);
+function getFeeLabel(fee: { type: string; month: number; year: number; enrollment?: { course?: { name: string; level: string | null } | null } | null }) {
+    const course = fee.enrollment?.course;
+    return formatFeeLabel(fee.type, fee.month, fee.year, course ? familyCourseName(course) : null);
 }
 import { ReceiptDownloadButton } from "@/components/financials/ReceiptDownloadButton";
 import { getActiveRole } from "@/lib/roles";
@@ -79,7 +82,7 @@ export default async function GuardianPaymentsPage() {
                             payments: { where: { status: "VALID" } },
                             // La fecha del examen es el vencimiento del derecho de examen, y el
                             // nombre va en la etiqueta (FIN-19).
-                            enrollment: { select: { course: { select: { examDate: true, name: true } } } }
+                            enrollment: { select: { course: { select: { examDate: true, name: true, level: true } } } }
                         }
                     }
                 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { familyCourseName } from "@/lib/courseLabel";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { 
   ClipboardList, 
@@ -163,7 +164,7 @@ export function StudentReportViewer({
     if (!displayedReport) return;
 
     const doc = new jsPDF();
-    const courseName = displayedReport.course?.level || displayedReport.course?.name || "Curso";
+    const courseName = displayedReport.course ? familyCourseName(displayedReport.course) : "Curso";
     const periodLabel = periodLabels[displayedReport.periodIndex] || `${displayedReport.periodIndex + 1}° Período`;
     const reportYear = displayedReport.year;
 
@@ -375,7 +376,7 @@ export function StudentReportViewer({
                   className="w-2.5 h-2.5 rounded-full shrink-0" 
                   style={{ backgroundColor: courseColor }}
                 />
-                {firstReport?.course?.level || firstReport?.course?.name}
+                {firstReport?.course ? familyCourseName(firstReport.course) : null}
               </button>
             );
           })}

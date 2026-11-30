@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth";
+import { familyCourseName } from "@/lib/courseLabel";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
@@ -36,7 +37,7 @@ export default async function StudentPracticePage() {
             include: {
                 lesson: {
                     include: {
-                        course: { select: { id: true, name: true, color: true } }
+                        course: { select: { id: true, name: true, level: true, color: true } }
                     }
                 },
                 sessions: {
@@ -56,7 +57,7 @@ export default async function StudentPracticePage() {
         topic: item.lesson.topic,
         date: item.lesson.date.toISOString(),
         courseId: item.lesson.course.id,
-        courseName: item.lesson.course.name,
+        courseName: familyCourseName(item.lesson.course),
         courseColor: item.lesson.course.color,
         speakingPhrases: item.speakingPhrases,
         listeningText: item.listeningText,

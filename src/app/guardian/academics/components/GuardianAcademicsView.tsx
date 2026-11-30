@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { familyCourseName } from "@/lib/courseLabel";
 import { Card } from "@/components/ui/Card";
 import {
     GraduationCap,
@@ -297,7 +298,7 @@ export function GuardianAcademicsView({
                                             <div className="min-w-0 pr-4">
                                                 <p className="font-black text-sm truncate">{grade.lesson.topic}</p>
                                                 <p className="text-[10px] font-bold text-muted-foreground/80 uppercase tracking-widest mt-1">
-                                                    {formatDate(grade.createdAt, "moment", "numericDayMonth")} • {grade.lesson.course.level || grade.lesson.course.name}
+                                                    {formatDate(grade.createdAt, "moment", "numericDayMonth")} • {familyCourseName(grade.lesson.course)}
                                                 </p>
                                             </div>
                                             <div className="shrink-0 text-right">

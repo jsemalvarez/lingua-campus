@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth";
+import { familyCourseName } from "@/lib/courseLabel";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { excludeNotYetDueFees } from "@/lib/feeDue";
@@ -46,7 +47,7 @@ export default async function StudentAcademicsPage() {
                 take: 50,
                 include: {
                     lesson: {
-                        include: { course: { select: { name: true, color: true } } }
+                        include: { course: { select: { name: true, level: true, color: true } } }
                     }
                 }
             },
@@ -55,7 +56,7 @@ export default async function StudentAcademicsPage() {
                 orderBy: { createdAt: "desc" },
                 take: 20,
                 include: {
-                    lesson: { select: { topic: true, course: { select: { name: true, color: true } } } }
+                    lesson: { select: { topic: true, course: { select: { name: true, level: true, color: true } } } }
                 }
             },
             studentReports: {
@@ -123,7 +124,7 @@ export default async function StudentAcademicsPage() {
     const rawSessions = await prisma.practiceSession.findMany({
         where: { studentId: student.id },
         include: {
-            lesson: { select: { topic: true, course: { select: { name: true, color: true } } } }
+            lesson: { select: { topic: true, course: { select: { name: true, level: true, color: true } } } }
         },
         orderBy: { completedAt: "desc" },
         take: 20
@@ -139,7 +140,7 @@ export default async function StudentAcademicsPage() {
         weakArea: s.weakArea,
         completedAt: s.completedAt.toISOString(),
         lessonTopic: s.lesson.topic,
-        courseName: s.lesson.course.name,
+        courseName: familyCourseName(s.lesson.course),
         courseColor: s.lesson.course.color,
     }));
 

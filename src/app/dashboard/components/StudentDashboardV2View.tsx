@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { familyCourseName } from "@/lib/courseLabel";
 import { Card } from "@/components/ui/Card";
 import {
    Calendar,
@@ -128,7 +129,7 @@ export function StudentDashboardV2View({
                   {mainCourse ? (
                      <div className="space-y-6">
                         <h2 className="text-4xl md:text-5xl font-black tracking-tighter italic uppercase leading-none max-w-xl">
-                           {mainCourse.level || mainCourse.name}
+                           {familyCourseName(mainCourse)}
                         </h2>
 
                         {/* Avance del curso: tiempo entre su inicio y su fin */}

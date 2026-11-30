@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { familyCourseName } from "@/lib/courseLabel";
 import { NOT_DELETED } from "@/lib/studentStatus";
 import { headers } from "next/headers";
 import { getServerSession } from "next-auth";
@@ -165,7 +166,7 @@ export default async function DashboardPage() {
                 e.course.lessons.map(lesson => ({
                     ...lesson,
                     color: e.course.color,
-                    course: { name: e.course.level || e.course.name },
+                    course: { name: familyCourseName(e.course) },
                     studentName: l.student.name
                 }))
             )
@@ -194,7 +195,7 @@ export default async function DashboardPage() {
                 feedback: g.feedback,
                 createdAt: g.createdAt,
                 topic: g.lesson.topic,
-                courseName: g.lesson.course.level || g.lesson.course.name,
+                courseName: familyCourseName(g.lesson.course),
                 courseColor: g.lesson.course.color,
                 studentName: l.student.name
             }))
@@ -211,7 +212,7 @@ export default async function DashboardPage() {
             .map(l => {
                 const reports = [...l.student.studentReports]
                     .sort((a, b) => a.year - b.year || a.periodIndex - b.periodIndex);
-                const courses = [...new Set(reports.map(r => r.course.level || r.course.name))];
+                const courses = [...new Set(reports.map(r => familyCourseName(r.course)))];
                 return {
                     studentId: l.student.id,
                     studentName: l.student.name.trim(),
@@ -220,7 +221,7 @@ export default async function DashboardPage() {
                     reports: reports.map(r => {
                         const period = (r.template.periodLabels[r.periodIndex] ?? `Período ${r.periodIndex + 1}`)
                             .replace(/\s*\(.*\)\s*$/, "");
-                        const course = courses.length > 1 ? `${r.course.level || r.course.name} · ` : "";
+                        const course = courses.length > 1 ? `${familyCourseName(r.course)} · ` : "";
                         const year = r.year !== currentYear ? ` ${r.year}` : "";
                         return { id: r.id, label: `${course}${period}${year}` };
                     })

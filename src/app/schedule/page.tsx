@@ -1,5 +1,6 @@
 import { getServerSession } from "next-auth";
 import { NOT_DELETED } from "@/lib/studentStatus";
+import { familyCourseName } from "@/lib/courseLabel";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
@@ -236,10 +237,18 @@ export default async function SchedulePage(props: PageProps) {
     //
     // El corte real no está acá sino en el servidor de cada pantalla: esto es
     // sólo para que se note de quién es la clase.
+    //
+    // El alumno y el tutor ven el curso por su nivel: el nombre es interno
+    // (`familyCourseName`). Se cambia acá una vez y la grilla, la lista del día y
+    // el filtro lo muestran sin saberlo.
     const allSchedules = scheduleRows.map(schedule => ({
         ...schedule,
+        course: isStudentOrGuardian ? { ...schedule.course, name: familyCourseName(schedule.course) } : schedule.course,
         isPeer: isTeacher && isPeerCourse(schedule.course, currentUserId, peerLevels)
     }));
+    const filterCourses = isStudentOrGuardian
+        ? allCourses.map(c => ({ ...c, name: familyCourseName(c) }))
+        : allCourses;
 
     const schedules = view === "day"
         ? allSchedules.filter(s => {
@@ -313,7 +322,7 @@ export default async function SchedulePage(props: PageProps) {
                 </header>
 
                 <ScheduleFilters
-                    allCourses={allCourses}
+                    allCourses={filterCourses}
                     allTeachers={allTeachers}
                     allClassrooms={allClassrooms}
                     userRole={role}

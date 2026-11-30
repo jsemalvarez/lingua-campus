@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth";
+import { familyCourseName } from "@/lib/courseLabel";
 import { NOT_DELETED } from "@/lib/studentStatus";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
@@ -97,7 +98,7 @@ export default async function GuardianDashboard() {
                     <div className="flex flex-wrap gap-1 mt-2">
                         {student.enrollments.map(e => (
                              <span key={e.id} className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-md font-medium">
-                                 {e.course.level || e.course.name}
+                                 {familyCourseName(e.course)}
                              </span>
                         ))}
                     </div>

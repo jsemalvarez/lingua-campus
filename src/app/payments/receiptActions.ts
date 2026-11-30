@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { getAuthContext, INSTITUTE_ADMINS, type AuthContext } from "@/lib/authz";
 import { feeAfterPayment } from "@/lib/feePayment";
 import { formatFeeLabel } from "@/lib/utils";
+import { familyCourseName } from "@/lib/courseLabel";
 import { reportError } from "@/lib/errors/report";
 
 /**
@@ -69,7 +70,7 @@ export async function getReceiptDataAction(paymentId: string) {
                                 address: true
                             }
                         },
-                        enrollment: { select: { course: { select: { name: true } } } }
+                        enrollment: { select: { course: { select: { name: true, level: true } } } }
                     }
                 }
             }
@@ -129,7 +130,12 @@ export async function getReceiptDataAction(paymentId: string) {
             },
             fee: {
                 // Con el curso: un alumno con dos inscripciones tiene dos cuotas del mismo mes (FIN-33).
-                label: formatFeeLabel(payment.fee.type, payment.fee.month, payment.fee.year, payment.fee.enrollment?.course.name),
+                // El recibo es de la familia aunque lo descargue la caja: el curso va
+                // por su nivel, que es como lo conoce ella.
+                label: formatFeeLabel(
+                    payment.fee.type, payment.fee.month, payment.fee.year,
+                    payment.fee.enrollment ? familyCourseName(payment.fee.enrollment.course) : null
+                ),
                 price,
                 paidBefore,
                 /** Lo que este pago le descontó a la cuota, con su descuento adentro. */

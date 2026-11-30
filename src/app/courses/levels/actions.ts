@@ -50,14 +50,22 @@ export async function updateLevelAction(id: string, data: { name: string }) {
             return { success: false, error: "Nivel no encontrado" };
         }
 
-        await prisma.level.update({
-            where: { id },
-            data: {
-                name: data.name.trim()
-            }
-        });
+        // El curso no apunta al nivel: guarda una copia de su nombre (`Course.level`
+        // es texto). Sin esto, corregir un nivel —«Adolesnts 1» por «Adolescents 1»—
+        // cambiaba sólo esta lista: el curso seguía diciendo lo viejo, y eso es lo
+        // que ven alumnos y tutores (`familyCourseName`). Los dos en la misma
+        // transacción, para que no quede uno renombrado y el otro no.
+        const newName = data.name.trim();
+        await prisma.$transaction([
+            prisma.level.update({ where: { id }, data: { name: newName } }),
+            prisma.course.updateMany({
+                where: { instituteId: level.instituteId, level: level.name },
+                data: { level: newName }
+            })
+        ]);
 
         revalidatePath("/courses/levels");
+        revalidatePath("/courses");
         return { success: true };
     } catch (e: any) {
         if (e.code === 'P2002') {
