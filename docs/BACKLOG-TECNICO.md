@@ -2615,6 +2615,34 @@ cuando esté. Es el único lugar donde se decide; los llamadores le pasan lo que
 > pone en un renglón propio y no pasa por `formatFeeLabel`. La ficha del alumno, el dashboard y los
 > recibos siguen como dice arriba, así que esto no cierra la ficha.
 
+### Hecho — 2026-11-30 · en `feat/cambio-de-anio` (`a234950`), verificado por pantalla en la copia
+
+**Estado: resuelto en la rama; falta mezclarlo a `stage`.**
+
+`formatFeeLabel` recibe el curso opcional y lo agrega con un guion, como ya hacían el recibo y el cobro:
+*«Matrícula 2026 - Children 3 L-M TT»*. Vale para todos los tipos de cuota, porque con dos cursos o dos
+hijos también hay cuotas del mismo mes que se veían iguales. La cuota suelta se nombra sin curso.
+
+| Dónde | |
+|---|---|
+| Ficha del alumno (últimos pagos y saldo aplicado) | Nuevo |
+| «Pagos recientes» del inicio | Nuevo |
+| Administración del alumno adulto | Nuevo, no estaba en la ficha |
+| Pagos del tutor | Nuevo, no estaba en la ficha: armaba su propia etiqueta sin curso, y es lo que más mira una familia |
+| Recibo | Ya lo nombraba; ahora usa la misma función, con el mismo texto |
+
+Quedan como estaban, a propósito: Deudores y Movimientos, que ponen el curso aparte; Cobros, que lo tiene
+en su columna; y la descripción del saldo a favor, que es texto guardado en la base.
+
+**Verificación** sobre la copia:
+
+| | Predicho | |
+|---|---|---|
+| Ficha de Paz Isabella Calderón | Las dos «Cuota Octubre 2026», una por curso, ahora distintas | Coincidió |
+| Inicio de Dirección | «Cuota Noviembre 2026 - Adolescents 2» y dos derechos de examen con su curso | Coincidió |
+| Pagos del tutor (Naiquén) | Las cuotas de Emma con «Children 3 L-M TT» | Coincidió; además aparecieron las de su otra hija, Ámbar, con su curso, que la predicción no había contemplado |
+| Recibo | El mismo texto | No se miró por pantalla (es descargar el PDF); sale igual por construcción |
+
 ---
 
 <a id="fin-20"></a>
