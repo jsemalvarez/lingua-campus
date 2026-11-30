@@ -2644,6 +2644,49 @@ que sirve para el caso real.
 **Relacionado con [FIN-14](#fin-14):** los dos salen de que la inscripción no tiene año lectivo
 propio. Si alguna vez se le agrega uno, los dos se simplifican.
 
+### Decidido — 2026-11-30 · con cursos nuevos cada año, la inscripción nueva la ata sola
+
+El dueño decidió que 2027 se arma con cursos nuevos (ver [FIN-16](#fin-16)). Entonces el que sigue
+tiene una inscripción nueva, y `createEnrollmentAction` le ata la seña al inscribirlo. El caso de
+esta ficha deja de existir.
+
+**De dónde salían las 8 matrículas sueltas de 2026.** Todas son de la carga inicial por script del
+04/02: de 209 matrículas, 201 quedaron atadas. Las otras 8 se soltaron porque el viejo «desinscribir»
+borraba la inscripción ([FIN-23](#fin-23)). Cinco son de alumnos que se dieron de baja y siguen
+activos sin archivar. Las otras tres son de cambios de curso hechos a mano:
+
+- **Benjamin Rivero.** La suya sigue suelta, porque la inscripción del 06/08 le emitió otra
+  matrícula. Para sacarle esa deuda, el instituto le cargó un pago de $ 35.000 en efectivo el 04/09,
+  así que la caja de septiembre tiene $ 35.000 que no entraron. Lo tiene que ver Patricia.
+- **Joaquín Fidalgo y Aylen Zunda.** Quedaron sueltas por un hueco del código, y se ataron por
+  soporte (ver [FIN-22](#fin-22)).
+
+**El hueco.** La inscripción buscaba la seña sólo si el curso cobraba matrícula. Los cursos de adultos
+de la segunda mitad del año tienen matrícula $ 0, así que ahí nunca se ataba.
+
+### Hecho — 2026-11-30 · en `feat/cambio-de-anio` (`6ad83ca`)
+
+La inscripción busca siempre la matrícula suelta del alumno y la ata. Emite una nueva sólo si no hay
+una suelta y el curso cobra matrícula. Sin migración.
+
+**Verificado por pantalla en la copia local de prod**, con las predicciones escritas antes:
+
+| Caso | Qué se predijo | Qué pasó |
+|---|---|---|
+| Alma Tapia, activa, sin curso y con su matrícula 2026 suelta, se inscribe en MA-JUE (matrícula $ 0) | La matrícula se ata, no se emite otra, sale noviembre a $ 72.000; sueltas 6 → 5; cuotas 2378 → 2379 | Igual. Aviso *«Se le emitió la cuota de noviembre de 2026: $72.000»*; Cobros de febrero la muestra como *«Adults Level A2 (MA-JUE 19 hs) · Matrícula 2026»* |
+| Control: isabella ortalli, con su matrícula atada a Adolescents 2, se inscribe también en MA-JUE | No se crea matrícula; sale noviembre de MA-JUE ([FIN-33](#fin-33)); 2379 → 2380 | Igual |
+
+La copia quedó como estaba: 2378 cuotas y 6 matrículas sueltas.
+
+**El botón para atarla desde la ficha no se hizo.** Con cursos nuevos ya no hace falta para lo que
+viene. De las 6 sueltas que quedan, 5 son de bajas, que no tienen curso al que atarla, y la otra es la
+de Benjamin.
+
+**Un caso que queda abierto.** La seña la aprovecha la primera inscripción del alumno, aunque esa
+inscripción no cobre matrícula. Si alguien con seña entra primero a un curso de matrícula $ 0 y
+después a uno que cobra, en el segundo se le emite una matrícula nueva. En prod, al 30/11, ningún
+alumno tiene un curso de cada tipo, ni de 2026 ni de antes.
+
 ---
 
 <a id="fin-19"></a>
