@@ -29,7 +29,7 @@ function confirmText(mode: "finish" | "reopen", courseName: string, n: number): 
         return `Finalizar ${courseName}: ${quienes}el curso deja de emitir cuotas y la asistencia y las notas quedan de sólo lectura. Si fue un error, se puede reabrir.`;
     }
     const quienes = n > 0
-        ? `${alumnos(n, "vuelve", "vuelven")} a estar cursando y se les emite la cuota de este mes si no la tienen.`
+        ? `${alumnos(n, "vuelve", "vuelven")} a estar cursando y, si el curso se dicta este mes, se les emite la cuota si no la tienen.`
         : "vuelve a estar activo.";
     return `Reabrir ${courseName}: ${quienes}`;
 }

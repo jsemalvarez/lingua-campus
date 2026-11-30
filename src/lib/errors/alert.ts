@@ -65,6 +65,7 @@ const ACTION_LABELS: Record<string, string> = {
     "cobros.aplicar-saldo": "Aplicar saldo a favor",
     "caja.registrar-ingreso-extra": "Registrar un ingreso extra",
     "cuotas.generar-masivas": "Generar las cuotas del mes",
+    "cuotas.contar-del-mes": "Contar las cuotas del mes antes de generarlas",
     "cuotas.eliminar": "Eliminar una cuota",
     "cuotas.actualizar": "Editar una cuota",
     "matriculas.contar-del-ano": "Contar las inscripciones del año",
