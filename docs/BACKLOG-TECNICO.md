@@ -343,6 +343,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FEAT-34](#feat-34) | P3 | Que cada instituto conecte su Mercado Pago y la familia pague la cuota desde el campus | [ ] |
 | [FEAT-35](#feat-35) | P3 | Preguntarle al campus por el instituto y que conteste con los datos de las pantallas | [ ] |
 | [FEAT-36](#feat-36) | P2 | Salidas: armarlas como un curso, cargar quiénes van y saber quién pagó | [ ] |
+| [FEAT-37](#feat-37) | P2 | Alumnos y tutores ven el nivel del curso, no su nombre interno | [ ] |
 | [ARQ-01](#arq-01) | P2 | Multi-tenancy manual: FK e índices faltantes | [ ] |
 | [ARQ-02](#arq-02) | P2 | Pooling de conexiones Prisma/Supabase | [ ] |
 | [ARQ-03](#arq-03) | P2 | Dominios hardcodeados en `tenant.ts` | [ ] |
@@ -10717,6 +10718,58 @@ falta.
 **Relacionado.** [FIN-17](#fin-17) (la cuota de examen, el antecedente más cercano), [FIN-19](#fin-19)
 (la etiqueta), [FIN-15](#fin-15) (la restricción que no alcanza a las cuotas sin inscripción),
 [FEAT-14](#feat-14) (el carrito), [FEAT-09](#feat-09) (la firma).
+
+---
+
+<a id="feat-37"></a>
+## FEAT-37 · Alumnos y tutores ven el nivel del curso, no su nombre interno · **P2**
+
+**Pedido del dueño (2026-11-30).** El nombre del curso es interno: *«Children 3 L-M TT»* le dice al
+instituto que ese Children 3 se da los lunes y miércoles a la tarde. A la familia le importa el nivel,
+*«Children 3»*. Para adentro —Dirección, secretaría y docentes— se sigue usando el nombre; para afuera
+—alumnos y tutores—, el nivel. Salió al revisar [FIN-19](#fin-19), que había puesto el nombre del curso en
+las cuotas de las familias.
+
+**Y renombrar un nivel no corregía nada.** `Course.level` es texto: el curso guarda una copia del nombre
+del nivel, no un enlace. Corregir *«Adolesnts 1»* —mal escrito en prod— desde Niveles cambiaba sólo la lista,
+el curso seguía diciendo lo viejo, y al editar el curso el selector aparecía vacío.
+
+### Hecho — 2026-11-30 · en `feat/cambio-de-anio` (`43b4cf5`), verificado por pantalla en la copia
+
+**Estado: resuelto en la rama; falta mezclarlo a `stage`.**
+
+- **La regla, en un solo lugar:** [`familyCourseName`](../src/lib/courseLabel.ts) devuelve el nivel y, si el
+  curso no lo tiene, el nombre. Varias pantallas de las familias ya mostraban el nivel con la regla escrita
+  a mano; ahora todas pasan por ahí.
+- **Dónde:**
+  - el inicio del alumno y del tutor;
+  - el académico, la práctica, la agenda y la administración del alumno;
+  - Pagos del tutor;
+  - el boletín;
+  - el recibo, que es de la familia aunque lo descargue la caja;
+  - el aviso de boletín publicado;
+  - el calendario y los mensajes, cuando mira una familia: las dos pantallas son compartidas, y para el
+    personal siguen con el nombre.
+- **Renombrar un nivel actualiza sus cursos**, en la misma transacción
+  ([`levels/actions.ts`](../src/app/courses/levels/actions.ts)).
+
+**Verificación**, con lo esperado anotado antes:
+
+| | Predicho | |
+|---|---|---|
+| Naiquén, Pagos | Las cuotas de Emma con «Children 3» y las de Ámbar con «Upper-intermediate» | Coincidió (10 y 9) |
+| Naiquén, mensajes | Los cinco hilos del curso de Emma con «Children 3» | Coincidió |
+| Naiquén, calendario | El curso de Ámbar como «Upper-intermediate» | Coincidió |
+| Dirección | La ficha de Paz y los mensajes siguen con el nombre del curso | Coincidió |
+| Niveles | Corregir «Adolesnts 1» deja al curso Adolescents 1 con «Adolescents 1» | Coincidió |
+
+**Un caso que vuelve a ser ambiguo, a sabiendas.** El alumno que cambió de turno dentro del mismo nivel
+—Paz pagó octubre en «Children 3 L-M TT» y en «Children 3 M-J late shift»— ve dos «Cuota Octubre 2026 -
+Children 3». Para la familia es lo correcto; para adentro sigue el nombre.
+
+**En prod falta corregir «Adolesnts 1»** desde Niveles, una vez promovido esto. En la copia ya está corregido.
+
+**Relacionado.** [FIN-19](#fin-19) (la etiqueta de la cuota), [FIN-33](#fin-33) (el curso en el recibo).
 
 ---
 
