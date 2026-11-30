@@ -11305,6 +11305,9 @@ no depende de ninguna métrica y resuelve el problema del cliente rancio.
 > Archivados, pasa a ser un borrado lógico que sólo alcanza a alumnos archivados. Se cierra cuando ARQ-20
 > esté hecha. Borrar los datos de una persona que lo pide es otra cosa —anonimizar—, y está entre las
 > notas del borrador de términos y condiciones.
+>
+> **2026-11-29 · Hecho con ARQ-20** en `feat/cambio-de-anio` (`39c209c`): `hardDeleteStudentAction` ya no
+> existe, y tampoco el «Borrar Inscripción» de la ficha del preinscripto. Se cierra al mezclarlo a `stage`.
 
 **Cómo apareció (2026-08-16).** Mirando las claves foráneas de verdad en la base de producción
 mientras se analizaba [FIN-23](#fin-23). No lo reportó nadie, y es probable que nunca se haya
@@ -11697,6 +11700,52 @@ convierta un borrado, la acción se llama por lo que hace.
 **Relacionado.** [ARQ-05](#arq-05) (el borrado lógico), [ARQ-14](#arq-14) (la purga que reemplaza),
 [FIN-09](#fin-09) (qué esconde Deudores), [FIN-37](#fin-37) (el cierre de los cursos), [SEC-12](#sec-12)
 (el login mira el estado), [BUG-08](#bug-08) (sólo un activo se inscribe).
+
+### Hecho — 2026-11-29, alumnos
+
+**Estado: resuelto en `feat/cambio-de-anio` (`39c209c`) y verificado por pantalla en la copia local con
+datos de prod el 2026-11-29; falta mezclarlo a `stage`.** Los docentes quedan afuera, como estaba previsto.
+
+**Cómo quedó.** Los estados viven en [`studentStatus.ts`](../src/lib/studentStatus.ts), con
+`NOT_DELETED` para las listas que llegan al alumno por otro lado.
+
+| Acción | Dónde | Regla del servidor |
+|---|---|---|
+| **Archivar** | Ficha, botón neutro, para el activo y el preinscripto | Sin cursos activos; guarda `statusBeforeArchive` |
+| **Restaurar** | Archivados | Sólo un archivado; vuelve a su estado anterior (vacío = activo) |
+| **Eliminar** | Archivados | Sólo un `ARCHIVED`, con el estado en el `where`; reemplaza a la purga y a «Borrar Inscripción» |
+| Activar | Preinscriptos | Sólo un preinscripto: antes devolvía a activo a cualquiera, eliminado incluido |
+
+El eliminado no tiene ficha (da «no existe») y no aparece en las pestañas, Deudores, la lista del curso, la
+asistencia, las notas, los boletines ni el portal del tutor. Sus cobros siguen en la caja. La preinscripción
+pública no lo encuentra al chocar, y al archivado lo avisa como «Ya tiene una ficha archivada».
+
+**La migración** (`20261129120000_archivar_y_eliminar`) agrega `statusBeforeArchive`, pasa los `DELETED` a
+`ARCHIVED` y rehace las dos únicas como índices parciales `WHERE status <> 'DELETED'`, con el mismo nombre.
+
+**Lo que apareció: Prisma 5 no ve los índices parciales.** Con los `@@unique` en el schema, `migrate diff`
+quería crearlos otra vez. Salieron del schema, con una nota en `Student`, y el diff quedó vacío. Un DNI
+repetido sigue llegando como `P2002` con `[dni, instituteId]`, así que el aviso de dato repetido no cambia.
+
+**Ensayo y verificación.** Lo predicho, antes de mirar, sobre la copia del backup de prod del 26/11:
+
+| | Predicho | |
+|---|---|---|
+| Migración | 362 activos, 12 preinscriptos, 33 archivados, 0 eliminados, sin cuotas impagas | Coincidió |
+| Alumno cursando | No se archiva: «Está cursando Adolescents 1…» | Coincidió |
+| Activo sin curso | Archivar y restaurar: 361/34 y vuelta a 362/33, «vuelve a Activos» | Coincidió |
+| Preinscripto | Archivar y restaurar: vuelve a Pre-inscriptos, no a Activos | Coincidió |
+| Eliminar | Desde Archivados: 33 archivados, 11 preinscriptos, la ficha da «no existe» | Coincidió |
+| Servidor | Eliminar desde una pestaña vieja a uno ya restaurado: lo frena, sigue activo | Coincidió |
+| DNI liberado | La preinscripción pública con ese DNI entra como nueva | Coincidió |
+| Deudores | «Alumnos archivados (0)»; por defecto 48 · $ 4.360.700; Todos 51 | Coincidió |
+
+> **Aparte, sin arreglar.** En la lista de alumnos la columna de acciones se esconde debajo de 1024 px:
+> en el celular, Archivados no muestra «Restaurar» ni «Eliminar», y Pre-inscriptos no muestra «Activar».
+> De paso se corrigió el encabezado «Baja», que en Archivados y Pre-inscriptos mostraba la fecha de ingreso.
+
+**Sigue abierto lo de arriba.** Deudores ya no muestra la cuota impaga de un eliminado, pero los totales de
+Pagos (mora histórica y pendiente del mes) la siguen sumando. En prod ninguno de los 33 tiene cuotas impagas.
 
 ---
 
