@@ -1830,6 +1830,40 @@ muestra con su situación al lado:
 «Dejaron el curso» y «Cursos que no están activos» pueden seguir como filtros del selector; ya no
 recortan la vista por defecto.
 
+### Hecho — 2026-11-30 · en `feat/cambio-de-anio` (`651412a`), verificado por pantalla en la copia
+
+**Estado: resuelto en la rama y verificado en la copia local con datos de prod; falta mezclarlo a `stage`.**
+
+**La vista por defecto es «Alumnos activos»** y deja afuera sólo a los archivados; el aviso de abajo dice
+cuántas cuotas de archivados no se ven. El resto del selector queda como filtro: Dejaron el curso, Cursos
+que no están activos, Alumnos archivados y Todos. El eliminado no aparece en ninguna ([ARQ-20](#arq-20)).
+
+**Cada deudor dice su situación** al lado del nombre, y también en el PDF, debajo del nombre. La regla está
+en [`debtorSituation.ts`](../src/lib/debtorSituation.ts) y mira al alumno, no el curso de cada cuota:
+
+| Situación | Cuándo |
+|---|---|
+| Cursando | Tiene una inscripción activa, en cualquier curso |
+| Terminó el curso | Su última inscripción se cerró con el curso |
+| Dejó el curso | Su última inscripción quedó incompleta |
+| … y no tiene curso este año | Lo anterior, cuando el curso era de un año anterior al actual (en ámbar) |
+| Sin curso | Nunca tuvo inscripción (cuotas sueltas) |
+| Archivado | El instituto lo archivó |
+
+El año del curso es el de su fin, y si no lo tiene, el de su inicio.
+
+**Verificación**, con los números calculados contra la base antes de mirar (copia del 26/11 con los cursos
+de T1 finalizados, el 30/11):
+
+| | Predicho | |
+|---|---|---|
+| Por defecto | «Alumnos activos (51)», $ 4.595.700, sin aviso | Coincidió |
+| Situaciones | Cursando 39 · Dejó el curso 8 · Terminó el curso 3 · Sin curso 1 | Coincidió |
+| Renatta Sapia archivada | Por defecto 50, $ 4.458.700, «3 cuotas de alumnos archivados no se ven»; en Archivados, «Archivado» | Coincidió |
+| Su curso corrido a 2025 un momento | Los tres que terminaron pasan a «Terminó el curso y no tiene curso este año» | Coincidió |
+
+Con la regla vieja, esa misma base mostraba 48 por defecto: los 3 del curso terminado quedaban afuera.
+
 ---
 
 <a id="fin-10"></a>
