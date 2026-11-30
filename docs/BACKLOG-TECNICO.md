@@ -2969,6 +2969,21 @@ automatización del navegador hasta que una persona lo acepta a mano.
 trabajo de datos, no de código — ver «Aparecido durante el lote» en
 [`tareas/lote-finde-2026-08-15.md`](../tareas/lote-finde-2026-08-15.md).
 
+> **2026-11-30 · Joaquín Fidalgo y Aylen Zunda, atados por soporte**, en producción y en la copia del
+> lote del cambio de año. Primero sus matrículas, a su inscripción de hoy en Adults Level A2 (MA-JUE
+> 19 hs) (ver [FIN-18](#fin-18)). Después, por decisión del dueño, sus 9 cuotas sueltas: de marzo a
+> junio de los dos, y la de agosto de Joaquín, impaga. Se ataron a esa misma inscripción, porque la
+> inscripción de esos meses se borró antes de [FIN-23](#fin-23) y la base no dice en qué curso
+> estaban. Ningún monto ni estado cambió. Quedan sueltas 24 cuotas mensuales y 6 matrículas.
+>
+> **De paso apareció un problema de los cursos reusados.** Los tres Adults Level A2 vienen de los
+> cursos de adultos de marzo a julio: en agosto se los reusó con otro nombre, otro nivel y otra fecha
+> de inicio. Por eso 10 de sus 12 alumnos se anotaron en «Adults Level 1». El curso guarda sólo su
+> nivel de hoy, y desde [FEAT-37](#feat-37) el recibo lo imprime. Así, el recibo de una cuota de
+> marzo dice «Adults Level 2» aunque en marzo cursaban Level 1. Pasa con todas las cuotas de marzo a
+> julio de esos cursos, no sólo con las de estos dos. Para 2027 lo evita la decisión de armar cursos
+> nuevos (ver [FIN-16](#fin-16)); lo de 2026 queda sin resolver.
+
 ---
 
 <a id="fin-23"></a>
