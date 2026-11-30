@@ -5,22 +5,25 @@ import { Button } from "@/components/ui/Button";
 import { Eye, RotateCcw, Trash2, AlertTriangle, X } from "lucide-react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { restoreStudentAction, hardDeleteStudentAction } from "../[id]/actions";
+import { restoreStudentAction, deleteStudentAction } from "../[id]/actions";
 import { activateStudentAction } from "../actions/activate";
 import { useRouter } from "next/navigation";
 import { UserCheck } from "lucide-react";
 import { CompletionLinkButton } from "./CompletionLinkButton";
+import { statusAfterRestore } from "@/lib/studentStatus";
 
-export function StudentListActions({ 
-    studentId, 
-    studentName, 
+export function StudentListActions({
+    studentId,
+    studentName,
     isActive,
-    status: currentStatus 
-}: { 
-    studentId: string; 
-    studentName: string; 
+    status: currentStatus,
+    statusBeforeArchive = null,
+}: {
+    studentId: string;
+    studentName: string;
     isActive: boolean;
     status: string;
+    statusBeforeArchive?: string | null;
 }) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
@@ -28,9 +31,12 @@ export function StudentListActions({
     const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
     const [errorMsg, setErrorMsg] = useState("");
 
+    // Restaurar devuelve al estado que tenía (ARQ-20), y la confirmación lo dice.
+    const restoresTo = statusAfterRestore(statusBeforeArchive) === "PRE_INSCRIBED" ? "Pre-inscriptos" : "Activos";
+
     const handleRestore = () => {
-        if (!confirm(`¿Restaurar a ${studentName} y devolverlo a la lista de activos?`)) return;
-        
+        if (!confirm(`¿Restaurar a ${studentName}? Vuelve a ${restoresTo}.`)) return;
+
         startTransition(async () => {
             const res = await restoreStudentAction(studentId);
             if (res.success) {
@@ -41,12 +47,12 @@ export function StudentListActions({
         });
     };
 
-    const handleHardDelete = async (e: React.FormEvent) => {
+    const handleDelete = async (e: React.FormEvent) => {
         e.preventDefault();
         setStatus("idle");
-        
+
         startTransition(async () => {
-            const res = await hardDeleteStudentAction(studentId);
+            const res = await deleteStudentAction(studentId);
             if (res.success) {
                 setStatus("success");
                 setTimeout(() => {
@@ -55,7 +61,7 @@ export function StudentListActions({
                 }, 1000);
             } else {
                 setStatus("error");
-                setErrorMsg(res.error || "Error al purgar");
+                setErrorMsg(res.error || "No se pudo eliminar al alumno.");
             }
         });
     };
@@ -114,7 +120,7 @@ export function StudentListActions({
             <Button
                 variant="ghost"
                 size="icon"
-                title="Restaurar estudiante"
+                title={`Restaurar (vuelve a ${restoresTo})`}
                 onClick={handleRestore}
                 disabled={isPending}
                 className="text-emerald-500 hover:text-emerald-600 hover:bg-emerald-50 h-8 w-8 rounded-full"
@@ -125,7 +131,7 @@ export function StudentListActions({
             <Button
                 variant="ghost"
                 size="icon"
-                title="Eliminar permanentemente"
+                title="Eliminar"
                 onClick={() => setIsModalOpen(true)}
                 disabled={isPending}
                 className="text-red-500 hover:text-red-600 hover:bg-red-50 h-8 w-8 rounded-full"
@@ -138,22 +144,21 @@ export function StudentListActions({
                     <div className="bg-card w-full max-w-md rounded-2xl shadow-xl border border-border/60 overflow-hidden animate-in zoom-in-95">
                         <div className="px-6 py-4 border-b border-border/40 flex items-center justify-between">
                             <h2 className="text-xl font-bold flex items-center gap-2 text-red-600">
-                                <AlertTriangle className="text-red-500" /> Borrar Definitivamente
+                                <AlertTriangle className="text-red-500" /> Eliminar alumno
                             </h2>
                             <Button variant="ghost" size="icon" onClick={() => !isPending && setIsModalOpen(false)}>
                                 <X size={20} />
                             </Button>
                         </div>
-                        
-                        <form onSubmit={handleHardDelete} className="p-6 space-y-4">
+
+                        <form onSubmit={handleDelete} className="p-6 space-y-4">
                             <p className="text-sm text-muted-foreground mb-4 bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-400 p-3 rounded-lg border border-red-200 dark:border-red-900/50 leading-relaxed">
-                                Estás apunto de borrar permanentemente a <strong>{studentName}</strong>.<br/><br/>
-                                Esto destruirá en cascada su historial de asistencia, calificaciones, pagos, e inscripciones a cursos. 
-                                Esta acción <strong>NO se puede deshacer</strong>.
+                                <strong>{studentName}</strong> sale del sistema: no aparece en ninguna lista y su DNI y su correo quedan libres para una inscripción nueva. Sus cobros siguen en la caja.<br/><br/>
+                                Esta acción <strong>no se puede deshacer</strong>.
                             </p>
-                            
+
                             {status === "success" && (
-                                <p className="text-sm font-medium text-emerald-600">Purgado exitosamente.</p>
+                                <p className="text-sm font-medium text-emerald-600">Eliminado.</p>
                             )}
                             {status === "error" && (
                                 <p className="text-sm font-medium text-red-600">{errorMsg}</p>
@@ -164,7 +169,7 @@ export function StudentListActions({
                                     Cancelar
                                 </Button>
                                 <Button type="submit" variant="destructive" disabled={isPending}>
-                                    {isPending ? "Borrando..." : "Sí, Purgar"}
+                                    {isPending ? "Eliminando..." : "Sí, eliminar"}
                                 </Button>
                             </div>
                         </form>

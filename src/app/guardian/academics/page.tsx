@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
@@ -45,7 +46,7 @@ export default async function GuardianAcademicsPage({
 
     // Fetch master relation
     const guardianLinks = await prisma.guardianStudentLink.findMany({
-        where: { guardianId },
+        where: { guardianId, student: NOT_DELETED },
         include: {
             student: {
                 select: {

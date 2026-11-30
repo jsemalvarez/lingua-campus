@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { formatDate, instituteToday } from "@/lib/dates";
 import prisma from "@/lib/prisma";
 import { Navbar } from "@/components/layout/Navbar";
@@ -84,6 +85,7 @@ export default async function CourseDetailPage({
             classroom: { select: { id: true, name: true } },
             schedules: { orderBy: { dayOfWeek: 'asc' } },
             enrollments: {
+                where: { student: NOT_DELETED },
                 select: { id: true, status: true, takesExam: true, customExamPrice: true, student: { select: { id: true, name: true, phone: true } } },
                 orderBy: { student: { name: 'asc' } }
             }

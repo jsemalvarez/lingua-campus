@@ -78,7 +78,7 @@ export default async function DebtorsPage() {
             // Los tres ejes del selector de FIN-09. La cuota suelta no tiene curso
             // (FIN-22): cuenta como de curso activo para no perderla en silencio.
             studentActive: fee.student.status === "ACTIVE",
-            studentDeleted: fee.student.status === "DELETED",
+            studentArchived: fee.student.status === "ARCHIVED",
             courseActive: !fee.enrollment || fee.enrollment.course.status === "ACTIVE",
             leftCourse,
         });

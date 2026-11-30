@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import prisma from "@/lib/prisma";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { Navbar } from "@/components/layout/Navbar";
@@ -55,12 +56,12 @@ export default async function CoursesPage(props: PageProps) {
             // curso: con sólo `ACTIVE` un curso terminado decía cero alumnos, y la
             // tarjeta y la pantalla del curso contaban distinto. Ver FEAT-18.
             enrollments: {
-                where: { status: { in: ["ACTIVE", "FINISHED"] } },
+                where: { status: { in: ["ACTIVE", "FINISHED"] }, student: NOT_DELETED },
                 select: { id: true, student: { select: { id: true, name: true } } },
                 orderBy: { student: { name: 'asc' } }
             },
             _count: {
-                select: { enrollments: { where: { status: { in: ["ACTIVE", "FINISHED"] } } } }
+                select: { enrollments: { where: { status: { in: ["ACTIVE", "FINISHED"] }, student: NOT_DELETED } } }
             }
         },
         orderBy: isActiveTab ? { createdAt: "desc" } : { updatedAt: "desc" }

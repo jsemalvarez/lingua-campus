@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import prisma from "@/lib/prisma";
 import { instituteMonth } from "@/lib/dates";
@@ -47,7 +48,7 @@ export async function GET(
         // Los que cursaron: también los del curso ya finalizado, que el boletín del
         // último trimestre se carga y se publica después de cerrarlo (FIN-37).
         const enrollments = await prisma.enrollment.findMany({
-            where: { courseId, status: { in: [...COURSE_MEMBER_STATUSES] } },
+            where: { courseId, status: { in: [...COURSE_MEMBER_STATUSES] }, student: NOT_DELETED },
             include: {
                 student: { select: { id: true, name: true } }
             },

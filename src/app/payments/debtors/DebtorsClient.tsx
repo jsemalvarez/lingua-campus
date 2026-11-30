@@ -22,7 +22,7 @@ type DebtorMonth = {
     month: number;
     year: number;
     studentActive: boolean;
-    studentDeleted: boolean;
+    studentArchived: boolean;
     courseActive: boolean;
     leftCourse: boolean;
 };
@@ -30,7 +30,7 @@ type DebtorMonth = {
 /**
  * Qué deuda mira la pantalla (FIN-09). Abre en «activos en cursos activos», que
  * es lo que pidió el instituto, pero es un filtro y no una exclusión: la deuda
- * del alumno dado de baja o la de un curso terminado sigue siendo deuda, y es la
+ * del alumno archivado o la de un curso terminado sigue siendo deuda, y es la
  * que hay que ir a cobrar. Por eso se puede elegir, y la vista por defecto avisa
  * cuánto deja afuera. El que dejó el curso no se filtra por defecto: su
  * inscripción ya no aparece en el listado del curso (FEAT-18), y si además se
@@ -39,7 +39,7 @@ type DebtorMonth = {
 const SCOPES = [
     { id: "default", label: "Activos en cursos activos", test: (m: DebtorMonth) => m.studentActive && m.courseActive },
     { id: "left", label: "Dejaron el curso", test: (m: DebtorMonth) => m.leftCourse },
-    { id: "deleted", label: "Alumnos dados de baja", test: (m: DebtorMonth) => m.studentDeleted },
+    { id: "archived", label: "Alumnos archivados", test: (m: DebtorMonth) => m.studentArchived },
     { id: "inactiveCourse", label: "Cursos que no están activos", test: (m: DebtorMonth) => !m.courseActive },
     { id: "all", label: "Todos", test: () => true },
 ] as const;
@@ -493,8 +493,8 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
             {scopeId === "default" && hiddenByDefault > 0 && (
                 <p className="text-xs text-muted-foreground -mt-2 mb-4">
                     {hiddenByDefault === 1
-                        ? "1 cuota de un alumno dado de baja o de un curso que no está activo no se ve en esta vista."
-                        : `${hiddenByDefault} cuotas de alumnos dados de baja o de cursos que no están activos no se ven en esta vista.`}{" "}
+                        ? "1 cuota de un alumno archivado o de un curso que no está activo no se ve en esta vista."
+                        : `${hiddenByDefault} cuotas de alumnos archivados o de cursos que no están activos no se ven en esta vista.`}{" "}
                     <button onClick={() => changeScope("all")} className="font-semibold text-primary hover:underline">
                         Ver todos
                     </button>

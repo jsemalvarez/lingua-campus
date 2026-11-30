@@ -18,6 +18,7 @@ import { getActiveRole } from "@/lib/roles";
 import { muestraSeccionDeTutores } from "@/lib/tutores";
 import { formatCurrency, formatFeeLabel } from "@/lib/utils";
 import { enrollmentStatusLabel } from "@/lib/enrollmentStatus";
+import { STUDENT_STATUS } from "@/lib/studentStatus";
 
 export const dynamic = "force-dynamic";
 
@@ -136,7 +137,9 @@ export default async function StudentDetailPage({
         }
     });
 
-    if (!student || (user.instituteId && student.instituteId !== user.instituteId)) {
+    // El eliminado no tiene ficha (ARQ-20): para el sistema no existe, aunque la
+    // fila siga en la base y alguien tenga el enlace.
+    if (!student || (user.instituteId && student.instituteId !== user.instituteId) || student.status === STUDENT_STATUS.DELETED) {
         notFound();
     }
 
@@ -371,7 +374,7 @@ export default async function StudentDetailPage({
 
                 {canManage && (
                     <div className="lg:col-span-4 mt-8">
-                        <StudentDangerZone studentId={student.id} studentStatus={student.status} />
+                        <StudentDangerZone studentId={student.id} studentName={student.name} studentStatus={student.status} />
                     </div>
                 )}
             </main>

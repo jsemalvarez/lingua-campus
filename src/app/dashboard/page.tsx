@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { headers } from "next/headers";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -63,7 +64,7 @@ export default async function DashboardPage() {
         });
 
         const guardianLinks = await prisma.guardianStudentLink.findMany({
-            where: { guardianId },
+            where: { guardianId, student: NOT_DELETED },
             include: {
                 student: {
                     select: {

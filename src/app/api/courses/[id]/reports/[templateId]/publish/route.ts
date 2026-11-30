@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
@@ -56,7 +57,7 @@ export async function PATCH(
 
         // Los mismos que la planilla: también los del curso ya finalizado (FIN-37).
         const enrollments = await prisma.enrollment.findMany({
-            where: { courseId, status: { in: [...COURSE_MEMBER_STATUSES] } },
+            where: { courseId, status: { in: [...COURSE_MEMBER_STATUSES] }, student: NOT_DELETED },
             select: { studentId: true }
         });
 

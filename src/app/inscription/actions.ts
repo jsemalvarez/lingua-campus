@@ -13,6 +13,7 @@ import {
 } from "@/lib/email/templates/preEnrollmentAlert";
 import { instituteBaseUrl } from "@/lib/tenant";
 import { reportError } from "@/lib/errors/report";
+import { NOT_DELETED, STUDENT_STATUS } from "@/lib/studentStatus";
 
 /** Lo que hace falta de la ficha del instituto para armar los correos (FEAT-20). */
 const INSTITUTO_DEL_CORREO = {
@@ -440,9 +441,10 @@ function esViolacionDeUnico(e: unknown): boolean {
  *   pantalla le decía *"El DNI del alumno ya se encuentra registrado"*, que
  *   convertía al formulario en una forma de averiguar quién es alumno del
  *   instituto. **La verdad completa va al instituto**, distinguiendo cuál de los
- *   tres estados es: el activo probablemente quiere otra cosa, el dado de baja
+ *   tres estados es: el activo probablemente quiere otra cosa, el archivado
  *   quiere volver ([FIN-30](../../../docs/BACKLOG-TECNICO.md)), y el que ya estaba
- *   preinscripto está esperando una respuesta que no llegó.
+ *   preinscripto está esperando una respuesta que no llegó. El eliminado no
+ *   choca: las únicas no lo cuentan (ARQ-20), y por eso tampoco se lo busca acá.
  *
  * - **El correo ya lo usa otro alumno** → son dos personas distintas compartiendo
  *   una casilla, y la inscripción **no se guarda**: `Student.email` es único por
@@ -474,6 +476,7 @@ async function manejarChoque(formData: FormData, instituteId: string) {
             prisma.student.findMany({
                 where: {
                     instituteId,
+                    ...NOT_DELETED,
                     OR: [{ dni }, ...(correo ? [{ email: correo }] : [])],
                 },
                 select: { id: true, name: true, status: true, dni: true, email: true },
@@ -522,8 +525,8 @@ async function manejarChoque(formData: FormData, instituteId: string) {
         if (!institute) return { success: true as const };
 
         const situacion: SituacionDePreinscripcion =
-            mismaPersona.status === "DELETED"
-                ? "ya-de-baja"
+            mismaPersona.status === STUDENT_STATUS.ARCHIVED
+                ? "ya-archivado"
                 : mismaPersona.status === "PRE_INSCRIBED"
                   ? "ya-preinscripto"
                   : "ya-activo";
@@ -540,8 +543,8 @@ async function manejarChoque(formData: FormData, instituteId: string) {
                 // que leer.
                 title: `${name} volvió a completar el formulario`,
                 body:
-                    situacion === "ya-de-baja"
-                        ? "Ya tiene una ficha dada de baja. No se creó una nueva."
+                    situacion === "ya-archivado"
+                        ? "Ya tiene una ficha archivada. No se creó una nueva."
                         : situacion === "ya-preinscripto"
                           ? "Ya tenía una preinscripción sin atender. No se creó una nueva."
                           : "Ya figura como alumno activo. No se creó una ficha nueva.",

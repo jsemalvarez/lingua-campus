@@ -135,8 +135,14 @@ model Student {
   dni           String?
   schoolInfo    String?
   registeredLevel String?
-  status          String   @default("ACTIVE") // ACTIVE, DELETED
-  
+  // PRE_INSCRIBED, ACTIVE, ARCHIVED o DELETED (ARQ-20). DELETED es el eliminado:
+  // la fila queda (ARQ-05), pero para el sistema no existe. Ver `src/lib/studentStatus.ts`.
+  status          String   @default("ACTIVE")
+  // De dónde venía el archivado, para que restaurarlo lo devuelva ahí: un
+  // preinscripto archivado vuelve a preinscripto, no a activo. `null` en los
+  // archivados de antes de ARQ-20, que salieron todos de activo.
+  statusBeforeArchive String?
+
   // Tutor Legal 1
   guardian1Name     String?
   guardian1Relation String?
@@ -190,8 +196,14 @@ model Student {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  @@unique([email, instituteId])
-  @@unique([dni, instituteId])
+  // **El DNI y el correo son únicos por instituto, y eso vive sólo en la base**:
+  // dos índices parciales que no cuentan a los `DELETED` (ARQ-20, migración
+  // `20261129120000_archivar_y_eliminar`), para que el eliminado libere los dos.
+  // Prisma 5 no sabe escribir el `WHERE` y, al leer la base, no ve los índices
+  // parciales: con un `@@unique` acá, el próximo `migrate dev` los querría crear
+  // otra vez (comprobado con `migrate diff` el 29/11). Por eso no están, y por lo
+  // mismo no hay `findUnique` por DNI o correo: un eliminado y un alumno nuevo
+  // pueden compartir el par. El dato repetido sigue llegando como `P2002`.
 }
 
 model GuardianStudentLink {

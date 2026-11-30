@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
@@ -62,7 +63,7 @@ export default async function GuardianPaymentsPage() {
     });
 
     const guardianLinks = await prisma.guardianStudentLink.findMany({
-        where: { guardianId },
+        where: { guardianId, student: NOT_DELETED },
         include: {
             student: {
                 select: {

@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/authz";
 import { ENROLLMENT_FEE_MONTH } from "@/lib/utils";
 import { excludeNotYetDueFees } from "@/lib/feeDue";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { instituteMonth } from "@/lib/dates";
 import { monthlyFeesToIssue } from "@/lib/monthlyFees";
 import { reportError } from "@/lib/errors/report";
@@ -271,13 +272,16 @@ export async function getDebtorsReportAction() {
                     }
                 ],
                 // El derecho de examen vence con el examen, no con el mes 0.
-                ...excludeNotYetDueFees()
+                ...excludeNotYetDueFees(),
+                // El eliminado no aparece en Deudores (ARQ-20). Qué pasa con su
+                // cuota impaga queda por definir en la ficha.
+                student: NOT_DELETED,
             },
-            // Sin filtrar por el estado del alumno, de la inscripción ni del curso:
-            // eso lo decide la pantalla con su selector, que abre en «activos en
-            // cursos activos». Filtrar acá haría desaparecer la deuda del que se fue
-            // o la de un curso que terminó, que es justo la que hay que ir a cobrar.
-            // Ver FIN-09.
+            // Sin filtrar más por el estado del alumno, de la inscripción ni del
+            // curso: eso lo decide la pantalla con su selector, que abre en «activos
+            // en cursos activos». Filtrar acá haría desaparecer la deuda del que se
+            // fue o la de un curso que terminó, que es justo la que hay que ir a
+            // cobrar. Ver FIN-09.
             include: {
                 student: {
                     select: { name: true, phone: true, status: true }

@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
@@ -26,7 +27,7 @@ export default async function GuardianDashboard() {
 
   // Buscar todos los alumnos vinculados a este tutor
   const guardianLinks = await prisma.guardianStudentLink.findMany({
-    where: { guardianId: session.user.id },
+    where: { guardianId: session.user.id, student: NOT_DELETED },
     include: {
       student: {
         include: {
