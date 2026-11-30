@@ -13,9 +13,10 @@ export default async function NewEnrollmentPage({ searchParams }: { searchParams
 
     const { course: preselectedCourseId } = await searchParams;
 
-    // Obtener los cursos del instituto
+    // Los cursos que se dictan. Ofrecía también los finalizados, y el servidor ya
+    // no inscribe en un curso cerrado (BUG-08, parte 2): elegir uno daría error.
     const courses = await prisma.course.findMany({
-        where: { instituteId: user.instituteId },
+        where: { instituteId: user.instituteId, status: "ACTIVE" },
         select: { id: true, name: true, level: true },
         orderBy: { name: "asc" }
     });
