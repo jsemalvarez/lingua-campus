@@ -7828,6 +7828,35 @@ estado en los generadores, que es la otra mitad de la incoherencia).
 > abierta**, mirada en el código ese día: `createEnrollmentAction` no mira el estado del alumno. Por
 > eso queda `[~]`.
 
+### Parte 2 hecha — 2026-11-30 · en `feat/cambio-de-anio` (`bbe47d5`), verificada por pantalla en la copia
+
+**Estado: resuelta en la rama; con la parte 1 ya cerrada, la ficha se cierra al mezclarla a `stage`.**
+
+[`createEnrollmentAction`](../src/app/enrollments/actions.ts) mira al alumno y al curso antes de inscribir, y
+también antes de reactivar una inscripción cerrada:
+
+| Si el alumno… | El servidor contesta |
+|---|---|
+| es preinscripto | «Todavía es preinscripto. Activalo primero desde Pre-inscriptos para poder inscribirlo.» |
+| está archivado | «Está archivado. Restauralo desde Archivados para poder inscribirlo.» |
+| fue eliminado o es de otro instituto | «No se encontró el alumno.» |
+| es activo | Lo inscribe, igual que antes |
+
+**Dos cosas más, en la misma consulta.** La acción tampoco miraba que el alumno y el curso fueran del
+instituto de quien inscribe, ni que el curso se estuviera dictando. Ahora un curso de otro instituto da «No
+se encontró el curso» y uno finalizado da *«Ese curso ya está finalizado. Elegí uno que se esté dictando»*,
+el mismo texto que «Cambiar curso» desde [FIN-37](#fin-37). Y «Nueva inscripción» ofrecía los 31 cursos,
+finalizados incluidos: ahora lista sólo los que se dictan.
+
+**Verificación**, con una pestaña vieja y lo esperado anotado antes:
+
+| | Predicho | |
+|---|---|---|
+| Cursos en «Nueva inscripción» | 29 (antes 31) | Coincidió |
+| Isabella Ortalli elegida y archivada desde otra pestaña | Frena con «Está archivado…»; ninguna inscripción ni cuota | Coincidió |
+| La misma, pasada a preinscripta en la base | Frena con «Todavía es preinscripto…» | Coincidió |
+| Activa de nuevo | Se inscribe en Adolescents 2, con matrícula de $ 35.000 y cuota de noviembre de $ 52.000 | Coincidió |
+
 ---
 
 <a id="bug-09"></a>
