@@ -279,13 +279,21 @@ export async function getDebtorsReportAction() {
                 student: NOT_DELETED,
             },
             // Sin filtrar más por el estado del alumno, de la inscripción ni del
-            // curso: eso lo decide la pantalla con su selector, que abre en «activos
-            // en cursos activos». Filtrar acá haría desaparecer la deuda del que se
-            // fue o la de un curso que terminó, que es justo la que hay que ir a
-            // cobrar. Ver FIN-09.
+            // curso: eso lo decide la pantalla con su selector, que abre en «alumnos
+            // activos» y sólo deja afuera a los archivados. Filtrar acá haría
+            // desaparecer la deuda del que se fue o la de un curso que terminó, que
+            // es justo la que hay que ir a cobrar. Ver FIN-09.
             include: {
                 student: {
-                    select: { name: true, phone: true, status: true }
+                    select: {
+                        name: true,
+                        phone: true,
+                        status: true,
+                        // Para decir su situación: cursando, terminó o dejó el curso.
+                        enrollments: {
+                            select: { status: true, enrolledAt: true, course: { select: { startDate: true, endDate: true } } },
+                        },
+                    }
                 },
                 enrollment: {
                     include: { course: { select: { name: true, status: true } } }
