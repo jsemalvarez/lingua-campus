@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { PendingFeeActions } from "./PendingFeeActions";
 import { getMonthName } from "@/lib/utils";
+import type { DebtorSituation } from "@/lib/debtorSituation";
 
 const PAGE_SIZE = 10;
 
@@ -21,34 +22,40 @@ type DebtorMonth = {
     isPaid: boolean;
     month: number;
     year: number;
-    studentActive: boolean;
-    studentDeleted: boolean;
+    studentArchived: boolean;
     courseActive: boolean;
     leftCourse: boolean;
 };
 
 /**
- * Qué deuda mira la pantalla (FIN-09). Abre en «activos en cursos activos», que
- * es lo que pidió el instituto, pero es un filtro y no una exclusión: la deuda
- * del alumno dado de baja o la de un curso terminado sigue siendo deuda, y es la
- * que hay que ir a cobrar. Por eso se puede elegir, y la vista por defecto avisa
- * cuánto deja afuera. El que dejó el curso no se filtra por defecto: su
- * inscripción ya no aparece en el listado del curso (FEAT-18), y si además se
- * fuera de acá su deuda no se vería en ningún lado.
+ * Qué deuda mira la pantalla (FIN-09). Abre en «alumnos activos», y **lo único
+ * que saca una deuda de ahí es que el instituto archive al alumno** (decidido el
+ * 26/11). Terminar el curso no esconde nada: en diciembre se cierran casi todos
+ * los cursos, que es justo cuando hay que cobrar su deuda, y el que vuelve en
+ * 2027 sigue debiendo cuotas de un curso de 2026. Cada alumno dice su situación
+ * —cursando, terminó o dejó el curso— al lado del nombre. Las otras vistas son
+ * filtros, y la de siempre avisa cuánto deja afuera.
  */
 const SCOPES = [
-    { id: "default", label: "Activos en cursos activos", test: (m: DebtorMonth) => m.studentActive && m.courseActive },
+    { id: "default", label: "Alumnos activos", test: (m: DebtorMonth) => !m.studentArchived },
     { id: "left", label: "Dejaron el curso", test: (m: DebtorMonth) => m.leftCourse },
-    { id: "deleted", label: "Alumnos dados de baja", test: (m: DebtorMonth) => m.studentDeleted },
     { id: "inactiveCourse", label: "Cursos que no están activos", test: (m: DebtorMonth) => !m.courseActive },
+    { id: "archived", label: "Alumnos archivados", test: (m: DebtorMonth) => m.studentArchived },
     { id: "all", label: "Todos", test: () => true },
 ] as const;
 
 type ScopeId = (typeof SCOPES)[number]["id"];
 
+const SITUATION_STYLE: Record<DebtorSituation["tone"], string> = {
+    active: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30",
+    neutral: "bg-muted/40 text-muted-foreground border-border/60",
+    warning: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30",
+};
+
 type DebtorSummary = {
     name: string;
     phone: string | null;
+    situation: DebtorSituation;
     totalOwed: number;
     currentMonthOwed: number;
     previousMonthsOwed: number;
@@ -190,15 +197,17 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
 
             // Las columnas de mora, mes en curso y total no aplican al recorte por
             // período: ahí cada alumno tiene un solo número, el de su cuota.
+            // La situación va debajo del nombre, igual que en la pantalla: en papel
+            // también importa si cursa o ya terminó.
             const rows = period
                 ? filtered.map((s) => [
-                    s.name,
+                    `${s.name}\n${s.situation.label}`,
                     s.phone || "—",
                     s.months.map((m) => m.label).join("\n"),
                     `$${s.totalOwed.toLocaleString("es-AR")}`,
                 ])
                 : filtered.map((s) => [
-                    s.name,
+                    `${s.name}\n${s.situation.label}`,
                     s.phone || "—",
                     `$${s.previousMonthsOwed.toLocaleString("es-AR")}`,
                     `$${s.currentMonthOwed.toLocaleString("es-AR")}`,
@@ -493,8 +502,8 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
             {scopeId === "default" && hiddenByDefault > 0 && (
                 <p className="text-xs text-muted-foreground -mt-2 mb-4">
                     {hiddenByDefault === 1
-                        ? "1 cuota de un alumno dado de baja o de un curso que no está activo no se ve en esta vista."
-                        : `${hiddenByDefault} cuotas de alumnos dados de baja o de cursos que no están activos no se ven en esta vista.`}{" "}
+                        ? "1 cuota de un alumno archivado no se ve en esta vista."
+                        : `${hiddenByDefault} cuotas de alumnos archivados no se ven en esta vista.`}{" "}
                     <button onClick={() => changeScope("all")} className="font-semibold text-primary hover:underline">
                         Ver todos
                     </button>
@@ -655,6 +664,9 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                                         <div>
                                             <h3 className="text-xl font-bold tracking-tight">{s.name}</h3>
                                             <div className="flex flex-wrap items-center gap-4 mt-2">
+                                                <span className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold ${SITUATION_STYLE[s.situation.tone]}`}>
+                                                    {s.situation.label}
+                                                </span>
                                                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
                                                     <Phone size={14} className="text-primary/60" />
                                                     {s.phone || "Sin teléfono"}

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { familyCourseName } from "@/lib/courseLabel";
 import { Card } from "@/components/ui/Card";
 import {
    Calendar,
@@ -128,7 +129,7 @@ export function StudentDashboardV2View({
                   {mainCourse ? (
                      <div className="space-y-6">
                         <h2 className="text-4xl md:text-5xl font-black tracking-tighter italic uppercase leading-none max-w-xl">
-                           {mainCourse.level || mainCourse.name}
+                           {familyCourseName(mainCourse)}
                         </h2>
 
                         {/* Avance del curso: tiempo entre su inicio y su fin */}
@@ -151,7 +152,9 @@ export function StudentDashboardV2View({
                         )}
                      </div>
                   ) : (
-                     <p className="text-white/40 italic">No tienes matrículas activas.</p>
+                     // «Matrícula» acá es el cobro de inscripción: no sirve para decir que
+                     // no hay curso. Pasa sobre todo cuando el curso terminó (FIN-37).
+                     <p className="text-white/40 italic">En este momento no estás cursando.</p>
                   )}
                </div>
 

@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
@@ -8,6 +9,7 @@ import { GuardianAcademicsView } from "./components/GuardianAcademicsView";
 import { GUARDIAN_SECTIONS, recordActivity } from "@/lib/activity";
 import { instituteToday } from "@/lib/dates";
 import { signatureLinesByReport } from "@/lib/reports/batchSignatureQuery";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
 
 export default async function GuardianAcademicsPage({
     searchParams
@@ -44,15 +46,19 @@ export default async function GuardianAcademicsPage({
 
     // Fetch master relation
     const guardianLinks = await prisma.guardianStudentLink.findMany({
-        where: { guardianId },
+        where: { guardianId, student: NOT_DELETED },
         include: {
             student: {
                 select: {
                     id: true,
                     name: true,
                     institute: { select: { name: true } },
+                    // También el curso que terminó: cerrarlo no es dejar al chico sin
+                    // curso, y sin esto la familia leía «Matriculación pendiente» (FIN-37).
+                    // `status` ascendente pone primero el que se está cursando (ACTIVE < FINISHED).
                     enrollments: {
-                        where: { status: "ACTIVE" },
+                        where: { status: { in: [...COURSE_MEMBER_STATUSES] } },
+                        orderBy: { status: "asc" },
                         include: {
                             course: {
                                 select: {

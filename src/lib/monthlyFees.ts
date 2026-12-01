@@ -1,11 +1,13 @@
 import { Prisma } from "@prisma/client";
+import { monthDays, type YearMonth } from "@/lib/dates";
 
 /**
  * A quién le corresponde la cuota mensual de un período (FIN-29).
  *
- * **Una sola regla para los dos caminos que emiten cuotas mensuales**: la corrida
- * del botón *Generar Cuotas*, que la pide para todo el instituto, y el alta de una
- * inscripción, que la pide para una sola. Antes sólo emitía la corrida, y el que
+ * **Una sola regla para los caminos que emiten cuotas mensuales**: la corrida
+ * del botón *Generar Cuotas*, que la pide para todo el instituto, el alta de una
+ * inscripción, que la pide para una sola, y reabrir un curso finalizado, que la
+ * pide para las de ese curso (FIN-37). Antes sólo emitía la corrida, y el que
  * se inscribía después de apretar el botón se quedaba sin la cuota de ese mes —
  * sin fila, así que tampoco figuraba en deudores. Las reglas viven acá y en ningún
  * otro lado: si se copiaran, la próxima se agregaría en uno solo de los dos, que
@@ -22,6 +24,11 @@ import { Prisma } from "@prisma/client";
  * - tiene precio: el propio de la inscripción, o si no hay, el del curso;
  * - todavía no tiene la cuota del período (la restricción única de FIN-06 lo
  *   sostiene igual si dos pedidos se cruzan) — tampoco anulada (FIN-33);
+ * - **el curso se dicta ese mes** (FIN-16): el mes toca el período que va de su
+ *   inicio a su fin. Un curso que termina en diciembre no recibe enero, y uno
+ *   que empieza en marzo no recibe nada antes de marzo, aunque se inscriba al
+ *   alumno en diciembre. Un curso de verano cobra enero y febrero porque esas son
+ *   sus fechas. Sin fecha de fin, ese lado no limita;
  * - el alumno no tiene una cuota **suelta** del período, sin inscripción (FIN-22);
  * - y **el instituto no le borró la cuota de ese período** (FEAT-10). Borrar es
  *   una decisión —«baja», «becada», «receso invernal»— y volver a apretar el botón
@@ -34,10 +41,15 @@ import { Prisma } from "@prisma/client";
  * y le borraron la cuota de uno, tampoco se le emite la del otro ese mes. Es raro,
  * queda contado en `skippedDeleted` y se ve.
  *
- * Lo que **no** mira, a propósito: las fechas del curso. El instituto reutiliza
- * cursos y les cambia la fecha de inicio a mitad de año —hay cuotas pagas de
- * marzo en cursos que hoy dicen empezar en agosto—, así que una regla de período
- * lectivo dejaría sin cobrar meses que se dictaron. Es la mitad abierta de FIN-16.
+ * Lo que **no** mira, a propósito: la fecha de alta de la inscripción. En
+ * producción hay 91 cuotas pagas de meses anteriores al alta de su inscripción
+ * (medido el 2026-11-30), así que el alta no dice cuándo empezó a cursar el
+ * alumno, y limitar por ella dejaría sin cobrar meses que se dictaron.
+ *
+ * Las 26 cuotas pagas de meses anteriores al inicio de su curso, de dos cursos
+ * de adultos a los que les corrieron la fecha a agosto, no se tocan: la regla
+ * sólo decide qué se emite de acá en más. Desde 2027 cada período es un curso
+ * nuevo (decidido el 2026-11-30), y la fecha de inicio dice cuándo empieza.
  */
 export interface MonthlyFeesToIssue {
     /** Las filas listas para `fee.createMany`. */
@@ -46,6 +58,28 @@ export interface MonthlyFeesToIssue {
     skippedLoose: number;
     /** Alumnos que quedaron afuera porque el instituto les borró la cuota del período. */
     skippedDeleted: number;
+    /**
+     * Alumnos que quedaron afuera porque su curso no se dicta ese mes (FIN-16), y
+     * de cuántos cursos. Sólo los que se habrían cobrado: los que ya tienen la
+     * cuota o no tienen precio no se cuentan.
+     */
+    outOfPeriod: { students: number; courses: number };
+}
+
+/**
+ * Si el curso se dicta en el mes: el mes toca el período que va del inicio al
+ * fin del curso, los dos incluidos. Las fechas son días (`@db.Date`) y se
+ * comparan con los días del mes, a medianoche UTC (ver `docs/FECHAS.md`). Sin
+ * una de las dos fechas, ese lado no limita.
+ */
+export function courseRunsInMonth(
+    course: { startDate: Date | null; endDate: Date | null },
+    period: YearMonth
+): boolean {
+    const { first, last } = monthDays(period);
+    if (course.startDate && course.startDate > last) return false;
+    if (course.endDate && course.endDate < first) return false;
+    return true;
 }
 
 export async function monthlyFeesToIssue(
@@ -55,17 +89,21 @@ export async function monthlyFeesToIssue(
         month,
         year,
         enrollmentId,
+        courseId,
     }: {
         instituteId: string;
         month: number;
         year: number;
         /** Para el alta: sólo esta inscripción. Sin él, todo el instituto. */
         enrollmentId?: string;
+        /** Para reabrir un curso finalizado: sólo las de ese curso (FIN-37). */
+        courseId?: string;
     }
 ): Promise<MonthlyFeesToIssue> {
     const enrollments = await db.enrollment.findMany({
         where: {
             ...(enrollmentId ? { id: enrollmentId } : {}),
+            ...(courseId ? { courseId } : {}),
             status: "ACTIVE",
             billingMode: "MONTHLY",
             student: { status: "ACTIVE" },
@@ -75,11 +113,12 @@ export async function monthlyFeesToIssue(
             id: true,
             studentId: true,
             customMonthlyPrice: true,
-            course: { select: { monthlyPrice: true } },
+            course: { select: { id: true, monthlyPrice: true, startDate: true, endDate: true } },
         },
     });
 
-    if (enrollments.length === 0) return { fees: [], skippedLoose: 0, skippedDeleted: 0 };
+    const none = { students: 0, courses: 0 };
+    if (enrollments.length === 0) return { fees: [], skippedLoose: 0, skippedDeleted: 0, outOfPeriod: none };
 
     const enrollmentIds = enrollments.map(e => e.id);
     const studentIds = [...new Set(enrollments.map(e => e.studentId))];
@@ -115,6 +154,8 @@ export async function monthlyFeesToIssue(
     // mirar. Si uno tuviera dos inscripciones, sigue siendo un solo caso.
     const skippedLoose = new Set<string>();
     const skippedDeleted = new Set<string>();
+    const outOfPeriodStudents = new Set<string>();
+    const outOfPeriodCourses = new Set<string>();
     const fees: Prisma.FeeCreateManyInput[] = [];
 
     for (const enrollment of enrollments) {
@@ -122,6 +163,18 @@ export async function monthlyFeesToIssue(
 
         if (cancelled.has(enrollment.id)) {
             skippedDeleted.add(enrollment.studentId);
+            continue;
+        }
+
+        const price = enrollment.customMonthlyPrice ?? enrollment.course.monthlyPrice;
+
+        // El curso no se dicta ese mes (FIN-16). Va antes que la suelta y la
+        // borrada: si el curso no se dicta, esas no son la razón.
+        if (!courseRunsInMonth(enrollment.course, { year, month })) {
+            if (price > 0) {
+                outOfPeriodStudents.add(enrollment.studentId);
+                outOfPeriodCourses.add(enrollment.course.id);
+            }
             continue;
         }
 
@@ -137,7 +190,6 @@ export async function monthlyFeesToIssue(
             continue;
         }
 
-        const price = enrollment.customMonthlyPrice ?? enrollment.course.monthlyPrice;
         if (price <= 0) continue;
 
         fees.push({
@@ -153,5 +205,10 @@ export async function monthlyFeesToIssue(
         });
     }
 
-    return { fees, skippedLoose: skippedLoose.size, skippedDeleted: skippedDeleted.size };
+    return {
+        fees,
+        skippedLoose: skippedLoose.size,
+        skippedDeleted: skippedDeleted.size,
+        outOfPeriod: { students: outOfPeriodStudents.size, courses: outOfPeriodCourses.size },
+    };
 }

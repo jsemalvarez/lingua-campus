@@ -8,6 +8,7 @@ import { DebtorsClient } from "./DebtorsClient";
 import { formatFeeLabel, getMonthName } from "@/lib/utils";
 import { instituteMonth } from "@/lib/dates";
 import { getActiveRole } from "@/lib/roles";
+import { debtorSituation } from "@/lib/debtorSituation";
 
 export default async function DebtorsPage() {
     const session = await getServerSession(authOptions);
@@ -42,6 +43,8 @@ export default async function DebtorsPage() {
             acc[sid] = {
                 name: fee.student.name,
                 phone: fee.student.phone,
+                // Dónde está el alumno hoy, no el curso de cada cuota (FIN-09).
+                situation: debtorSituation(fee.student, currentYear),
                 totalOwed: 0,
                 currentMonthOwed: 0,
                 previousMonthsOwed: 0,
@@ -65,7 +68,7 @@ export default async function DebtorsPage() {
 
         acc[sid].months.push({
             feeId: fee.id,
-            label: `${formatFeeLabel(fee.type, fee.month, fee.year)}${courseText}`,
+            label: `${formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name)}${courseText}`,
             isCurrent,
             amount: owed,
             isPaid: fee.paidAmount > 0,
@@ -75,10 +78,9 @@ export default async function DebtorsPage() {
             // por eso no caen en ningún mes del selector.
             month: fee.month,
             year: fee.year,
-            // Los tres ejes del selector de FIN-09. La cuota suelta no tiene curso
+            // Los ejes del selector de FIN-09. La cuota suelta no tiene curso
             // (FIN-22): cuenta como de curso activo para no perderla en silencio.
-            studentActive: fee.student.status === "ACTIVE",
-            studentDeleted: fee.student.status === "DELETED",
+            studentArchived: fee.student.status === "ARCHIVED",
             courseActive: !fee.enrollment || fee.enrollment.course.status === "ACTIVE",
             leftCourse,
         });

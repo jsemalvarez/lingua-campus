@@ -1,21 +1,30 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { AlertTriangle, KeyRound, Trash2 } from "lucide-react";
-import { resetStudentPassword, softDeleteStudent, hardDeleteStudentAction } from "./actions";
+import { AlertTriangle, Archive, KeyRound } from "lucide-react";
+import { resetStudentPassword, archiveStudentAction } from "./actions";
 import { useRouter } from "next/navigation";
 
-export function StudentDangerZone({ studentId, studentStatus }: { studentId: string; studentStatus?: string }) {
+/**
+ * Restablecer la contraseña y archivar (ARQ-20). Archivar no es peligroso —se
+ * restaura—, así que su botón no es rojo: es lo que se hace cuando un alumno se
+ * va, y nadie aprieta un botón rojo para anotar eso. Eliminar no está acá: se
+ * hace sólo desde Archivados.
+ */
+export function StudentDangerZone({ studentId, studentName, studentStatus }: { studentId: string; studentName: string; studentStatus?: string }) {
     const router = useRouter();
     const [isResetting, setIsResetting] = useState(false);
-    const [isDeleting, setIsDeleting] = useState(false);
+    const [isArchiving, setIsArchiving] = useState(false);
     const [customPassword, setCustomPassword] = useState("");
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [archiveError, setArchiveError] = useState<string | null>(null);
 
     const isPreInscribed = studentStatus === "PRE_INSCRIBED";
+    const isArchived = studentStatus === "ARCHIVED";
 
     const handleReset = async () => {
         if (!confirm("¿Estás seguro de restablecer la contraseña de este estudiante?")) return;
@@ -35,27 +44,24 @@ export function StudentDangerZone({ studentId, studentStatus }: { studentId: str
         setIsResetting(false);
     };
 
-    const handleDelete = async () => {
+    const handleArchive = async () => {
         const confirmMsg = isPreInscribed
-            ? "⚠️ Al ser una pre-inscripción, esta acción ELIMINARÁ PERMANENTEMENTE todos los datos de este alumno.\n\nEsta acción NO se puede deshacer. ¿Continuar?"
-            : "⚠️ ¿Estás seguro de que querés eliminar este estudiante?\n\nEl estudiante será dado de baja (borrado lógico). Sus pagos e historial académico se conservarán para mantener la integridad de las métricas del instituto.\n\nEsta acción se puede revertir.";
+            ? `¿Archivar la preinscripción de ${studentName}?\n\nPasa a Archivados. Si es falsa o está repetida, desde ahí se elimina; si fue un error, se restaura y vuelve a Pre-inscriptos.`
+            : `¿Archivar a ${studentName}?\n\nDeja de entrar al campus y pasa a Archivados. Sus pagos, notas y asistencia se conservan, y desde Archivados se puede restaurar.`;
 
         if (!confirm(confirmMsg)) return;
 
-        setIsDeleting(true);
-        setError(null);
-        setSuccessMessage(null);
+        setIsArchiving(true);
+        setArchiveError(null);
 
-        const res = isPreInscribed 
-            ? await hardDeleteStudentAction(studentId)
-            : await softDeleteStudent(studentId);
+        const res = await archiveStudentAction(studentId);
 
         if (res.success) {
-            router.push("/students");
+            router.push(isPreInscribed ? "/students?tab=pre-enrolled" : "/students");
             router.refresh();
         } else {
-            setError(res.error || "Ocurrió un error al procesar la solicitud.");
-            setIsDeleting(false);
+            setArchiveError(res.error || "No se pudo archivar al alumno.");
+            setIsArchiving(false);
         }
     };
 
@@ -113,30 +119,48 @@ export function StudentDangerZone({ studentId, studentStatus }: { studentId: str
                         </>
                     )}
 
-                    {/* Eliminar Estudiante */}
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    {/* Archivar */}
+                    {isArchived ? (
                         <div>
-                            <h4 className="font-semibold text-foreground">
-                                {isPreInscribed ? "Borrar Inscripción" : "Eliminar Estudiante"}
-                            </h4>
+                            <h4 className="font-semibold text-foreground">Archivado</h4>
                             <p className="text-sm text-muted-foreground mt-1">
-                                {isPreInscribed 
-                                    ? "Eliminar permanentemente todos los datos de esta pre-inscripción."
-                                    : "Dar de baja al estudiante (borrado lógico). Sus pagos y notas se conservan."}
+                                No entra al campus. Desde{" "}
+                                <Link href="/students?tab=inactive" className="font-medium text-primary hover:underline">
+                                    Archivados
+                                </Link>{" "}
+                                se restaura o se elimina.
                             </p>
                         </div>
-                        <Button
-                            variant="destructive"
-                            onClick={handleDelete}
-                            disabled={isDeleting}
-                            className="bg-red-600 hover:bg-red-700 w-full sm:w-auto flex-shrink-0"
-                        >
-                            <Trash2 size={16} className="mr-2" />
-                            {isDeleting 
-                                ? "Eliminando..." 
-                                : isPreInscribed ? "Borrar Inscripción" : "Eliminar Estudiante"}
-                        </Button>
-                    </div>
+                    ) : (
+                        <div className="space-y-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                <div>
+                                    <h4 className="font-semibold text-foreground">
+                                        {isPreInscribed ? "Archivar preinscripción" : "Archivar alumno"}
+                                    </h4>
+                                    <p className="text-sm text-muted-foreground mt-1">
+                                        {isPreInscribed
+                                            ? "Si es falsa o está repetida, archivala: desde Archivados se elimina."
+                                            : "Pasa a Archivados y deja de entrar al campus. Sus pagos, notas y asistencia se conservan, y se puede restaurar."}
+                                    </p>
+                                </div>
+                                <Button
+                                    variant="outline"
+                                    onClick={handleArchive}
+                                    disabled={isArchiving}
+                                    className="w-full sm:w-auto flex-shrink-0"
+                                >
+                                    <Archive size={16} className="mr-2" />
+                                    {isArchiving ? "Archivando..." : "Archivar"}
+                                </Button>
+                            </div>
+                            {archiveError && (
+                                <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-700 rounded-md text-sm font-medium">
+                                    {archiveError}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
         </Card>

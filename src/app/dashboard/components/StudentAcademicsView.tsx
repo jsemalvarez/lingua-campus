@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { familyCourseName } from "@/lib/courseLabel";
 import { Card } from "@/components/ui/Card";
 import { 
   Users, 
@@ -186,7 +187,7 @@ export function StudentAcademicsView({
                   {mainCourse?.teacher?.name || "Docente no asignado"}
                 </h3>
                 <p className="text-[13px] font-medium text-primary/60">
-                  {mainCourse?.level || mainCourse?.name || "Sin curso activo"}
+                  {mainCourse ? familyCourseName(mainCourse) : "Sin curso activo"}
                 </p>
               </div>
             </div>
@@ -322,7 +323,7 @@ export function StudentAcademicsView({
                       att.status === 'PRESENT' || att.status === 'LATE' ? "bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]" : "bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.5)]"
                     )} />
                     <div className="min-w-0">
-                      <p className="text-[11px] font-black truncate">{att.lesson.course.level || att.lesson.course.name}</p>
+                      <p className="text-[11px] font-black truncate">{familyCourseName(att.lesson.course)}</p>
                       <p className="text-[10px] text-muted-foreground font-bold">{formatDate(att.lesson.date, "day", "long")}</p>
                     </div>
                   </div>

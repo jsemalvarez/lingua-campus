@@ -1,6 +1,7 @@
 "use server";
 
 import prisma from "@/lib/prisma";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { requireLessonWriteAccess } from "@/lib/lessonAccess";
@@ -41,7 +42,8 @@ export async function saveLessonAttendanceAction(
             where: {
                 courseId: courseId,
                 studentId: { in: records.map(r => r.studentId) },
-                status: { in: ENROLLED_STATUSES }
+                status: { in: ENROLLED_STATUSES },
+                student: NOT_DELETED
             },
             select: { studentId: true }
         });

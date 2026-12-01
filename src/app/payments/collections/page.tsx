@@ -47,7 +47,8 @@ export default async function CollectionsPage({ searchParams }: { searchParams: 
                     fee: {
                         include: {
                             student: { select: { id: true, name: true } },
-                            enrollment: { select: { course: { select: { name: true } } } }
+                            enrollment: { select: { course: { select: { name: true } } } },
+                            outing: { select: { name: true } }
                         }
                     }
                 }
@@ -87,7 +88,7 @@ export default async function CollectionsPage({ searchParams }: { searchParams: 
             // primeros en una lista que se ordena por nombre.
             studentName: student?.name.trim() ?? null,
             concept: fee
-                ? formatFeeLabel(fee.type, fee.month, fee.year)
+                ? formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name)
                 : income?.category === "ADELANTO" ? "Adelanto de pago" : income?.description || m.description || "Sin concepto",
             place: fee
                 ? fee.enrollment?.course.name ?? null

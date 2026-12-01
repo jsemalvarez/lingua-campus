@@ -13,6 +13,7 @@ import { CollectionChart } from "./components/CollectionChart";
 import { formatFeeLabel } from "@/lib/utils";
 import { expenseLabel, incomeLabel } from "@/lib/cashCategories";
 import { excludeNotYetDueFees } from "@/lib/feeDue";
+import { NOT_DELETED, STUDENT_STATUS } from "@/lib/studentStatus";
 import { instituteMonth, monthDays } from "@/lib/dates";
 import { COLLECTION_GROUPS, COLLECTION_GROUP_LABELS, collectionGroup, collectionMethodLabel, sumByGroup } from "@/lib/collections";
 import { DebtChart } from "./components/DebtChart";
@@ -52,7 +53,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                         include: {
                             student: { select: { name: true } },
                             // El curso distingue dos cuotas del mismo mes de un alumno con dos inscripciones (FIN-33).
-                            enrollment: { select: { course: { select: { name: true } } } }
+                            enrollment: { select: { course: { select: { name: true } } } },
+                            // La cuota de una salida se nombra con la salida (FEAT-36).
+                            outing: { select: { name: true } }
                         }
                     }
                 }
@@ -88,10 +91,16 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             // La anulada no es plata a cobrar: sin esto inflaba el total del mes (FIN-33).
             status: { not: "CANCELLED" }
         },
-        select: { originalAmount: true, paidAmount: true }
+        select: { originalAmount: true, paidAmount: true, student: { select: { status: true } } }
     });
 
-    const totalToCollect = monthlyFeesData.reduce((acc: number, f: any) => acc + f.originalAmount, 0);
+    // Del eliminado cuenta lo que pagó y nada más: lo cobrado es plata de la caja,
+    // y lo que le falta no es algo que el instituto vaya a salir a cobrar (ARQ-20).
+    // Se mira el estado del alumno y no se toca la cuota, así que si soporte lo
+    // devuelve a archivado, su deuda vuelve a sumar tal como estaba.
+    const toCollect = (f: (typeof monthlyFeesData)[number]) =>
+        f.student.status === STUDENT_STATUS.DELETED ? f.paidAmount : f.originalAmount;
+    const totalToCollect = monthlyFeesData.reduce((acc, f) => acc + toCollect(f), 0);
     const feesCollectedThisMonth = monthlyFeesData.reduce((acc: number, f: any) => acc + f.paidAmount, 0);
 
     // Filter ledger for current month stats
@@ -161,7 +170,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                 { year: currentYear, month: { lte: currentMonth } }
             ],
             // El derecho de examen vence con el examen, no con el mes 0.
-            ...excludeNotYetDueFees()
+            ...excludeNotYetDueFees(),
+            // La deuda del eliminado no suma, igual que en Deudores (ARQ-20).
+            student: NOT_DELETED,
         },
         select: { originalAmount: true, paidAmount: true, month: true, year: true }
     });
@@ -283,7 +294,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         const fee = t.payment?.fee;
         if (fee?.student) {
             return {
-                concept: formatFeeLabel(fee.type, fee.month, fee.year),
+                concept: formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name),
                 who: fee.student.name as string | null,
                 where: fee.enrollment?.course.name ?? null
             };

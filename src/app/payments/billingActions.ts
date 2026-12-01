@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/authz";
 import { ENROLLMENT_FEE_MONTH } from "@/lib/utils";
 import { excludeNotYetDueFees } from "@/lib/feeDue";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { instituteMonth } from "@/lib/dates";
 import { monthlyFeesToIssue } from "@/lib/monthlyFees";
 import { reportError } from "@/lib/errors/report";
@@ -38,7 +39,7 @@ export async function generateMonthlyFeesAction(month?: number, year?: number) {
     const targetYear = year ?? now.year;
 
     try {
-        const { fees, skippedLoose, skippedDeleted } = await monthlyFeesToIssue(prisma, {
+        const { fees, skippedLoose, skippedDeleted, outOfPeriod } = await monthlyFeesToIssue(prisma, {
             instituteId: user.instituteId as string,
             month: targetMonth,
             year: targetYear,
@@ -60,11 +61,48 @@ export async function generateMonthlyFeesAction(month?: number, year?: number) {
             success: true,
             count: fees.length,
             skipped: skippedLoose,
-            skippedDeleted
+            skippedDeleted,
+            outOfPeriod
         };
     } catch (e: any) {
         await reportError(e, { action: "cuotas.generar-masivas" });
         return { success: false, error: "Error al generar cuotas" };
+    }
+}
+
+/**
+ * Lo que la corrida de un mes va a hacer, para que la pantalla lo diga **antes**
+ * de apretar (FIN-16): cuántas cuotas emite, y a quiénes deja afuera y por qué.
+ * Hasta ahora se apretaba a ciegas y el número llegaba cuando ya estaban
+ * emitidas.
+ *
+ * Es la misma función que usa la corrida, sin el insert: si contaran distinto,
+ * la pantalla prometería un número y el botón haría otro.
+ */
+export async function previewMonthlyFeesAction(month: number, year: number) {
+    const user = await getAuthAndInstitute();
+    if (!user) return { success: false as const, error: "No autorizado" };
+
+    if (!Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(year)) {
+        return { success: false as const, error: "Período inválido" };
+    }
+
+    try {
+        const { fees, skippedLoose, skippedDeleted, outOfPeriod } = await monthlyFeesToIssue(prisma, {
+            instituteId: user.instituteId as string,
+            month,
+            year,
+        });
+        return {
+            success: true as const,
+            count: fees.length,
+            skipped: skippedLoose,
+            skippedDeleted,
+            outOfPeriod
+        };
+    } catch (e) {
+        await reportError(e, { action: "cuotas.contar-del-mes" });
+        return { success: false as const, error: "Error al contar las cuotas" };
     }
 }
 
@@ -271,20 +309,34 @@ export async function getDebtorsReportAction() {
                     }
                 ],
                 // El derecho de examen vence con el examen, no con el mes 0.
-                ...excludeNotYetDueFees()
+                ...excludeNotYetDueFees(),
+                // La deuda del eliminado no aparece en Deudores ni suma en
+                // Finanzas; sus pagos sí (ARQ-20). La cuota no se toca: si
+                // soporte lo devuelve a archivado, su deuda vuelve tal cual.
+                student: NOT_DELETED,
             },
-            // Sin filtrar por el estado del alumno, de la inscripción ni del curso:
-            // eso lo decide la pantalla con su selector, que abre en «activos en
-            // cursos activos». Filtrar acá haría desaparecer la deuda del que se fue
-            // o la de un curso que terminó, que es justo la que hay que ir a cobrar.
-            // Ver FIN-09.
+            // Sin filtrar más por el estado del alumno, de la inscripción ni del
+            // curso: eso lo decide la pantalla con su selector, que abre en «alumnos
+            // activos» y sólo deja afuera a los archivados. Filtrar acá haría
+            // desaparecer la deuda del que se fue o la de un curso que terminó, que
+            // es justo la que hay que ir a cobrar. Ver FIN-09.
             include: {
                 student: {
-                    select: { name: true, phone: true, status: true }
+                    select: {
+                        name: true,
+                        phone: true,
+                        status: true,
+                        // Para decir su situación: cursando, terminó o dejó el curso.
+                        enrollments: {
+                            select: { status: true, enrolledAt: true, course: { select: { startDate: true, endDate: true } } },
+                        },
+                    }
                 },
                 enrollment: {
                     include: { course: { select: { name: true, status: true } } }
-                }
+                },
+                // La cuota de una salida se nombra con la salida (FEAT-36).
+                outing: { select: { name: true } }
             },
             orderBy: [
                 { year: "asc" },

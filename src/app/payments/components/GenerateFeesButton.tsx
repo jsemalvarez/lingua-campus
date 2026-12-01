@@ -2,10 +2,27 @@
 
 import { useTransition, useState, useEffect } from "react";
 import { instituteMonth } from "@/lib/dates";
-import { generateMonthlyFeesAction, generateYearlyEnrollmentFeesAction, countYearlyEnrollmentTargetsAction } from "../billingActions";
+import { generateMonthlyFeesAction, generateYearlyEnrollmentFeesAction, countYearlyEnrollmentTargetsAction, previewMonthlyFeesAction } from "../billingActions";
 import { Button } from "@/components/ui/Button";
 import { Calculator, ChevronDown, Calendar, GraduationCap } from "lucide-react";
 import { toast } from "sonner";
+
+interface MonthlyPreview {
+    count: number;
+    skipped: number;
+    skippedDeleted: number;
+    outOfPeriod: { students: number; courses: number };
+}
+
+function alumnos(n: number): string {
+    return `${n} ${n === 1 ? "alumno" : "alumnos"}`;
+}
+
+/** Los que la corrida deja afuera porque su curso no se dicta ese mes (FIN-16). */
+function outOfPeriodText({ students, courses }: MonthlyPreview["outOfPeriod"], monthName: string): string {
+    const deCursos = `${courses} ${courses === 1 ? "curso" : "cursos"}`;
+    return `${alumnos(students)} de ${deCursos} ${students === 1 ? "queda" : "quedan"} afuera: su curso no se dicta en ${monthName.toLowerCase()}.`;
+}
 
 export function GenerateFeesButton() {
     const [isPending, startTransition] = useTransition();
@@ -46,15 +63,55 @@ export function GenerateFeesButton() {
     // botón queda como estaba: la corrida filtra igual del lado del servidor.
     const noEnrollmentsForYear = mode === "ENROLLMENT" && reachedEnrollments === 0;
 
+    // FIN-16: lo que va a hacer la corrida del mes elegido, antes de apretar.
+    // Antes se apretaba a ciegas y el número llegaba con las cuotas ya emitidas.
+    // `null` es "todavía no sé", como el alcance de la matrícula. La respuesta se
+    // guarda con el pedido que la trajo: la de otro mes, o la de antes de generar,
+    // no vale para el que está elegido.
+    const [previewVersion, setPreviewVersion] = useState(0);
+    const previewKey = `${year}-${month}-${previewVersion}`;
+    const [loadedPreview, setLoadedPreview] = useState<{ key: string; data: MonthlyPreview | null } | null>(null);
+    const preview = loadedPreview?.key === previewKey ? loadedPreview.data : null;
+
+    useEffect(() => {
+        if (mode !== "MONTHLY") return;
+
+        let cancelled = false;
+        previewMonthlyFeesAction(month, year).then(res => {
+            if (cancelled) return;
+            setLoadedPreview({ key: previewKey, data: res.success ? res : null });
+        });
+
+        return () => { cancelled = true; };
+    }, [mode, month, year, previewKey]);
+
+    const noFeesForMonth = mode === "MONTHLY" && preview?.count === 0;
+    const monthIndex = year * 12 + month;
+    const currentIndex = now.year * 12 + now.month;
+
     const handleGenerate = () => {
         if (mode === "MONTHLY") {
             const monthName = months[month - 1];
-            if (!confirm(`¿Generar todas las cuotas de ${monthName} ${year} para los alumnos inscriptos?`)) return;
+            if (noFeesForMonth) {
+                toast.error(`No hay cuotas de ${monthName} ${year} para emitir.`);
+                return;
+            }
+
+            const cuantas = preview
+                ? `${preview.count} ${preview.count === 1 ? "cuota" : "cuotas"}`
+                : "las cuotas";
+            const afuera = preview && preview.outOfPeriod.students > 0
+                ? ` ${outOfPeriodText(preview.outOfPeriod, monthName)}`
+                : "";
+            if (!confirm(`¿Generar ${cuantas} de ${monthName} ${year}?${afuera}`)) return;
 
             startTransition(async () => {
                 const res = await generateMonthlyFeesAction(month, year);
+                setPreviewVersion(v => v + 1);
                 if (res.success) {
-                    toast.success(`Se generaron ${res.count} cuotas mensuales para ${monthName} ${year}.`);
+                    toast.success(res.count === 1
+                        ? `Se generó 1 cuota mensual de ${monthName} ${year}.`
+                        : `Se generaron ${res.count} cuotas mensuales de ${monthName} ${year}.`);
                     // FIN-22: alumnos que ya tenían una cuota de ese mes sin curso
                     // asociado. No se les generó nada, para no duplicarles la cuota.
                     // Hay que mirarlos a mano: la cuota suelta es la buena, pero no
@@ -123,12 +180,14 @@ export function GenerateFeesButton() {
                 
                 <Button
                     onClick={handleGenerate}
-                    disabled={isPending || noEnrollmentsForYear}
+                    disabled={isPending || noEnrollmentsForYear || noFeesForMonth}
                     title={noEnrollmentsForYear
                         ? (isCurrentYear
                             ? `No hay inscripciones activas en ${year}.`
                             : `Todavía no hay cursos que empiecen en ${year}.`)
-                        : undefined}
+                        : noFeesForMonth
+                            ? `No hay cuotas de ${months[month - 1]} ${year} para emitir.`
+                            : undefined}
                     className={`flex items-center gap-2 text-white h-10 px-4 rounded-l-none shadow-sm disabled:opacity-50 disabled:cursor-not-allowed ${mode === "MONTHLY" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-blue-600 hover:bg-blue-700"}`}
                 >
                     {isPending ? (
@@ -191,6 +250,49 @@ export function GenerateFeesButton() {
                             </select>
                         </div>
                     </div>
+
+                    {/* FIN-16: qué va a hacer la corrida, antes de apretar. Un mes que
+                        no es el de hoy se avisa: la corrida de todos los días es la
+                        del mes en curso. */}
+                    {mode === "MONTHLY" && (
+                        <div className="space-y-1.5 text-[10px] leading-tight animate-in fade-in">
+                            {monthIndex !== currentIndex && (
+                                <p className="font-semibold text-amber-600">
+                                    {monthIndex < currentIndex
+                                        ? `${months[month - 1]} de ${year} ya pasó: se emite sólo a quien todavía no tiene la cuota.`
+                                        : `${months[month - 1]} de ${year} todavía no empezó.`}
+                                </p>
+                            )}
+                            {preview === null ? (
+                                <p className="text-muted-foreground">
+                                    Calculando {months[month - 1].toLowerCase()} de {year}…
+                                </p>
+                            ) : (
+                                <>
+                                    <p className={`font-semibold ${preview.count === 0 ? "text-amber-600" : "text-emerald-600"}`}>
+                                        {preview.count === 0
+                                            ? `No hay cuotas de ${months[month - 1].toLowerCase()} para emitir.`
+                                            : `Va a emitir ${preview.count} ${preview.count === 1 ? "cuota" : "cuotas"}.`}
+                                    </p>
+                                    {preview.outOfPeriod.students > 0 && (
+                                        <p className="text-muted-foreground">
+                                            {outOfPeriodText(preview.outOfPeriod, months[month - 1])}
+                                        </p>
+                                    )}
+                                    {preview.skippedDeleted > 0 && (
+                                        <p className="text-muted-foreground">
+                                            {alumnos(preview.skippedDeleted)} no la {preview.skippedDeleted === 1 ? "recibe porque se le" : "reciben porque se les"} eliminó.
+                                        </p>
+                                    )}
+                                    {preview.skipped > 0 && (
+                                        <p className="text-muted-foreground">
+                                            {alumnos(preview.skipped)} ya {preview.skipped === 1 ? "tiene" : "tienen"} una cuota de {months[month - 1].toLowerCase()} sin curso: revisalos en su ficha.
+                                        </p>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                    )}
 
                     {mode === "ENROLLMENT" && (
                         <div className="space-y-1 animate-in fade-in">

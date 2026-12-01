@@ -9,6 +9,7 @@ import { finalExamLessonWrites, syncFinalExamLesson } from "@/lib/feeDue";
 import { instituteMonth } from "@/lib/dates";
 import { monthlyFeesToIssue } from "@/lib/monthlyFees";
 import { reportError } from "@/lib/errors/report";
+import { STUDENT_STATUS } from "@/lib/studentStatus";
 
 export async function createEnrollmentAction(formData: FormData) {
     const user = await requireRole(INSTITUTE_STAFF);
@@ -22,6 +23,37 @@ export async function createEnrollmentAction(formData: FormData) {
     }
 
     try {
+        // **Sólo un alumno activo se inscribe, y sólo en un curso que se dicta**
+        // (BUG-08, parte 2). La pantalla lista sólo activos y cursos activos, pero
+        // eso no alcanza: una pestaña vieja manda a alguien que entretanto se
+        // archivó, y cualquier camino nuevo —inscribir desde Pre-inscriptos, digamos—
+        // heredaría el hueco. Los generadores no le facturan al que no es activo
+        // (FIN-22): inscripto así, ocupa lugar en el curso sin que se le cobre nada
+        // y nadie se entera. Vale también para reactivar una inscripción cerrada.
+        const [student, course] = await Promise.all([
+            prisma.student.findUnique({ where: { id: studentId }, select: { instituteId: true, status: true } }),
+            prisma.course.findUnique({ where: { id: courseId }, select: { instituteId: true, status: true } }),
+        ]);
+
+        if (!student || student.instituteId !== user.instituteId || student.status === STUDENT_STATUS.DELETED) {
+            return { success: false, error: "No se encontró el alumno." };
+        }
+        if (student.status === STUDENT_STATUS.PRE_INSCRIBED) {
+            return { success: false, error: "Todavía es preinscripto. Activalo primero desde Pre-inscriptos para poder inscribirlo." };
+        }
+        if (student.status === STUDENT_STATUS.ARCHIVED) {
+            return { success: false, error: "Está archivado. Restauralo desde Archivados para poder inscribirlo." };
+        }
+        if (student.status !== STUDENT_STATUS.ACTIVE) {
+            return { success: false, error: "Sólo se inscribe a un alumno activo." };
+        }
+        if (!course || course.instituteId !== user.instituteId) {
+            return { success: false, error: "No se encontró el curso." };
+        }
+        if (course.status !== "ACTIVE") {
+            return { success: false, error: "Ese curso ya está finalizado. Elegí uno que se esté dictando." };
+        }
+
         // Validación extra: Verificar si ya existe esta inscripción concreta en el mundo real
         const existing = await prisma.enrollment.findUnique({
             where: { studentId_courseId: { studentId, courseId } }
@@ -86,12 +118,20 @@ export async function createEnrollmentAction(formData: FormData) {
             })) > 0
             : false;
 
-        if (finalEnrollmentPrice > 0 && !alreadyHasEnrollmentFee) {
+        if (!alreadyHasEnrollmentFee) {
             // La matrícula es por curso (FIN-12): esta inscripción lleva la suya.
             // Antes de emitirla buscamos una matrícula anticipada sin vincular —la
             // seña que se cobró antes de saber a qué curso iba— y la consumimos.
             // Sólo la primera inscripción del alumno la aprovecha; la segunda paga
             // su propia matrícula.
+            //
+            // **Se busca aunque el curso no cobre matrícula** (FIN-18, 2026-11-30).
+            // La seña ya está cobrada y es de este alumno: si el curso es de
+            // matrícula $ 0 —los de adultos de la segunda mitad del año—, igual es
+            // el curso al que fue. Buscándola sólo cuando el curso cobraba, quedaba
+            // suelta para siempre: así quedaron las de Joaquín Fidalgo y Aylen
+            // Zunda, atadas después por soporte. Lo que depende del precio es
+            // emitir una nueva, no atar la que ya hay.
             //
             // Si el curso no tiene fecha de inicio no sabemos de qué ciclo es, así
             // que aceptamos también la del año siguiente, prefiriendo siempre la más
@@ -121,7 +161,7 @@ export async function createEnrollmentAction(formData: FormData) {
                     where: { id: existingStandaloneFee.id },
                     data: { enrollmentId: enrollment.id, month: ENROLLMENT_FEE_MONTH }
                 });
-            } else {
+            } else if (finalEnrollmentPrice > 0) {
                 // Crear una nueva
                 await prisma.fee.create({
                     data: {

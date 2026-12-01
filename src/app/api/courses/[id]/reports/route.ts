@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import prisma from "@/lib/prisma";
 import { instituteMonth } from "@/lib/dates";
 import { INSTITUTE_ADMINS, INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { userMessageFor } from "@/lib/errors/report";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
 
 export async function GET(
     req: NextRequest,
@@ -37,9 +39,9 @@ export async function GET(
             ? parseInt(searchParams.get("year")!) 
             : instituteMonth().year;
 
-        // Count active enrolled students
+        // Los que cursaron, como la planilla: el curso finalizado no queda en 0 (FIN-37).
         const totalStudents = await prisma.enrollment.count({
-            where: { courseId, status: "ACTIVE" }
+            where: { courseId, status: { in: [...COURSE_MEMBER_STATUSES] }, student: NOT_DELETED }
         });
 
         // Find linked report templates

@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
@@ -39,7 +40,8 @@ export default async function AttendancePage({
             teacher: { select: { id: true, name: true } },
             enrollments: {
                 where: { 
-                    status: { in: ["ACTIVE", "FINISHED"] }
+                    status: { in: ["ACTIVE", "FINISHED"] },
+                    student: NOT_DELETED
                 },
                 include: { student: { select: { id: true, name: true } } }
             }
