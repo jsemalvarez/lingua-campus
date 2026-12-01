@@ -20,14 +20,16 @@ interface PendingFeeOption {
     year: number;
     month: number;
     enrollment?: { course?: { name?: string | null } | null } | null;
+    outing?: { name: string } | null;
 }
 
 /**
  * Cómo se nombra una cuota en esta pantalla. La matrícula lleva el curso al lado
  * porque es por curso: un alumno con dos cursos tiene dos matrículas del mismo
- * año y sin eso son indistinguibles al cobrar.
+ * año y sin eso son indistinguibles al cobrar. La salida, con su nombre (FEAT-36).
  */
 function feeLabel(f: PendingFeeOption): string {
+    if (f.type === "OUTING") return f.outing?.name ?? `Salida ${f.year}`;
     if (f.type === "ENROLLMENT") {
         return `Matrícula ${f.year}${f.enrollment?.course?.name ? ` - ${f.enrollment.course.name}` : ""}`;
     }
@@ -49,7 +51,17 @@ function feeStateText(remaining: number, surplus: number): string {
     return "La cuota queda saldada.";
 }
 
-export function RegisterFeeForm({ students }: { students: StudentListOption[] }) {
+/**
+ * El cobro de siempre. Desde una salida (FEAT-36) se abre con el alumno y la cuota
+ * ya elegidos (`initialStudent`, `initialFeeId`), y avisa cuando grabó (`onPaid`)
+ * para que la salida se actualice.
+ */
+export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid }: {
+    students: StudentListOption[];
+    initialStudent?: StudentListOption;
+    initialFeeId?: string;
+    onPaid?: () => void;
+}) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const [status, setStatus] = useState<"idle" | "success" | "error" | "credit">("idle");
@@ -57,7 +69,7 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
     const [creditMsg, setCreditMsg] = useState("");
     const [successMsg, setSuccessMsg] = useState("");
 
-    const [selectedStudent, setSelectedStudent] = useState<StudentListOption | null>(null);
+    const [selectedStudent, setSelectedStudent] = useState<StudentListOption | null>(initialStudent ?? null);
     const [pendingFees, setPendingFees] = useState<any[]>([]);
     const [selectedFeeId, setSelectedFeeId] = useState("");
     const [isLoadingFees, setIsLoadingFees] = useState(false);
@@ -103,8 +115,11 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
             setPendingFees(res.fees || []);
             setStudentCredit(res.creditBalance || 0);
             // La deuda más vieja, o ninguna si está al día: lo que todavía no venció
-            // lo elige quien cobra (FIN-35).
-            setSelectedFeeId(res.suggestedFeeId ?? "");
+            // lo elige quien cobra (FIN-35). Salvo que se haya elegido afuera, y
+            // sólo para ese alumno: si se cambia de alumno, se elige como siempre.
+            const preferred = initialStudent && studentId === initialStudent.id ? initialFeeId : undefined;
+            const fees = (res.fees || []) as { id: string }[];
+            setSelectedFeeId(preferred && fees.some(f => f.id === preferred) ? preferred : res.suggestedFeeId ?? "");
         }
         setIsLoadingFees(false);
     }
@@ -172,6 +187,10 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
                 setSuccessMsg(`Pago registrado: ${label}. ${settledByDiscount ? FULL_DISCOUNT : feeStateText(result.remaining ?? 0, result.surplus ?? 0)}`);
                 setStatus("success");
                 setTimeout(() => {
+                    if (onPaid) {
+                        onPaid();
+                        return;
+                    }
                     setStatus("idle");
                     setSelectedStudent(null);
                     setBaseAmount(0);

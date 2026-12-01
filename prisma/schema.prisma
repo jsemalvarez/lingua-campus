@@ -171,9 +171,10 @@ model Student {
   attendances   Attendance[]
   grades        Grade[]
   fees          Fee[]
+  outingParticipations OutingParticipant[]
   miscellaneousIncome MiscellaneousIncome[]
   practiceSessions PracticeSession[]
-  
+
   // Relation for Guardian Portal
   guardianLinks GuardianStudentLink[] @relation("StudentToGuardian")
 
@@ -745,6 +746,9 @@ enum FeeType {
   ENROLLMENT
   EXAM
   FULL_COURSE
+  // La cuota de una salida (FEAT-36): sin inscripción, con `outingId` y
+  // `dueDate`, el día de la salida. Va con `month` 0, como el examen.
+  OUTING
 }
 
 model Fee {
@@ -771,9 +775,18 @@ model Fee {
                        // (ENROLLMENT_FEE_MONTH en FIN-12, EXAM_FEE_MONTH en FIN-17).
   status      PaymentStatus @default(PENDING)
   datePaid    DateTime?
-  
+
   instituteId String
-  
+
+  // La salida de la que es la cuota (FEAT-36). `Restrict` por lo mismo que la
+  // inscripción: una salida con cuotas emitidas no se borra.
+  outingId    String?
+  outing      Outing?  @relation(fields: [outingId], references: [id], onDelete: Restrict)
+  // Cuándo vence, si no lo dice el mes. Hoy sólo la cuota de una salida: el día
+  // de la salida, que es cuando deja de ser un pago futuro (`feeDue.ts`). Se
+  // copia de `Outing.date` y se mueve con ella.
+  dueDate     DateTime? @db.Date
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -793,6 +806,54 @@ model Fee {
   // `enrollmentId` y en Postgres los NULL no chocan entre sí. Ahí la regla la
   // hace cumplir `generateStandaloneEnrollmentFeeAction` en memoria.
   @@unique([enrollmentId, type, year, month])
+  // Una cuota por alumno y salida. La de arriba no la alcanza: estas cuotas van
+  // sin inscripción.
+  @@unique([outingId, studentId])
+}
+
+// Una salida (FEAT-36): el Faro, un museo. Mezcla alumnos de varios cursos, con
+// un precio único; a cada uno que se suma se le emite una cuota `OUTING` que
+// vence el día de la salida. Termina sola por su fecha: no tiene estado.
+model Outing {
+  id          String   @id @default(cuid())
+  instituteId String
+  name        String
+  date        DateTime @db.Date
+  price       Float
+  description String?
+
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  participants OutingParticipant[]
+  fees         Fee[]
+
+  @@index([instituteId, date])
+}
+
+// Quién va a una salida. La plata va por la cuota; esto es la asistencia.
+//
+// Sacar a alguien no borra la fila: la deja con `absentAt` y el motivo, y la
+// salida lo muestra en «Sin asistir». Lo que se le cobra igual lo resuelve la
+// cuota, que puede quedar en un monto menor, saldada, debiendo o borrada.
+model OutingParticipant {
+  id        String   @id @default(cuid())
+  outingId  String
+  outing    Outing   @relation(fields: [outingId], references: [id], onDelete: Restrict)
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  absentAt     DateTime?
+  absentReason String?
+  absentById   String?
+  // Lo que se le cobra igual, como lo decidió Dirección: el importe en que queda
+  // su cuota. Se guarda porque la cuota sola no lo dice cuando hubo descuento.
+  absentCharge Float?
+
+  createdAt DateTime @default(now())
+
+  @@unique([outingId, studentId])
 }
 
 // La foto de una cuota borrada. Ver FEAT-10.

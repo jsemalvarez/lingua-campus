@@ -68,7 +68,7 @@ export default async function DebtorsPage() {
 
         acc[sid].months.push({
             feeId: fee.id,
-            label: `${formatFeeLabel(fee.type, fee.month, fee.year)}${courseText}`,
+            label: `${formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name)}${courseText}`,
             isCurrent,
             amount: owed,
             isPaid: fee.paidAmount > 0,

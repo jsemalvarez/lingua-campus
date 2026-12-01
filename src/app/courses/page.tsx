@@ -5,7 +5,7 @@ import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { Navbar } from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
-import { Plus, BookOpen, Layers, MapPin, Archive, CheckCircle2, FileSpreadsheet } from "lucide-react";
+import { Plus, BookOpen, Layers, MapPin, Archive, CheckCircle2, FileSpreadsheet, Bus } from "lucide-react";
 import { CourseListClientRenderer } from "./components/CourseListClientRenderer";
 
 const DAYS_OF_WEEK = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -111,6 +111,15 @@ export default async function CoursesPage(props: PageProps) {
                                     <span className="xs:hidden">Planilla</span>
                                 </Button>
                             </Link>
+                            {/* Las salidas mezclan cursos y son plata: Dirección y secretaría (FEAT-36). */}
+                            {(activeRole === "ADMIN" || activeRole === "SECRETARY") && (
+                                <Link href="/courses/outings">
+                                    <Button variant="outline" className="flex items-center gap-2 h-11 px-4 border-border/60">
+                                        <Bus size={18} className="text-primary" />
+                                        Salidas
+                                    </Button>
+                                </Link>
+                            )}
                             {(activeRole === "ADMIN" || activeRole === "SECRETARY") && (
                                 <Link href="/courses/new">
                                     <Button className="h-11 px-6 shadow-lg shadow-primary/20 premium-gradient border-none hover:opacity-90 font-bold transition-all hover:scale-[1.02]">

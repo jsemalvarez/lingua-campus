@@ -334,7 +334,9 @@ export async function getDebtorsReportAction() {
                 },
                 enrollment: {
                     include: { course: { select: { name: true, status: true } } }
-                }
+                },
+                // La cuota de una salida se nombra con la salida (FEAT-36).
+                outing: { select: { name: true } }
             },
             orderBy: [
                 { year: "asc" },

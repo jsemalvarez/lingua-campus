@@ -91,10 +91,10 @@ export function StudentAdministrationView({
       <UpcomingFeesSection
         fees={upcomingFees.map(f => ({
           id: f.id,
-          label: formatFeeLabel(f.type, f.month, f.year, f.enrollment?.course ? familyCourseName(f.enrollment.course) : null),
+          label: formatFeeLabel(f.type, f.month, f.year, f.outing?.name ?? (f.enrollment?.course ? familyCourseName(f.enrollment.course) : null)),
           originalAmount: f.originalAmount,
           paidAmount: f.paidAmount,
-          dueDate: f.enrollment?.course?.examDate ?? null,
+          dueDate: f.dueDate ?? f.enrollment?.course?.examDate ?? null,
         }))}
       />
 
@@ -124,7 +124,7 @@ export function StudentAdministrationView({
                                )} size={24} />
                             </div>
                             <div>
-                               <h4 className="text-lg font-black tracking-tight italic uppercase">{formatFeeLabel(fee.type, fee.month, fee.year, fee.enrollment?.course ? familyCourseName(fee.enrollment.course) : null)}</h4>
+                               <h4 className="text-lg font-black tracking-tight italic uppercase">{formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name ?? (fee.enrollment?.course ? familyCourseName(fee.enrollment.course) : null))}</h4>
                                <p className="text-[10px] font-bold uppercase text-muted-foreground mt-1 tracking-widest">
                                  {fee.standing === "OVERDUE" ? "Vencida" : "En Fecha"}
                                </p>
@@ -163,7 +163,7 @@ export function StudentAdministrationView({
                                <DollarSign size={18} />
                             </div>
                             <div>
-                               <p className="text-sm font-black italic uppercase">{formatFeeLabel(fee.type, fee.month, fee.year, fee.enrollment?.course ? familyCourseName(fee.enrollment.course) : null)}</p>
+                               <p className="text-sm font-black italic uppercase">{formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name ?? (fee.enrollment?.course ? familyCourseName(fee.enrollment.course) : null))}</p>
                                <p className="text-[10px] font-bold text-muted-foreground">{fee.datePaid ? formatDate(fee.datePaid, "moment", "numericFull") : null}</p>
                             </div>
                          </div>

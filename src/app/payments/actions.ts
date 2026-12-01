@@ -226,7 +226,9 @@ export async function getStudentPendingFeesAction(studentId: string) {
                 include: {
                     enrollment: {
                         include: { course: { select: { name: true, examDate: true } } }
-                    }
+                    },
+                    // La cuota de una salida se nombra con la salida (FEAT-36).
+                    outing: { select: { name: true } }
                 },
                 orderBy: { createdAt: "asc" }
             }),
@@ -725,12 +727,12 @@ async function takeBackCredit(tx: Prisma.TransactionClient, studentId: string, a
             status: "VALID",
             fee: { studentId }
         },
-        select: { fee: { select: { type: true, month: true, year: true } } }
+        select: { fee: { select: { type: true, month: true, year: true, outing: { select: { name: true } } } } }
     });
 
     // Dos aplicaciones sobre la misma cuota son un solo nombre para quien lee.
     const heldBy = [...new Set(
-        creditPayments.map(p => formatFeeLabel(p.fee.type, p.fee.month, p.fee.year))
+        creditPayments.map(p => formatFeeLabel(p.fee.type, p.fee.month, p.fee.year, p.fee.outing?.name))
     )];
 
     throw new UserError(
@@ -1022,7 +1024,7 @@ export async function applyCreditToFeeAction(feeId: string, creditAmount: number
 
             const fee = await tx.fee.findFirst({
                 where: { id: feeId, instituteId: user.instituteId },
-                include: { student: true }
+                include: { student: true, outing: { select: { name: true } } }
             });
 
             if (!fee || !fee.student) return { success: false, error: "Cuota o alumno no encontrado" } as const;
@@ -1074,7 +1076,7 @@ export async function applyCreditToFeeAction(feeId: string, creditAmount: number
                     // `formatFeeLabel` y no `${fee.month}/${fee.year}`: el mes de una
                     // matrícula es fijo y no significa nada (FIN-12), así que armado
                     // a mano el asiento decía "Cuota 0/2026".
-                    description: `Aplicación de Saldo a Favor - ${formatFeeLabel(fee.type, fee.month, fee.year)}`,
+                    description: `Aplicación de Saldo a Favor - ${formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name)}`,
                     paymentId: payment.id,
                     operatorId: user.id
                 }

@@ -53,7 +53,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                         include: {
                             student: { select: { name: true } },
                             // El curso distingue dos cuotas del mismo mes de un alumno con dos inscripciones (FIN-33).
-                            enrollment: { select: { course: { select: { name: true } } } }
+                            enrollment: { select: { course: { select: { name: true } } } },
+                            // La cuota de una salida se nombra con la salida (FEAT-36).
+                            outing: { select: { name: true } }
                         }
                     }
                 }
@@ -292,7 +294,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         const fee = t.payment?.fee;
         if (fee?.student) {
             return {
-                concept: formatFeeLabel(fee.type, fee.month, fee.year),
+                concept: formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name),
                 who: fee.student.name as string | null,
                 where: fee.enrollment?.course.name ?? null
             };

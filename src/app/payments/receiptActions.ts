@@ -70,7 +70,9 @@ export async function getReceiptDataAction(paymentId: string) {
                                 address: true
                             }
                         },
-                        enrollment: { select: { course: { select: { name: true, level: true } } } }
+                        enrollment: { select: { course: { select: { name: true, level: true } } } },
+                        // La cuota de una salida se nombra con la salida (FEAT-36).
+                        outing: { select: { name: true } }
                     }
                 }
             }
@@ -134,7 +136,7 @@ export async function getReceiptDataAction(paymentId: string) {
                 // por su nivel, que es como lo conoce ella.
                 label: formatFeeLabel(
                     payment.fee.type, payment.fee.month, payment.fee.year,
-                    payment.fee.enrollment ? familyCourseName(payment.fee.enrollment.course) : null
+                    payment.fee.outing?.name ?? (payment.fee.enrollment ? familyCourseName(payment.fee.enrollment.course) : null)
                 ),
                 price,
                 paidBefore,

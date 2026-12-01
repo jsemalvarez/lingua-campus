@@ -756,7 +756,9 @@ export default async function DashboardPage() {
                     type: true, month: true, year: true,
                     student: { select: { name: true } },
                     // El curso va en la etiqueta: la matrícula es por curso (FIN-19).
-                    enrollment: { select: { course: { select: { name: true } } } }
+                    enrollment: { select: { course: { select: { name: true } } } },
+                    // La cuota de una salida se nombra con la salida (FEAT-36).
+                    outing: { select: { name: true } }
                 }
             }
         }
@@ -903,7 +905,7 @@ export default async function DashboardPage() {
                                 <div key={payment.id} className="flex items-center justify-between p-3 rounded-lg border border-border/50 hover:bg-muted/50 transition-colors">
                                     <div className="flex flex-col">
                                         <span className="font-medium text-sm">{payment.fee.student.name || 'Sin nombre'}</span>
-                                        <span className="text-xs text-muted-foreground">{formatFeeLabel(payment.fee.type, payment.fee.month, payment.fee.year, payment.fee.enrollment?.course.name)}</span>
+                                        <span className="text-xs text-muted-foreground">{formatFeeLabel(payment.fee.type, payment.fee.month, payment.fee.year, payment.fee.outing?.name ?? payment.fee.enrollment?.course.name)}</span>
                                     </div>
                                     <div className="text-sm font-bold text-green-600">
                                         +{new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(payment.amount)}

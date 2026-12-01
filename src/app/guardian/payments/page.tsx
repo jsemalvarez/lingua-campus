@@ -27,9 +27,10 @@ import { familyCourseName } from "@/lib/courseLabel";
  * hijos o dos cursos, varias cuotas del mismo mes. El curso, por su nivel: es lo
  * que la familia conoce.
  */
-function getFeeLabel(fee: { type: string; month: number; year: number; enrollment?: { course?: { name: string; level: string | null } | null } | null }) {
+function getFeeLabel(fee: { type: string; month: number; year: number; outing?: { name: string } | null; enrollment?: { course?: { name: string; level: string | null } | null } | null }) {
     const course = fee.enrollment?.course;
-    return formatFeeLabel(fee.type, fee.month, fee.year, course ? familyCourseName(course) : null);
+    // La salida no tiene curso: se nombra con la salida (FEAT-36).
+    return formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name ?? (course ? familyCourseName(course) : null));
 }
 import { ReceiptDownloadButton } from "@/components/financials/ReceiptDownloadButton";
 import { getActiveRole } from "@/lib/roles";
@@ -82,7 +83,8 @@ export default async function GuardianPaymentsPage() {
                             payments: { where: { status: "VALID" } },
                             // La fecha del examen es el vencimiento del derecho de examen, y el
                             // nombre va en la etiqueta (FIN-19).
-                            enrollment: { select: { course: { select: { examDate: true, name: true, level: true } } } }
+                            enrollment: { select: { course: { select: { examDate: true, name: true, level: true } } } },
+                            outing: { select: { name: true } }
                         }
                     }
                 }
@@ -185,7 +187,8 @@ export default async function GuardianPaymentsPage() {
                         studentName: f.studentName,
                         originalAmount: f.originalAmount,
                         paidAmount: f.paidAmount,
-                        dueDate: f.enrollment?.course?.examDate ?? null,
+                        // El examen vence con el examen; la salida, el día de la salida.
+                        dueDate: f.dueDate ?? f.enrollment?.course?.examDate ?? null,
                     }))}
                 />
 

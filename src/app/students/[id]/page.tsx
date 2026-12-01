@@ -130,7 +130,9 @@ export default async function StudentDetailPage({
                 include: {
                     payments: { where: { status: "VALID" }, orderBy: { date: 'desc' }, take: 1 },
                     // El curso va en la etiqueta: la matrícula es por curso (FIN-19).
-                    enrollment: { select: { course: { select: { name: true } } } }
+                    enrollment: { select: { course: { select: { name: true } } } },
+                    // La cuota de una salida se nombra con la salida (FEAT-36).
+                    outing: { select: { name: true } }
                 },
                 orderBy: { createdAt: 'desc' },
                 take: 5
@@ -176,7 +178,7 @@ export default async function StudentDetailPage({
                     id: true,
                     amount: true,
                     date: true,
-                    fee: { select: { type: true, month: true, year: true, enrollment: { select: { course: { select: { name: true } } } } } }
+                    fee: { select: { type: true, month: true, year: true, enrollment: { select: { course: { select: { name: true } } } }, outing: { select: { name: true } } } }
                 },
                 orderBy: { date: 'desc' }
             })
@@ -337,7 +339,7 @@ export default async function StudentDetailPage({
                                             <div key={f.id} className="flex flex-col gap-1.5 text-sm border-b border-border/30 pb-3 pt-2 first:pt-0 last:border-0 last:pb-0">
                                                 <div className="flex justify-between items-start">
                                                     <span className="font-medium text-foreground/90 leading-tight">
-                                                        {formatFeeLabel(f.type, f.month, f.year, f.enrollment?.course.name)}
+                                                        {formatFeeLabel(f.type, f.month, f.year, f.outing?.name ?? f.enrollment?.course.name)}
                                                     </span>
                                                     <span className="text-xs text-muted-foreground shrink-0">{formatDate(f.datePaid || f.createdAt, "moment", "numericDayMonth")}</span>
                                                 </div>
@@ -366,7 +368,7 @@ export default async function StudentDetailPage({
                                 <AppliedCreditList
                                     payments={appliedCredits.map(p => ({
                                         id: p.id,
-                                        label: formatFeeLabel(p.fee.type, p.fee.month, p.fee.year, p.fee.enrollment?.course.name),
+                                        label: formatFeeLabel(p.fee.type, p.fee.month, p.fee.year, p.fee.outing?.name ?? p.fee.enrollment?.course.name),
                                         amount: p.amount,
                                         date: p.date
                                     }))}

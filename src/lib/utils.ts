@@ -65,8 +65,13 @@ export const getMonthName = (month: number): string => {
  * como en el recibo y en el cobro (FIN-19): la matrícula es por curso, y en
  * diciembre conviven la de 2026 y la de 2027; un alumno con dos cursos tiene dos
  * cuotas del mismo mes. La cuota suelta no tiene curso y se nombra sin él.
+ *
+ * La cuota de una salida (FEAT-36) se nombra con la salida: «Salida al Faro». En
+ * ese caso el cuarto dato es el nombre de la salida, no el de un curso
+ * (`fee.outing?.name`): la salida no tiene curso.
  */
 export const formatFeeLabel = (type: string, month: number, year: number, courseName?: string | null) => {
+  if (type === "OUTING") return courseName || `Salida ${year}`;
   const base =
     type === "ENROLLMENT" ? `Matrícula ${year}`
     : type === "EXAM" ? `Derecho de Examen ${year}`
