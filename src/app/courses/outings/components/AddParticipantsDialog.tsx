@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Search, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogContent } from "@/components/ui/Dialog";
@@ -29,7 +28,6 @@ function AddParticipantsForm({ outing, participantIds, absentIds, students, cour
     courses: CourseOption[];
     onDone: () => void;
 }) {
-    const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const [error, setError] = useState("");
     const [query, setQuery] = useState("");
@@ -83,8 +81,12 @@ function AddParticipantsForm({ outing, participantIds, absentIds, students, cour
                 setError(res.error ?? "No se pudieron sumar.");
                 return;
             }
-            router.refresh();
-            onDone();
+            // La acción revalida y su respuesta ya trae la salida con los números
+            // nuevos. Cerrar dentro de la transición hace que el diálogo se vaya
+            // cuando aparecen, y no antes. Un `router.refresh()` acá pedía la página
+            // otra vez y dejaba ver los números viejos mientras tanto (en stage,
+            // de 5 a 11 s).
+            startTransition(() => onDone());
         });
     };
 

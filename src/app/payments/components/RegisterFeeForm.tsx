@@ -81,6 +81,14 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
     const [surcharge, setSurcharge] = useState<number>(0);
     const [discount, setDiscount] = useState<number>(0);
     
+    // Desde un diálogo (`onPaid`): «Pago registrado» queda 2 s y se cierra. Corre
+    // cuando el aviso ya se mostró, que es cuando la pantalla de atrás ya está al día.
+    useEffect(() => {
+        if (status !== "success" || !onPaid) return;
+        const timer = setTimeout(onPaid, 2000);
+        return () => clearTimeout(timer);
+    }, [status, onPaid]);
+
     // Auto-select fee and populate base amount
     useEffect(() => {
         if (selectedFeeId && pendingFees.length > 0) {
@@ -184,13 +192,22 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
         startTransition(async () => {
             const result = await createPaymentAction(formData);
             if (result.success) {
-                setSuccessMsg(`Pago registrado: ${label}. ${settledByDiscount ? FULL_DISCOUNT : feeStateText(result.remaining ?? 0, result.surplus ?? 0)}`);
+                const message = `Pago registrado: ${label}. ${settledByDiscount ? FULL_DISCOUNT : feeStateText(result.remaining ?? 0, result.surplus ?? 0)}`;
+                if (onPaid) {
+                    // Desde la salida: el cobro revalida y su respuesta trae la salida
+                    // nueva, pero el resultado llega antes que la página. Dentro de la
+                    // transición, el aviso sale cuando la salida nueva ya está atrás, y
+                    // el diálogo se cierra 2 s después (el efecto de arriba). Con el
+                    // aviso antes, se cerraba mostrando los números viejos.
+                    startTransition(() => {
+                        setSuccessMsg(message);
+                        setStatus("success");
+                    });
+                    return;
+                }
+                setSuccessMsg(message);
                 setStatus("success");
                 setTimeout(() => {
-                    if (onPaid) {
-                        onPaid();
-                        return;
-                    }
                     setStatus("idle");
                     setSelectedStudent(null);
                     setBaseAmount(0);

@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useState } from "react";
 import { AlertCircle, CheckCircle2, ChevronDown, UserMinus, X } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/Dialog";
 import { formatCurrency } from "@/lib/utils";
@@ -50,8 +49,9 @@ export function OutingDetail({ outing, summary, owed, paid, absent, students }: 
     absent: ParticipantRow[];
     students: { id: string; name: string }[];
 }) {
-    const router = useRouter();
     const [collecting, setCollecting] = useState<ParticipantRow | null>(null);
+    // Fijo entre renders: el cobro cuenta sus 2 s de aviso desde que lo recibe.
+    const closeCollecting = useCallback(() => setCollecting(null), []);
     const [removing, setRemoving] = useState<ParticipantRow | null>(null);
     const [showAllPaid, setShowAllPaid] = useState(false);
 
@@ -203,7 +203,9 @@ export function OutingDetail({ outing, summary, owed, paid, absent, students }: 
                             students={students.some((s) => s.id === collecting.studentId) ? students : [...students, { id: collecting.studentId, name: collecting.name }]}
                             initialStudent={{ id: collecting.studentId, name: collecting.name }}
                             initialFeeId={collecting.feeId ?? undefined}
-                            onPaid={() => { setCollecting(null); router.refresh(); }}
+                            // El cobro revalida: su respuesta trae la salida nueva y el
+                            // diálogo se cierra con ella atrás. No hace falta pedirla otra vez.
+                            onPaid={closeCollecting}
                         />
                     )}
                 </DialogContent>

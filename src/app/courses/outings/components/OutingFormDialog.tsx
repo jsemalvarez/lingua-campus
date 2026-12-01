@@ -25,7 +25,6 @@ export type EditContext = {
 };
 
 function OutingForm({ initial, edit, onDone }: { initial?: Initial; edit?: EditContext; onDone: (id?: string) => void }) {
-    const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const [error, setError] = useState("");
     const [name, setName] = useState(initial?.name ?? "");
@@ -73,10 +72,12 @@ function OutingForm({ initial, edit, onDone }: { initial?: Initial; edit?: EditC
                 setError(res.error ?? "No se pudo guardar.");
                 return;
             }
-            // La nueva lleva a su pantalla, que se carga fresca; un `refresh` antes del
-            // `push` competía con él y la dejaba en la lista. La editada se refresca.
-            if (edit) router.refresh();
-            onDone("id" in res ? (res.id as string) : undefined);
+            // Dentro de la transición, el diálogo se queda en «Guardando…» hasta que
+            // está lo nuevo: la editada viene en la respuesta de la acción, que
+            // revalida; la nueva, al terminar de abrir su pantalla. Un `refresh` acá
+            // pedía la página otra vez y dejaba ver la vieja mientras tanto.
+            const id = "id" in res ? (res.id as string) : undefined;
+            startTransition(() => onDone(id));
         });
     };
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { UserMinus, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { formatCurrency } from "@/lib/utils";
@@ -24,7 +23,6 @@ export function RemoveParticipantForm({ outing, row, onDone }: {
     row: ParticipantRow;
     onDone: () => void;
 }) {
-    const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const [error, setError] = useState("");
     const [chargeText, setChargeText] = useState("0");
@@ -69,8 +67,9 @@ export function RemoveParticipantForm({ outing, row, onDone }: {
                 setError(res.error ?? "No se pudo sacar al alumno.");
                 return;
             }
-            router.refresh();
-            onDone();
+            // Como al sumar: la respuesta de la acción ya trae la salida nueva, y el
+            // diálogo se cierra junto con ella (ver `AddParticipantsDialog`).
+            startTransition(() => onDone());
         });
     };
 
