@@ -10976,8 +10976,29 @@ curso entero y uno sumado de a uno. Todo lo predicho de antemano coincidió:
   en la segunda carga del modo desarrollo.
 - Una salida nueva no abría su pantalla: un `refresh` competía con la navegación.
 
-**Sin probar por pantalla.** Pagos de la familia y la vista del alumno adulto, porque hace falta entrar
-con esas cuentas. La regla es la misma que ya usa el derecho de examen.
+**En stage, 01/12, con los datos de prod.** Se probó como Dirección y en Pagos de la familia y en la
+vista del alumno adulto. Para el adulto se entró con Abril Dukard, por `/administration`. Todo coincidió
+con lo predicho: la salida aparece en «Próximos pagos», vence el 11/12, faltan $ 15.000 y la deuda sigue
+en $ 0.
+
+Aparecieron dos cosas:
+- **Después de grabar, la pantalla tardaba de 5 a 11 s en mostrar lo nuevo.** Pasaba al sumar, sacar,
+  editar y cobrar. El diálogo se cerraba antes y quedaban a la vista los números viejos, con riesgo de
+  cobrar dos veces. **Arreglado.**
+  - **La causa.** En Next 16, cualquier `revalidatePath` en una acción hace que su respuesta traiga la
+    pantalla actual re-renderizada. Encima, cada diálogo llamaba a `router.refresh()`, que la pedía otra
+    vez. El diálogo se cerraba entre una y otra.
+  - **Además,** el resultado de la acción llega antes que la pantalla.
+  - **El arreglo.** No hay `refresh`, y el diálogo se cierra dentro de la transición, junto con la
+    pantalla nueva.
+  - **En el cobro,** «Pago registrado» sale dentro de la transición y el diálogo se cierra 2 s después
+    (`onPaid`, que usa sólo la salida).
+  - **Medido en la copia,** con una espera de 3 s en la pantalla para imitar stage:
+    - Antes, 2 pedidos y 3,4 s con los números viejos.
+    - Después, 1 pedido, y el diálogo se va con los números nuevos al sumar, sacar, cobrar y crear.
+    - «Editar» usa el mismo cierre y no se midió aparte.
+- **«Próximos pagos» dice «Se pueden ir pagando en partes hasta la fecha del examen» también para la
+  salida.** Está en `UpcomingFeesSection.tsx`. Sin decidir.
 
 **Por qué P2.** El instituto ya la necesitó y la resolvió a medias: cobró, pero sin forma de saber quién
 falta.
