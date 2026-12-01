@@ -10930,6 +10930,55 @@ Dirección vea quién pagó y quién no, y también quién fue y quién se bajó
 - Ya en «Pasadas», se puede seguir cobrando y sacando a quien no fue.
 - Con un botón, alguien tendría que acordarse de apretarlo.
 
+### Hecho — 2026-12-01 · en `feat/cambio-de-anio` (`dc54506`), verificado por pantalla en la copia
+
+**Estado: resuelto en la rama; falta mezclarlo a `stage`.** Lleva una migración aditiva,
+`20261201120000_salidas`, que no toca ninguna fila existente.
+
+**Qué se agregó.**
+- **Datos.** `Outing` y `OutingParticipant`. La fila de un alumno que no asiste no se borra: queda
+  con `absentAt`, el motivo y lo que se le cobra igual. Además:
+  - el tipo `OUTING` en `FeeType`;
+  - `Fee.outingId` y `Fee.dueDate`, que es el día de la salida;
+  - una única por alumno y salida.
+- **Pantallas.** Cursos → Salidas. La lista tiene «Próximas» y «Pasadas», que se separan por la fecha.
+  La salida por dentro tiene las tres tarjetas y las tres listas. Los diálogos son: nueva, editar, sumar,
+  cobrar y sacar.
+- **Las cuentas.** Están en [`outings.ts`](../src/lib/outings.ts) y las usan tanto el servidor como los
+  diálogos, así que lo que se anuncia es lo que se graba. Con un descuento de por medio, el importe de
+  la cuota queda en `capital - saldo`, para que anular un pago después devuelva lo justo.
+- **El cobro.** Es [`RegisterFeeForm`](../src/app/payments/components/RegisterFeeForm.tsx) de siempre,
+  que ahora puede abrirse con el alumno y la cuota ya elegidos.
+- **El vencimiento.** `isUpcomingOutingFee` en [`feeDue.ts`](../src/lib/feeDue.ts): hasta el día de la
+  salida inclusive es un pago futuro; desde el día siguiente es deuda.
+- **El nombre de la cuota.** Es el de la salida, y así aparece en:
+  - el cobro, Deudores, Cobros, Movimientos y el recibo;
+  - la ficha, la vista del alumno adulto y Pagos de la familia;
+  - las cuotas borradas, donde `courseName` guarda el nombre de la salida.
+
+**Verificación.** En la copia, con «Salida al Faro (prueba)» a $ 18.000 y cinco alumnos, cuatro de un
+curso entero y uno sumado de a uno. Todo lo predicho de antemano coincidió:
+
+| | Predicho | |
+|---|---|---|
+| Sumar | 5 cuotas (2378 → 2383), «Van 5 de 2 cursos», falta $ 90.000 de 5 | Coincidió |
+| Cobrar 18.000, 10.000 y 15.000 + 3.000 de descuento | Cobrado $ 43.000 con 3.000 en descuentos; falta $ 44.000 de 3 | Coincidió |
+| Sacar a Catalina con $ 8.000 | Su saldo de 0 a 10.000; Cobrado $ 33.000; en «Pagaron» con «No asiste» | Coincidió |
+| Sacar a Martina con $ 0 | Cuota borrada (2382) con su registro (54 → 55) | Coincidió |
+| Sacar a Dylan con $ 8.000 | «Debe $8.000» en «Falta cobrar» con «No asiste»; falta $ 16.000 | Coincidió |
+| Editar a $ 20.000 | «Falta cobrar: de $16.000 a $20.000»; los 3 sin asistir no cambian | Coincidió |
+| Editar a $ 15.000 | Lorenza saldada en $ 18.000 sin saldo a favor: el descuento no se volvió saldo | Coincidió |
+| Caja | Sólo los 3 cobros: sacar a alguien no asienta nada | Coincidió |
+| Deudores, hoy 01/12 | La salida del 11/12 no aparece; una del 30/11 sí, «VENCIDA» | Coincidió |
+
+**Aparecieron dos cosas y se arreglaron antes del commit.**
+- El cobro abierto desde la salida se iba a la deuda más vieja del alumno, porque la elección se perdía
+  en la segunda carga del modo desarrollo.
+- Una salida nueva no abría su pantalla: un `refresh` competía con la navegación.
+
+**Sin probar por pantalla.** Pagos de la familia y la vista del alumno adulto, porque hace falta entrar
+con esas cuentas. La regla es la misma que ya usa el derecho de examen.
+
 **Por qué P2.** El instituto ya la necesitó y la resolvió a medias: cobró, pero sin forma de saber quién
 falta.
 
