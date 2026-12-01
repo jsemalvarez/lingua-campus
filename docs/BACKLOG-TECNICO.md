@@ -10861,6 +10861,58 @@ para ganar sólo la lista de una salida que ya pasó.
 Lo que sigue es el lienzo con la estética actual. El código se escribe recién cuando el lienzo esté
 aprobado.
 
+### Lienzo aprobado — 2026-12-01 · por el dueño
+
+El lienzo, revisado de a una pantalla entre el 30/11 y el 01/12, está en Claude (privado):
+https://claude.ai/artifact/4tAsaN4f9J8DCbG7shHdHG. Tiene siete páginas.
+
+1. **Las salidas.** Se entra desde Cursos, con un botón «Salidas» entre Planilla y + Curso. Hay
+   pestañas Próximas y Pasadas; cada salida muestra cuántos van, una barra de pagos y lo que falta
+   cobrar.
+2. **Nueva salida.** Nombre, fecha, precio por alumno y una descripción opcional.
+3. **La salida por dentro.**
+   - Tres tarjetas: Van, Cobrado (con los descuentos en violeta) y Falta cobrar.
+   - Tres listas: «Falta cobrar», con «Cobrar» en cada fila; «Pagaron»; y **«Sin asistir»**.
+   - En cada fila de «Sin asistir» van el motivo, lo que se le cobró y su saldo a favor, o «Se borró la
+     cuota». Lo cobrado a quien no asiste suma en Cobrado.
+4. **Sumar alumnos**, de a uno o un curso entero. Los del curso aparecen tildados, y el que ya va
+   figura como «Ya va».
+5. **Cobrar.** Es el cobro de siempre, con el alumno y la salida ya elegidos.
+6. **Sacar de la salida.** Reemplaza lo que decía arriba, en el punto 2 de «Lo que lleva».
+7. **Editar salida.**
+
+**Sacar a quien al final no va.**
+- Los motivos son muchos, y hay costos que no se recuperan, como el transporte. Por eso **cuánto se le
+  cobra igual lo decide Dirección en cada caso**: puede ser sólo el transporte o nada. Un ejemplo: a la
+  mamá que paga tres cuotas por mes no se le cobra el micro del hijo que se enfermó.
+- El diálogo pide un solo número, «Se cobra igual: $ X», que arranca en $ 0, y un motivo obligatorio,
+  igual que al borrar una cuota.
+- La cuota de la salida queda en X:
+  - lo que pagó de más pasa al **saldo a favor**, porque por ahora no se devuelve plata;
+  - lo que pagó de menos lo queda debiendo;
+  - si X es $ 0 y no había pagado nada, la cuota se borra y deja su registro en `FeeDeletion`.
+- La caja no se mueve, así que lo carga quien cobra, Dirección o secretaría, como el descuento. Es el
+  corte de [SEC-03](#sec-03).
+- **Un descuento nunca se vuelve saldo a favor.** El saldo es sólo la plata pagada por encima de lo que
+  se cobra.
+
+**Cambiar el precio con alumnos ya sumados.**
+- **El precio nuevo se aplica a todos los que van**, con la misma regla: lo pagado de más va al saldo a
+  favor y lo de menos queda como deuda.
+- Los que están en «Sin asistir» no cambian.
+- Cambiar la fecha corre el vencimiento de todas las cuotas.
+- Antes de guardar, el diálogo muestra cómo quedan las cuotas.
+
+**La familia.**
+- La cuota de la salida es un **pago futuro hasta el día de la salida**, como el derecho de examen. Va
+  en «Próximos pagos» (`UpcomingFeesSection`) con «Vence el…» y no suma deuda.
+- Si al otro día sigue impaga, es deuda en todos lados. El tipo nuevo se suma a `feeStanding` y a
+  `excludeNotYetDueFees` en [`feeDue.ts`](../src/lib/feeDue.ts).
+- Una vez pagada, aparece en «Pagos recientes» y en «Historial y Recibos» con el nombre de la salida.
+
+**Queda abierto.** Falta definir dónde se cuenta a quien no asiste y queda debiendo una parte, por
+ejemplo el micro.
+
 **Por qué P2.** El instituto ya la necesitó y la resolvió a medias: cobró, pero sin forma de saber quién
 falta.
 
