@@ -10910,8 +10910,25 @@ https://claude.ai/artifact/4tAsaN4f9J8DCbG7shHdHG. Tiene siete páginas.
   `excludeNotYetDueFees` en [`feeDue.ts`](../src/lib/feeDue.ts).
 - Una vez pagada, aparece en «Pagos recientes» y en «Historial y Recibos» con el nombre de la salida.
 
-**Queda abierto.** Falta definir dónde se cuenta a quien no asiste y queda debiendo una parte, por
-ejemplo el micro.
+**La salida contesta dos preguntas, cada una por separado.** Decidido el 01/12: el dueño pidió que
+Dirección vea quién pagó y quién no, y también quién fue y quién se bajó.
+- **La plata.**
+  - «Falta cobrar» y «Pagaron» muestran a todos los que tienen cuota de la salida, también a los que
+    no asisten. A esos se los marca con una etiqueta gris, «No asiste».
+  - Quien no asiste y debe una parte, por ejemplo el micro, se cobra desde «Falta cobrar». Lo que
+    debe suma en la tarjeta de arriba.
+- **La asistencia.** «Van», que pasada la fecha dice «Fueron», y «Sin asistir», con cómo quedó cada
+  uno.
+
+**Termina sola por su fecha, sin botón.** Decidido el 01/12.
+- «Finalizar curso» corta las cuotas y las inscripciones. La salida no tiene nada que cortar, porque
+  no emite cuotas todos los meses.
+- Al día siguiente de la fecha:
+  - pasa a «Pasadas»;
+  - «Van» dice «Fueron»;
+  - lo que quedó impago pasa a ser deuda.
+- Ya en «Pasadas», se puede seguir cobrando y sacando a quien no fue.
+- Con un botón, alguien tendría que acordarse de apretarlo.
 
 **Por qué P2.** El instituto ya la necesitó y la resolvió a medias: cobró, pero sin forma de saber quién
 falta.
