@@ -7,14 +7,14 @@ export interface UpcomingFee {
     studentName?: string;
     originalAmount: number;
     paidAmount: number;
-    /** El día del examen, o null si el curso todavía no lo tiene cargado. */
+    /** El día del examen o de la salida; null si el curso todavía no tiene cargada la del examen. */
     dueDate: Date | null;
 }
 
 /**
- * Los pagos que todavía no vencen —hoy, el derecho de examen antes del examen—,
- * fuera de la deuda. Las familias lo van pagando de a partes durante el año, así
- * que lo que importa ver es cuánto llevan y cuándo se rinde.
+ * Los pagos que todavía no vencen, fuera de la deuda: el derecho de examen antes
+ * del examen y la cuota de una salida antes de la salida (FEAT-36). Se van pagando
+ * de a partes, así que lo que importa ver es cuánto llevan y cuándo vence.
  *
  * No usa hooks: lo arman tanto el portal de las familias (servidor) como el
  * estado de cuenta del alumno adulto (cliente).
@@ -30,12 +30,11 @@ export function UpcomingFeesSection({ fees }: { fees: UpcomingFee[] }) {
     return (
         <section className="space-y-4">
             <div className="px-2">
+                {/* Sin bajada: hablaba del examen y ahora también van las salidas.
+                    Cada tarjeta dice su vencimiento (01/12/2026). */}
                 <h3 className="text-xl font-black tracking-tight flex items-center gap-2">
                     <CalendarClock size={22} className="text-purple-500" /> Próximos pagos
                 </h3>
-                <p className="text-sm text-muted-foreground font-medium mt-1">
-                    Se pueden ir pagando en partes hasta la fecha del examen.
-                </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

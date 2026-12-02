@@ -10997,8 +10997,10 @@ Aparecieron dos cosas:
     - Antes, 2 pedidos y 3,4 s con los números viejos.
     - Después, 1 pedido, y el diálogo se va con los números nuevos al sumar, sacar, cobrar y crear.
     - «Editar» usa el mismo cierre y no se midió aparte.
-- **«Próximos pagos» dice «Se pueden ir pagando en partes hasta la fecha del examen» también para la
-  salida.** Está en `UpcomingFeesSection.tsx`. Sin decidir.
+- **«Próximos pagos» decía «Se pueden ir pagando en partes hasta la fecha del examen» también para la
+  salida.** Decidido el 01/12: se saca la bajada y queda sólo el título, porque cada tarjeta ya dice su
+  vencimiento (`UpcomingFeesSection.tsx`). La cuota de un mes generada por adelantado no va ahí: va en
+  «Detalle de Cuotas» con «En fecha» y no suma deuda (`LATER` en `feeStanding`).
 
 **Por qué P2.** El instituto ya la necesitó y la resolvió a medias: cobró, pero sin forma de saber quién
 falta.
