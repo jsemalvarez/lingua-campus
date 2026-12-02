@@ -9876,7 +9876,7 @@ prod ([FEAT-36](#feat-36)). Ya estaba en producción.
 el menú tomaba al alumno como menor y escondía «Administración». La página, en cambio, lo tomaba como
 adulto y lo dejaba entrar si escribía `/administration`.
 
-### Hecho — 2026-12-01 · en `stage`, verificado por pantalla en la copia
+### Hecho — 2026-12-01 · en `stage`, verificado por pantalla en la copia y en stage
 
 **Decidido por el dueño (01/12):** sin fecha de nacimiento, el alumno es menor y no ve «Administración»,
 ni en el celular ni en la PC. Es el mismo criterio prudente que usa la firma ([FEAT-09](#feat-09)).
@@ -9891,6 +9891,9 @@ ni en el celular ni en la PC. Es el mismo criterio prudente que usa la firma ([F
   - `/administration` manda al Resumen;
   - al cargarle una fecha de adulta, la página abre enseguida;
   - el menú muestra «Administración» a los 5 minutos del ingreso, sin volver a entrar.
+- **Visto en stage** (`f092dbb`) con Abril, que allá tampoco tiene fecha: el menú no muestra
+  «Administración» y `/administration` manda al Resumen. Su salida de prueba ($ 15.000, impaga) queda
+  sin verse hasta que tenga fecha.
 
 **A quién alcanza.** En los datos de prod del 01/12, a dos alumnas adultas activas sin fecha: Abril
 Dukard (Adults 4) y Milagros Giménez (Adults Level A2). No ven su estado de cuenta hasta que el instituto
@@ -11032,7 +11035,9 @@ Aparecieron dos cosas:
     - «Editar» usa el mismo cierre y no se midió aparte.
 - **«Próximos pagos» decía «Se pueden ir pagando en partes hasta la fecha del examen» también para la
   salida.** Decidido el 01/12: se saca la bajada y queda sólo el título, porque cada tarjeta ya dice su
-  vencimiento (`UpcomingFeesSection.tsx`). La cuota de un mes generada por adelantado no va ahí: va en
+  vencimiento (`UpcomingFeesSection.tsx`). Visto en stage (`3b01701`): en Pagos de la familia de
+  Valentina, «Próximos pagos» sin bajada y la salida con «Vence el 11/12/2026». La cuota de un mes
+  generada por adelantado no va ahí: va en
   «Detalle de Cuotas» con «En fecha» y no suma deuda (`LATER` en `feeStanding`).
 
 **Por qué P2.** El instituto ya la necesitó y la resolvió a medias: cobró, pero sin forma de saber quién
