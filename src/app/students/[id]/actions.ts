@@ -6,6 +6,9 @@ import bcrypt from "bcryptjs";
 import { DEFAULT_PASSWORDS, isDefaultForStudent } from "@/lib/defaultPasswords";
 import { requireRole } from "@/lib/authz";
 import { invalidateResetTokens } from "@/lib/passwordReset";
+import { reportError, uniqueViolationFields, userMessageFor } from "@/lib/errors/report";
+import { repeatedStudentMessage, UserError } from "@/lib/errors/userError";
+import { STUDENT_STATUS, statusAfterRestore } from "@/lib/studentStatus";
 
 /** Ficha del alumno: los tres roles que ven "Estudiantes" en el menú. */
 const STUDENT_EDITORS = ["ADMIN", "SECRETARY", "TEACHER"] as const;
@@ -73,7 +76,7 @@ export async function editStudentAction(formData: FormData) {
                 // Verificar que el nuevo email no esté en uso
                 const conflict = await prisma.user.findUnique({ where: { email: normalizedNewEmail } });
                 if (conflict) {
-                    throw new Error(`El email ${normalizedNewEmail} ya está en uso por otro usuario.`);
+                    throw new UserError(`El email ${normalizedNewEmail} ya está en uso por otro usuario.`);
                 }
 
                 // Actualizar el usuario
@@ -116,8 +119,10 @@ export async function editStudentAction(formData: FormData) {
         revalidatePath(`/students/${studentId}`);
         revalidatePath("/students");
         return { success: true };
-    } catch (err: any) {
-        return { success: false, error: err.message || "Error de base de datos al actualizar el estudiante" };
+    } catch (err) {
+        const repeated = uniqueViolationFields(err);
+        if (repeated) return { success: false, error: repeatedStudentMessage(repeated) };
+        return { success: false, error: await userMessageFor(err, "No se pudieron guardar los datos del alumno. Probá de nuevo en un momento.", { action: "alumnos.actualizar" }) };
     }
 }
 
@@ -160,111 +165,126 @@ export async function resetStudentPassword(studentId: string, customPassword?: s
     }
 }
 
-export async function softDeleteStudent(studentId: string) {
-    const user = await requireRole(STUDENT_ADMINS);
+function revalidateStudentLists(studentId: string) {
+    revalidatePath("/students");
+    revalidatePath(`/students/${studentId}`);
+    revalidatePath("/dashboard");
+    revalidatePath("/payments/debtors");
+}
 
-    if (!user) {
-        return { success: false, error: "Sin permisos para eliminar estudiantes" };
-    }
+/**
+ * Archivar (ARQ-20): el instituto no sabe si el alumno va a volver. Deja de
+ * entrar al campus y pasa a Archivados; sus pagos, notas y asistencia quedan.
+ * Se archiva al activo y al preinscripto —la preinscripción falsa o repetida
+ * también—, y se guarda de cuál venía para que restaurarlo lo devuelva ahí.
+ */
+export async function archiveStudentAction(studentId: string) {
+    const user = await requireRole(STUDENT_ADMINS);
+    if (!user) return { success: false, error: "Sin permisos para archivar alumnos" };
 
     try {
         const student = await prisma.student.findUnique({
             where: { id: studentId },
-            include: {
-                enrollments: {
-                    where: { status: "ACTIVE" }
-                }
-            }
+            select: {
+                instituteId: true,
+                status: true,
+                enrollments: { where: { status: "ACTIVE" }, select: { course: { select: { name: true } } } },
+            },
         });
 
-        if (!student || student.instituteId !== user.instituteId) {
-            return { success: false, error: "Estudiante no encontrado o sin permisos" };
+        if (!student || student.instituteId !== user.instituteId || student.status === STUDENT_STATUS.DELETED) {
+            return { success: false, error: "No se encontró el alumno." };
+        }
+        if (student.status === STUDENT_STATUS.ARCHIVED) {
+            return { success: false, error: "Este alumno ya está archivado." };
+        }
+        if (student.status !== STUDENT_STATUS.ACTIVE && student.status !== STUDENT_STATUS.PRE_INSCRIBED) {
+            return { success: false, error: "Este alumno no se puede archivar." };
         }
 
         if (student.enrollments.length > 0) {
-            return { success: false, error: "El alumno tiene inscripciones activas a cursos. Primero dalo de baja de la cursada antes de enviarlo a la papelera." };
+            const courses = student.enrollments.map((e) => e.course.name).join(", ");
+            return {
+                success: false,
+                error: `Está cursando ${courses}. Antes de archivarlo, marcalo como «Incompleto» en la lista del curso.`,
+            };
         }
 
-        await prisma.student.update({
-            where: { id: studentId },
-            data: { status: "DELETED" }
+        // Con el estado leído en el `where`: si entre la lectura y acá alguien lo
+        // cambió, no se archiva con un estado anterior equivocado.
+        const { count } = await prisma.student.updateMany({
+            where: { id: studentId, instituteId: user.instituteId, status: student.status },
+            data: { status: STUDENT_STATUS.ARCHIVED, statusBeforeArchive: student.status },
         });
+        if (count === 0) {
+            return { success: false, error: "El alumno cambió mientras tanto. Recargá la página y probá de nuevo." };
+        }
 
-        revalidatePath("/students");
-        revalidatePath("/dashboard");
+        revalidateStudentLists(studentId);
         return { success: true };
-    } catch {
-        return { success: false, error: "Error de base de datos al eliminar el estudiante" };
+    } catch (err) {
+        return { success: false, error: await userMessageFor(err, "No se pudo archivar al alumno. Probá de nuevo en un momento.", { action: "alumnos.archivar" }) };
     }
 }
 
+/** Restaurar: el archivado vuelve al estado que tenía (preinscripto o activo). */
 export async function restoreStudentAction(studentId: string) {
     const user = await requireRole(STUDENT_ADMINS);
-
-    if (!user) {
-        return { success: false, error: "Sin permisos para restaurar estudiantes" };
-    }
+    if (!user) return { success: false, error: "Sin permisos para restaurar alumnos" };
 
     try {
         const student = await prisma.student.findUnique({
-            where: { id: studentId }
+            where: { id: studentId },
+            select: { instituteId: true, status: true, statusBeforeArchive: true },
         });
 
-        if (!student || student.instituteId !== user.instituteId) {
-            return { success: false, error: "Estudiante no encontrado o sin permisos" };
+        if (!student || student.instituteId !== user.instituteId || student.status === STUDENT_STATUS.DELETED) {
+            return { success: false, error: "No se encontró el alumno." };
+        }
+        if (student.status !== STUDENT_STATUS.ARCHIVED) {
+            return { success: false, error: "Sólo se restaura a un alumno archivado." };
         }
 
-        await prisma.student.update({
-            where: { id: studentId },
-            data: { status: "ACTIVE" }
+        const { count } = await prisma.student.updateMany({
+            where: { id: studentId, instituteId: user.instituteId, status: STUDENT_STATUS.ARCHIVED },
+            data: { status: statusAfterRestore(student.statusBeforeArchive), statusBeforeArchive: null },
         });
+        if (count === 0) {
+            return { success: false, error: "El alumno cambió mientras tanto. Recargá la página y probá de nuevo." };
+        }
 
-        revalidatePath("/students");
+        revalidateStudentLists(studentId);
         return { success: true };
-    } catch {
-        return { success: false, error: "Error de base de datos al restaurar el estudiante" };
+    } catch (err) {
+        return { success: false, error: await userMessageFor(err, "No se pudo restaurar al alumno. Probá de nuevo en un momento.", { action: "alumnos.restaurar" }) };
     }
 }
 
-export async function hardDeleteStudentAction(studentId: string) {
+/**
+ * Eliminar (ARQ-20): sacarlo del sistema. Sólo a un archivado, y lo frena el
+ * servidor, no la pantalla. Es un borrado lógico (ARQ-05): la fila queda en
+ * `DELETED`, sus cobros siguen en la caja, y su DNI y su correo quedan libres
+ * —las únicas de la base no lo cuentan—. Reemplaza a la purga física de ARQ-14.
+ */
+export async function deleteStudentAction(studentId: string) {
     const user = await requireRole(STUDENT_ADMINS);
-
-    if (!user) {
-        return { success: false, error: "Sin permisos para eliminar permanentemente" };
-    }
+    if (!user) return { success: false, error: "Sin permisos para eliminar alumnos" };
 
     try {
-        const student = await prisma.student.findUnique({
-            where: { id: studentId }
+        // El estado va en el `where`: un activo o un preinscripto no se elimina
+        // aunque el pedido llegue armado a mano.
+        const { count } = await prisma.student.updateMany({
+            where: { id: studentId, instituteId: user.instituteId, status: STUDENT_STATUS.ARCHIVED },
+            data: { status: STUDENT_STATUS.DELETED },
         });
-
-        if (!student || student.instituteId !== user.instituteId) {
-            return { success: false, error: "Estudiante no encontrado o sin permisos" };
+        if (count === 0) {
+            return { success: false, error: "Sólo se elimina a un alumno archivado. Archivalo primero desde su ficha." };
         }
 
-        // Transaction to delete relations
-        //
-        // Las cuotas van **antes** que las inscripciones. Al revés funcionaba sólo
-        // porque la clave foránea era ON DELETE SET NULL y desvinculaba las cuotas
-        // en el camino; desde la migración de FIN-23 es RESTRICT, y borrar una
-        // inscripción con cuotas vivas aborta la transacción entera.
-        //
-        // Esta función además sigue rota para cualquier alumno con historial: no
-        // borra los pagos (Payment → Fee es RESTRICT), ni los vínculos con tutores,
-        // ni las sesiones de práctica. Ver ARQ-14, donde está la discusión de si
-        // corresponde arreglarla o sacarla.
-        await prisma.$transaction([
-            prisma.attendance.deleteMany({ where: { studentId } }),
-            prisma.grade.deleteMany({ where: { studentId } }),
-            prisma.fee.deleteMany({ where: { studentId } }),
-            prisma.enrollment.deleteMany({ where: { studentId } }),
-            prisma.student.delete({ where: { id: studentId } })
-        ]);
-
-        revalidatePath("/students");
+        revalidateStudentLists(studentId);
         return { success: true };
-    } catch {
-        return { success: false, error: "Error al purgar los datos del estudiante" };
+    } catch (err) {
+        return { success: false, error: await userMessageFor(err, "No se pudo eliminar al alumno. Probá de nuevo en un momento.", { action: "alumnos.eliminar" }) };
     }
 }
 
@@ -286,6 +306,13 @@ export async function changeStudentCourseAction(enrollmentId: string, newCourseI
             return { success: false, error: "Inscripción no encontrada o sin permisos" };
         }
 
+        // Se cambia de curso al que está cursando. Mover una inscripción
+        // finalizada mudaría el año entero —cuotas incluidas— al curso nuevo
+        // (FIN-37); la pantalla ya no lo ofrece, y esto cubre a la que quedó abierta.
+        if (enrollment.status !== "ACTIVE") {
+            return { success: false, error: "Ese curso ya terminó para este alumno. Para que vuelva a cursar, inscribilo en el curso nuevo." };
+        }
+
         // Verificar que el nuevo curso existe y pertenece al instituto
         const newCourse = await prisma.course.findUnique({
             where: { id: newCourseId }
@@ -293,6 +320,10 @@ export async function changeStudentCourseAction(enrollmentId: string, newCourseI
 
         if (!newCourse || newCourse.instituteId !== user.instituteId) {
             return { success: false, error: "El curso de destino no existe o no pertenece a tu instituto" };
+        }
+
+        if (newCourse.status !== "ACTIVE") {
+            return { success: false, error: "Ese curso ya está finalizado. Elegí uno que se esté dictando." };
         }
 
         // Actualizar la inscripción
@@ -305,7 +336,7 @@ export async function changeStudentCourseAction(enrollmentId: string, newCourseI
         revalidatePath("/courses");
         return { success: true };
     } catch (e: any) {
-        console.error("Error changing student course:", e);
+        await reportError(e, { action: "alumnos.cambiar-curso" });
         return { success: false, error: "Error al cambiar el curso del estudiante" };
     }
 }
@@ -428,7 +459,7 @@ export async function createGuardianAccount(studentId: string, guardianName: str
         revalidatePath(`/students/${studentId}`);
         return { success: true };
     } catch (error: any) {
-        console.error("Error creating guardian account:", error);
+        await reportError(error, { action: "tutores.crear-cuenta" });
         return { success: false, error: "Error al crear la cuenta del tutor" };
     }
 }
@@ -459,7 +490,7 @@ export async function generateDataCompletionToken(studentId: string) {
 
         return { success: true, token: token.token };
     } catch (error) {
-        console.error("Error generating token:", error);
+        await reportError(error, { action: "alumnos.generar-enlace-perfil" });
         return { success: false, error: "Error al generar el token" };
     }
 }

@@ -11,12 +11,15 @@ import { TransactionTable } from "./components/TransactionTable";
 import { GenerateFeesButton } from "./components/GenerateFeesButton";
 import { CollectionChart } from "./components/CollectionChart";
 import { formatFeeLabel } from "@/lib/utils";
+import { expenseLabel, incomeLabel } from "@/lib/cashCategories";
 import { excludeNotYetDueFees } from "@/lib/feeDue";
+import { NOT_DELETED, STUDENT_STATUS } from "@/lib/studentStatus";
 import { instituteMonth, monthDays } from "@/lib/dates";
+import { COLLECTION_GROUPS, COLLECTION_GROUP_LABELS, collectionGroup, collectionMethodLabel, sumByGroup } from "@/lib/collections";
 import { DebtChart } from "./components/DebtChart";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
-import { Users, BookOpen } from "lucide-react";
+import { Users, BookOpen, ChevronRight } from "lucide-react";
 import { MonthYearSelector } from "./components/MonthYearSelector";
 
 export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
@@ -44,7 +47,19 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     const ledger = await prisma.transaction.findMany({
         where: { instituteId: user.instituteId },
         include: {
-            payment: { include: { fee: { include: { student: { select: { name: true } } } } } },
+            payment: {
+                include: {
+                    fee: {
+                        include: {
+                            student: { select: { name: true } },
+                            // El curso distingue dos cuotas del mismo mes de un alumno con dos inscripciones (FIN-33).
+                            enrollment: { select: { course: { select: { name: true } } } },
+                            // La cuota de una salida se nombra con la salida (FEAT-36).
+                            outing: { select: { name: true } }
+                        }
+                    }
+                }
+            },
             expense: { include: { recipient: { select: { name: true } } } },
             miscIncome: { include: { student: { select: { name: true } } } }
         },
@@ -72,12 +87,20 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         where: {
             instituteId: user.instituteId,
             month: currentMonth,
-            year: currentYear
+            year: currentYear,
+            // La anulada no es plata a cobrar: sin esto inflaba el total del mes (FIN-33).
+            status: { not: "CANCELLED" }
         },
-        select: { originalAmount: true, paidAmount: true }
+        select: { originalAmount: true, paidAmount: true, student: { select: { status: true } } }
     });
 
-    const totalToCollect = monthlyFeesData.reduce((acc: number, f: any) => acc + f.originalAmount, 0);
+    // Del eliminado cuenta lo que pagó y nada más: lo cobrado es plata de la caja,
+    // y lo que le falta no es algo que el instituto vaya a salir a cobrar (ARQ-20).
+    // Se mira el estado del alumno y no se toca la cuota, así que si soporte lo
+    // devuelve a archivado, su deuda vuelve a sumar tal como estaba.
+    const toCollect = (f: (typeof monthlyFeesData)[number]) =>
+        f.student.status === STUDENT_STATUS.DELETED ? f.paidAmount : f.originalAmount;
+    const totalToCollect = monthlyFeesData.reduce((acc, f) => acc + toCollect(f), 0);
     const feesCollectedThisMonth = monthlyFeesData.reduce((acc: number, f: any) => acc + f.paidAmount, 0);
 
     // Filter ledger for current month stats
@@ -101,7 +124,24 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         .reduce((acc, t) => acc + t.amount, 0);
 
     const totalCollected = feesIncome + miscIncome;
-        
+
+    // Lo mismo, por forma de pago: cada línea abre Cobros filtrada. Efectivo y
+    // transferencia van siempre; las otras dos, sólo si el mes las tiene.
+    const collectedThisMonth = currentMonthTransactions.filter(t => (t.type === "PAYMENT" || t.type === "MISC_INCOME") && t.amount > 0);
+    const collectedByGroup = sumByGroup(collectedThisMonth);
+    // Si «otras» es una sola —Mercado Pago, digamos—, se la nombra, igual que en Cobros.
+    const otherMethods = Array.from(new Set(
+        collectedThisMonth.filter(t => collectionGroup(t) === "otras").map(t => collectionMethodLabel(t))
+    ));
+    const collectedMethods = COLLECTION_GROUPS
+        .filter(g => g === "efectivo" || g === "transferencia" || collectedByGroup[g] > 0)
+        .map(g => ({
+            group: g,
+            label: g === "otras" && otherMethods.length === 1 ? otherMethods[0] : COLLECTION_GROUP_LABELS[g],
+            val: `$${collectedByGroup[g].toLocaleString("es-AR")}`,
+            href: `/payments/collections?year=${currentYear}&month=${currentMonth}&group=${g}`
+        }));
+
     const payrollExpenses = currentMonthTransactions
         .filter(t => t.type === "PAYROLL")
         .reduce((acc, t) => acc + Math.abs(t.amount), 0);
@@ -130,7 +170,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                 { year: currentYear, month: { lte: currentMonth } }
             ],
             // El derecho de examen vence con el examen, no con el mes 0.
-            ...excludeNotYetDueFees()
+            ...excludeNotYetDueFees(),
+            // La deuda del eliminado no suma, igual que en Deudores (ARQ-20).
+            student: NOT_DELETED,
         },
         select: { originalAmount: true, paidAmount: true, month: true, year: true }
     });
@@ -154,11 +196,12 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     const primaryStats = [
         {
             label: `Cobrado en ${monthLabel}`,
-            value: `$${totalCollected.toLocaleString()}`,
+            value: `$${totalCollected.toLocaleString("es-AR")}`,
             breakdown: [
-                { key: "Cuotas y Matrículas", val: `$${feesIncome.toLocaleString()}` },
-                { key: "Otros Ingresos", val: `$${miscIncome.toLocaleString()}` }
+                { key: "Cuotas y Matrículas", val: `$${feesIncome.toLocaleString("es-AR")}` },
+                { key: "Otros Ingresos", val: `$${miscIncome.toLocaleString("es-AR")}` }
             ],
+            methods: collectedMethods,
             icon: ArrowUpRight,
             color: "text-blue-600",
             bg: "bg-blue-50 dark:bg-blue-950/40",
@@ -166,7 +209,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         },
         {
             label: `Rentabilidad (Neto - ${monthLabel})`,
-            value: rentabilidad >= 0 ? `+$${rentabilidad.toLocaleString()}` : `-$${Math.abs(rentabilidad).toLocaleString()}`,
+            value: rentabilidad >= 0 ? `+$${rentabilidad.toLocaleString("es-AR")}` : `-$${Math.abs(rentabilidad).toLocaleString("es-AR")}`,
             icon: TrendingUp,
             color: "text-emerald-600",
             bg: "bg-emerald-50 dark:bg-emerald-950/40",
@@ -174,10 +217,10 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         },
         {
             label: `Gastos Operativos (${monthLabel})`,
-            value: `$${totalExpenses.toLocaleString()}`,
+            value: `$${totalExpenses.toLocaleString("es-AR")}`,
             breakdown: [
-                { key: "Sueldos / Honorarios", val: `$${payrollExpenses.toLocaleString()}` },
-                { key: "Gastos Generales", val: `$${otherExpenses.toLocaleString()}` }
+                { key: "Sueldos / Honorarios", val: `$${payrollExpenses.toLocaleString("es-AR")}` },
+                { key: "Gastos Generales", val: `$${otherExpenses.toLocaleString("es-AR")}` }
             ],
             icon: ArrowDownLeft,
             color: "text-rose-600",
@@ -189,7 +232,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     const secondaryStats = [
         {
             label: `Progreso de Cobro (${monthLabel})`,
-            value: `$${feesCollectedThisMonth.toLocaleString()} / $${totalToCollect.toLocaleString()}`,
+            value: `$${feesCollectedThisMonth.toLocaleString("es-AR")} / $${totalToCollect.toLocaleString("es-AR")}`,
             icon: Calculator,
             color: "text-blue-600",
             bg: "bg-blue-50 dark:bg-blue-950/40",
@@ -200,7 +243,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         },
         {
             label: "Deuda Total (Alumnos)",
-            value: `$${totalDebt.toLocaleString()}`,
+            value: `$${totalDebt.toLocaleString("es-AR")}`,
             icon: AlertCircle,
             color: "text-rose-600",
             bg: "bg-rose-50 dark:bg-rose-950/40",
@@ -214,7 +257,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     const adjustmentStats = [
         {
             label: `Intereses Cobrados (${monthLabel})`,
-            value: `$${totalSurcharges.toLocaleString()}`,
+            value: `$${totalSurcharges.toLocaleString("es-AR")}`,
             icon: Coins,
             color: "text-amber-600",
             bg: "bg-amber-50 dark:bg-amber-950/40",
@@ -223,7 +266,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         },
         {
             label: `Descuentos Otorgados (${monthLabel})`,
-            value: `$${totalDiscounts.toLocaleString()}`,
+            value: `$${totalDiscounts.toLocaleString("es-AR")}`,
             icon: Percent,
             color: "text-indigo-600",
             bg: "bg-indigo-50 dark:bg-indigo-950/40",
@@ -241,25 +284,40 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         );
     }
 
-    // Mapeo de títulos originales para transacciones anuladas
-    const voidedTitlesMap = new Map<string, string>();
-    ledger.filter(t => t.status === "VOIDED").forEach(t => {
-        const oid = t.paymentId || t.expenseId || t.miscIncomeId;
-        if (!oid) return;
-
-        let vTitle = t.description || "";
-        if (t.type === "PAYMENT" && t.payment?.fee?.student) {
-            const fee = t.payment.fee;
-            vTitle = `${formatFeeLabel(fee.type, fee.month, fee.year)} - ${fee.student.name}`;
-        } else if ((t.type === "EXPENSE" || t.type === "PAYROLL") && t.expense) {
-            vTitle = t.type === "PAYROLL" && t.expense.recipient?.name 
-                ? `Sueldo: ${t.expense.recipient.name}` 
-                : `${t.expense.category}: ${t.expense.description}`;
-        } else if (t.type === "MISC_INCOME" && t.miscIncome) {
-             vTitle = t.miscIncome.student ? `${t.miscIncome.category} - ${t.miscIncome.student.name}` : t.miscIncome.description;
+    // Qué muestra cada fila de Movimientos, por partes: el concepto, a quién
+    // corresponde y dónde. Antes era un solo título —«Cuota Octubre 2026 - Paz…»—
+    // sin el curso, y dos cobros del mismo mes en dos inscripciones del mismo alumno
+    // se leían idénticos (FIN-33). El contra-asiento de una anulación lleva el
+    // pago, el gasto o el ingreso que anula, así que se describe con sus datos:
+    // «ANULACIÓN · Matrícula 2026», con el alumno y el curso debajo.
+    const describeMovement = (t: (typeof ledger)[number]) => {
+        const fee = t.payment?.fee;
+        if (fee?.student) {
+            return {
+                concept: formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name),
+                who: fee.student.name as string | null,
+                where: fee.enrollment?.course.name ?? null
+            };
         }
-        voidedTitlesMap.set(oid, vTitle);
-    });
+        const expense = t.expense;
+        if (expense) {
+            // Los sueldos se cargan como gasto de categoría "Payroll" (createExpenseAction).
+            if (expense.category === "Payroll") {
+                return { concept: expense.description || "Pago de sueldo", who: expense.recipient?.name ?? null, where: null };
+            }
+            const recipient = expense.recipient?.name ?? null;
+            const category = expenseLabel(expense.category);
+            return { concept: expense.description, who: recipient ?? category, where: recipient ? category : null };
+        }
+        const income = t.miscIncome;
+        if (income) {
+            if (income.category === "ADELANTO") {
+                return { concept: "Adelanto de pago", who: income.student?.name ?? null, where: null };
+            }
+            return { concept: income.description, who: income.student?.name ?? null, where: incomeLabel(income.category) as string | null };
+        }
+        return { concept: (t.description || "").split(" - Motivo: ")[0], who: null, where: null };
+    };
 
     // Combinar y Sortear desde el Ledger
     const allTransactionsRaw = filteredLedger.map(t => {
@@ -278,78 +336,58 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             t.type === "ADJUSTMENT" &&
             t.payment?.method === "SALDO" &&
             !(t.payment?.status === "VOIDED" && t.status === "VALID");
+        // El descuento del 100% también se asienta en $0 —no entró plata— y también
+        // se muestra: es la única huella en la caja de quién perdonó la cuota, y desde
+        // acá se anula. Su contra-asiento es un ADJUSTMENT y queda afuera. FIN-32.
+        const isFullDiscount = t.type === "PAYMENT" && t.amount === 0 && (t.payment?.discount ?? 0) > 0;
+        // Plata que entró: lleva su forma de pago, agrupada como en Cobros para que
+        // las dos pantallas digan lo mismo del mismo cobro.
+        const isIncome = (t.type === "PAYMENT" || t.type === "MISC_INCOME") && !isFullDiscount;
 
-        let title = t.description || "";
-        let note = null;
-        let recipientName = null;
-        let ticketNumber = null;
-        let entityId = t.paymentId || t.expenseId || t.miscIncomeId;
-        let originalId = entityId || t.id;
+        const entityId = t.paymentId || t.expenseId || t.miscIncomeId;
+        const originalId = entityId || t.id;
+        const { concept, who, where } = describeMovement(t);
 
-        // Extraer motivo de anulación si existe
-        if (title.includes(" - Motivo: ")) {
-            const parts = title.split(" - Motivo: ");
-            title = parts[0];
-            note = parts[1];
-        }
-
-        if (t.type === "PAYMENT" && t.payment?.fee?.student) {
-            const fee = t.payment.fee;
-            let feeLabel = formatFeeLabel(fee.type, fee.month, fee.year);
-            
-            title = `${feeLabel} - ${fee.student.name}`;
-            if (t.payment.notes) {
-                note = t.payment.notes;
-            }
-        } else if (isCreditApplication && t.payment?.fee?.student) {
-            const fee = t.payment.fee;
-            title = `Saldo aplicado: ${formatFeeLabel(fee.type, fee.month, fee.year)} - ${fee.student.name}`;
-        } else if (t.type === "EXPENSE" && t.expense) {
-            title = `${t.expense.category}: ${t.expense.description}`;
-            recipientName = t.expense.recipient?.name || null;
-            ticketNumber = t.expense.ticketNumber || null;
-        } else if (t.type === "PAYROLL" && t.expense) {
-             title = t.expense.recipient?.name ? `Sueldo: ${t.expense.recipient.name}` : `Pago de Salario`;
-             note = t.expense.description; // Aquí asignamos el concepto del sueldo a la nota
-             recipientName = t.expense.recipient?.name || null;
-             ticketNumber = t.expense.ticketNumber || null;
-        } else if (t.type === "MISC_INCOME" && t.miscIncome) {
-            const mi = t.miscIncome;
-            if (mi.category === "ADELANTO") {
-                title = mi.student ? `Adelanto - ${mi.student.name}` : `Adelanto de Pago`;
-                note = mi.description;
-            } else {
-                title = mi.student ? `${mi.category}: ${mi.description} - ${mi.student.name}` : `${mi.category}: ${mi.description}`;
-            }
-            ticketNumber = mi.ticketNumber || null;
-        }
-
-        // La aplicación de saldo comparte `paymentId` con su propio contra-asiento,
-        // así que al anularla el mapa le devolvía su propio título y la fila decía
-        // "Anula a: <ella misma>". No es un contra-asiento de nada: es el original.
-        const relatedTitle = !isCreditApplication && (t.type === "ADJUSTMENT" || t.type === "REFUND")
-            ? voidedTitlesMap.get(entityId || "")
-            : null;
+        // La nota: el motivo de una anulación, la que se escribió al cobrar, o el
+        // detalle de un adelanto. Se ve con el ícono de la fila, no en el texto.
+        const reason = (t.description || "").split(" - Motivo: ")[1];
+        const note = reason
+            ?? (t.type === "PAYMENT" ? t.payment?.notes || null : null)
+            ?? (t.type === "MISC_INCOME" && t.miscIncome?.category === "ADELANTO" ? t.miscIncome.description || null : null);
 
         return {
             id: t.id,
             originalId,
             date: t.date,
-            title,
+            concept,
+            who,
+            where,
+            // Todo junto, para el buscador y para el cartel de anular: ahí también
+            // tienen que poder distinguirse dos cobros del mismo mes.
+            title: [concept, who, where].filter(Boolean).join(" - "),
             note,
-            recipientName,
-            ticketNumber,
+            recipientName: t.expense?.recipient?.name ?? null,
+            ticketNumber: t.expense?.ticketNumber || t.miscIncome?.ticketNumber || null,
             // En la aplicación de saldo el asiento vale $0, pero el importe que se
             // usó es el del pago. Se muestra sin signo y etiquetado aparte: no es
             // plata que entró ni salió, y la tabla es la caja.
-            amount: isCreditApplication ? (t.payment?.amount ?? 0) : Math.abs(t.amount),
+            amount: isCreditApplication ? (t.payment?.amount ?? 0)
+                : isFullDiscount ? (t.payment?.discount ?? 0)
+                : Math.abs(t.amount),
             isCreditApplication,
+            isFullDiscount,
+            // El descuento de un cobro que sí trajo plata. Sin él, «+$27.000» se lee
+            // como un pago parcial cuando canceló $57.000 de la cuota: pasó con el
+            // examen de un alumno el 24/11/2026 y nadie pudo reconstruirlo. El del
+            // 100% ya tiene su propia fila. FIN-13.
+            discount: t.type === "PAYMENT" && !isFullDiscount ? (t.payment?.discount ?? 0) : 0,
+            methodGroup: isIncome ? collectionGroup(t) : null,
+            methodLabel: isIncome ? collectionMethodLabel(t) : null,
             type: t.amount >= 0 ? "INCOME" as const : "EXPENSE" as const,
             status: t.status,
             method: t.method,
             category: t.type,
-            operatorName: t.operatorId ? userMap[t.operatorId] : "Sistema",
-            relatedTitle
+            operatorName: t.operatorId ? userMap[t.operatorId] : "Sistema"
         };
     }).filter(t => t.amount > 0 || t.isCreditApplication);
 
@@ -404,6 +442,16 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                                 Ver Deudores
                             </Button>
                         </Link>
+                        {/* Lo que entró, por forma de pago. Es de la dirección: la
+                            secretaría no ve los totales de la caja. */}
+                        {!isSecretary && (
+                            <Link href={`/payments/collections?year=${currentYear}&month=${currentMonth}`}>
+                                <Button variant="outline" className="flex items-center gap-2 border-emerald-600/40 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40">
+                                    <ArrowUpRight size={16} />
+                                    Ver Cobros
+                                </Button>
+                            </Link>
+                        )}
                         {/* El detalle de lo que sale, que en esta tabla queda repartido
                             entre los cobros. La secretaría no ve egresos (SEC-03), así
                             que tampoco ve el acceso. Ver FEAT-31. */}
@@ -470,6 +518,29 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                                         ))}
                                     </div>
                                 )}
+                                {stat.methods && (
+                                    <div className="mt-3 pt-3 border-t border-border/40 space-y-1.5">
+                                        {stat.methods.map((m: (typeof collectedMethods)[number]) => (
+                                            <Link
+                                                key={m.group}
+                                                href={m.href}
+                                                aria-label={`Ver los cobros de ${m.label.toLowerCase()} de ${monthLabel}`}
+                                                className={`flex justify-between items-center gap-2 min-h-11 px-3 rounded-lg border text-[13px] font-semibold transition-colors ${
+                                                    m.group === "efectivo" ? "border-emerald-600/25 bg-emerald-50/60 text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/30 dark:text-emerald-400"
+                                                    : m.group === "transferencia" ? "border-indigo-600/25 bg-indigo-50/60 text-indigo-700 hover:bg-indigo-50 dark:bg-indigo-950/30 dark:text-indigo-300"
+                                                    : m.group === "otras" ? "border-amber-600/25 bg-amber-50/60 text-amber-700 hover:bg-amber-50 dark:bg-amber-950/30 dark:text-amber-400"
+                                                    : "border-dashed border-zinc-400 text-zinc-700 hover:bg-muted/40 dark:text-zinc-300"
+                                                }`}
+                                            >
+                                                <span>{m.label}</span>
+                                                <span className="flex items-center gap-1.5 text-foreground tabular-nums">
+                                                    {m.val}
+                                                    <ChevronRight size={15} className="text-muted-foreground" />
+                                                </span>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                )}
                             </Card>
                         ))}
                     </div>
@@ -515,37 +586,37 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                                             {stat.chartType === "COLLECTION" ? (
                                                 <div className="mt-2 flex items-stretch font-bold tracking-tight h-8 sm:h-9 select-none text-[10px] sm:text-lg">
                                                     <div className="flex items-center px-2 sm:px-3 border border-blue-600/50 rounded-l-lg text-emerald-600 bg-transparent">
-                                                        ${feesCollectedThisMonth.toLocaleString()}
+                                                        ${feesCollectedThisMonth.toLocaleString("es-AR")}
                                                     </div>
                                                     <div className="flex items-center justify-center px-2 bg-muted border-y border-blue-600/50 sm:text-xs text-muted-foreground font-medium">
                                                         +
                                                     </div>
                                                     <div className="flex items-center px-2 sm:px-3 border border-blue-600/50 text-amber-500 bg-transparent">
-                                                        ${Math.max(0, totalToCollect - feesCollectedThisMonth).toLocaleString()}
+                                                        ${Math.max(0, totalToCollect - feesCollectedThisMonth).toLocaleString("es-AR")}
                                                     </div>
                                                     <div className="flex items-center justify-center px-2 bg-muted border-y border-blue-600/50 sm:text-xs text-muted-foreground font-medium">
                                                         =
                                                     </div>
                                                     <div className="flex items-center px-3 sm:px-4 bg-blue-600 text-white rounded-r-lg shadow-sm">
-                                                        ${totalToCollect.toLocaleString()}
+                                                        ${totalToCollect.toLocaleString("es-AR")}
                                                     </div>
                                                 </div>
                                             ) : stat.chartType === "DEBT" ? (
                                                 <div className="mt-2 flex items-stretch font-bold tracking-tight h-8 sm:h-9 select-none text-[10px] sm:text-lg">
                                                     <div className="flex items-center px-2 sm:px-3 border border-rose-500 rounded-l-lg text-rose-600 bg-transparent">
-                                                        ${historicalDebt.toLocaleString()}
+                                                        ${historicalDebt.toLocaleString("es-AR")}
                                                     </div>
                                                     <div className="flex items-center justify-center px-2 bg-muted border-y border-rose-500 sm:text-xs text-muted-foreground font-medium">
                                                         +
                                                     </div>
                                                     <div className="flex items-center px-2 sm:px-3 border border-rose-500 text-amber-500 bg-transparent">
-                                                        ${currentMonthDebt.toLocaleString()}
+                                                        ${currentMonthDebt.toLocaleString("es-AR")}
                                                     </div>
                                                     <div className="flex items-center justify-center px-2 bg-muted border-y border-rose-500 sm:text-xs text-muted-foreground font-medium">
                                                         =
                                                     </div>
                                                     <div className="flex items-center px-3 sm:px-4 bg-rose-600 text-white rounded-r-lg shadow-sm">
-                                                        ${totalDebt.toLocaleString()}
+                                                        ${totalDebt.toLocaleString("es-AR")}
                                                     </div>
                                                 </div>
                                             ) : (

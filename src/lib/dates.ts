@@ -81,6 +81,10 @@ export type DateStyle =
     | "monthYear"
     /** martes 20 */
     | "weekdayDay"
+    /** martes 20 de octubre */
+    | "weekdayDayMonth"
+    /** mar 20 oct */
+    | "weekdayDayMonthShort"
     /** oct */
     | "month"
     /** 05 */
@@ -104,12 +108,24 @@ export function formatDate(value: Date | string, kind: DateKind, style: DateStyl
         case "dayMonthLong": return `${day} de ${monthName}`;
         case "monthYear": return `${monthName} de ${year}`;
         case "weekdayDay": return `${weekday} ${day}`;
+        case "weekdayDayMonth": return `${weekday} ${day} de ${monthName}`;
+        case "weekdayDayMonthShort": return `${weekday.slice(0, 3)} ${day} ${shortMonth}`;
         case "month": return shortMonth;
         case "dayNumber": return pad(day);
         case "numericDayMonth": return `${pad(day)}/${pad(month)}`;
         case "numeric": return `${pad(day)}/${pad(month)}/${String(year).slice(-2)}`;
         case "numericFull": return `${pad(day)}/${pad(month)}/${year}`;
     }
+}
+
+/** `08:05`: hora y minutos de un instante, en hora del instituto. De `Intl` sólo números. */
+export function formatTime(value: Date | string): string {
+    return new Intl.DateTimeFormat("en-GB", {
+        timeZone: INSTITUTE_TIME_ZONE,
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+    }).format(new Date(value));
 }
 
 // ─── Hoy, el mes y sus límites ───────────────────────────────────────────────
@@ -122,6 +138,39 @@ export function dayKey(day: Date | string): string {
 /** El día de `YYYY-MM-DD`, como lo guarda Postgres un `@db.Date`: medianoche UTC. */
 export function dayFromKey(key: string): Date {
     return new Date(`${key}T00:00:00.000Z`);
+}
+
+/**
+ * Los días que puede tener un gasto, un sueldo o un ingreso cargado a mano: del
+ * 1° de enero del año pasado a hoy. Son `min` y `max` del `<input type="date">`
+ * y el límite que aplica `cashDayProblem` en el servidor.
+ *
+ * Sin límite, tipear «26» en el año guarda el año 26: pasó con un sueldo, un gasto
+ * y un ingreso en noviembre de 2026, que quedaron fuera de todos los meses. En
+ * producción ningún movimiento se cargó con fecha futura, y el más atrasado se
+ * cargó 286 días después.
+ */
+export function cashDayLimits(now: Date = new Date()): { min: string; max: string } {
+    const today = instituteTodayKey(now);
+    return { min: `${Number(today.slice(0, 4)) - 1}-01-01`, max: today };
+}
+
+/**
+ * Por qué no sirve el día de un movimiento de caja cargado a mano, o `null` si
+ * sirve. El servidor decide: el límite de la pantalla lo saltea un navegador
+ * viejo o un pedido armado a mano.
+ */
+export function cashDayProblem(key: string, now: Date = new Date()): string | null {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+    // Un 31 de febrero no da error: corre al 3 de marzo. Ida y vuelta, o no es un día.
+    if (!match || isNaN(dayFromKey(key).getTime()) || dayKey(dayFromKey(key)) !== key) {
+        return "La fecha no es válida.";
+    }
+    const { min, max } = cashDayLimits(now);
+    const written = `${match[3]}/${match[2]}/${match[1]}`;
+    if (key < min) return `La fecha dice ${written}: revisá el año. Se pueden cargar movimientos desde el ${min.slice(8)}/${min.slice(5, 7)}/${min.slice(0, 4)}.`;
+    if (key > max) return `La fecha dice ${written}, y todavía no llegó: cargá el día en que se pagó.`;
+    return null;
 }
 
 /** `YYYY-MM-DD` de hoy en el calendario del instituto. Sirve también de `value` de un `<input type="date">`. */
@@ -188,6 +237,19 @@ export function yearDays(year: number): { first: Date; last: Date; next: Date } 
 }
 
 /**
+ * Cuánto pasó de un período de días (el inicio y el fin de un curso), de 0 a 100.
+ * `null` si falta una de las dos fechas o están al revés: no hay qué medir. 100
+ * es sólo desde el último día, para no dar por terminado lo que no terminó.
+ */
+export function periodProgress(start: Date | null | undefined, end: Date | null | undefined, on: Date = instituteToday()): number | null {
+    if (!start || !end || end <= start) return null;
+    if (on >= end) return 100;
+    if (on <= start) return 0;
+    const percent = Math.round(((on.getTime() - start.getTime()) / (end.getTime() - start.getTime())) * 100);
+    return Math.min(percent, 99);
+}
+
+/**
  * Edad cumplida en un día. Las dos fechas se leen como días (en UTC): el
  * nacimiento está guardado a medianoche UTC, a la de Argentina (03:00) o a la
  * del horario de verano de 2007-2009 (02:00), y en UTC las tres dan el día
@@ -202,6 +264,20 @@ export function ageOn(birthDate: Date | string, on: Date = instituteToday()): nu
 }
 
 /**
+ * Si el alumno es menor de edad. **Sin fecha de nacimiento, es menor** (decidido
+ * el 01/12/2026): en la duda, no ve lo que es sólo de adultos, como su estado de
+ * cuenta en «Administración». Antes el menú lo tomaba como menor y la página como
+ * adulto, y se entraba escribiendo la dirección.
+ *
+ * Es la única regla: el menú, la página de Administración y las demás pantallas
+ * del alumno la toman de acá.
+ */
+export function isMinorStudent(birthDate: Date | string | null | undefined, on: Date = instituteToday()): boolean {
+    if (!birthDate) return true;
+    return ageOn(birthDate, on) < 18;
+}
+
+/**
  * El instante en que empezó hoy en el instituto: su medianoche (03:00 UTC en
  * Argentina). Para ventanas de tiempo que tienen que cortar con el día del
  * instituto y no con el de UTC, como la cuota diaria de IA.
@@ -213,4 +289,15 @@ export function instituteDayStart(now: Date = new Date()): Date {
     const match = /GMT([+-])(\d{2}):?(\d{2})?/.exec(zone);
     const offsetMinutes = match ? (match[1] === "-" ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3] ?? 0)) : 0;
     return new Date(instituteToday(now).getTime() - offsetMinutes * 60_000);
+}
+
+/**
+ * El instante en que empieza un día elegido en un calendario (`2026-12-05`): la
+ * medianoche del instituto. Para lo que arranca ese día a una hora, como un boletín
+ * programado: `new Date("2026-12-05")` es la medianoche UTC, que acá es la noche
+ * anterior (BUG-27). Para guardar el día en sí, `dayFromKey()`.
+ */
+export function dayStartFromKey(key: string): Date {
+    // Al mediodía UTC, en Argentina es el mismo día.
+    return instituteDayStart(new Date(dayFromKey(key).getTime() + 12 * 60 * 60_000));
 }

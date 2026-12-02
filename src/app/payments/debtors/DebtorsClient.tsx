@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { PendingFeeActions } from "./PendingFeeActions";
 import { getMonthName } from "@/lib/utils";
+import type { DebtorSituation } from "@/lib/debtorSituation";
 
 const PAGE_SIZE = 10;
 
@@ -21,11 +22,40 @@ type DebtorMonth = {
     isPaid: boolean;
     month: number;
     year: number;
+    studentArchived: boolean;
+    courseActive: boolean;
+    leftCourse: boolean;
+};
+
+/**
+ * Qué deuda mira la pantalla (FIN-09). Abre en «alumnos activos», y **lo único
+ * que saca una deuda de ahí es que el instituto archive al alumno** (decidido el
+ * 26/11). Terminar el curso no esconde nada: en diciembre se cierran casi todos
+ * los cursos, que es justo cuando hay que cobrar su deuda, y el que vuelve en
+ * 2027 sigue debiendo cuotas de un curso de 2026. Cada alumno dice su situación
+ * —cursando, terminó o dejó el curso— al lado del nombre. Las otras vistas son
+ * filtros, y la de siempre avisa cuánto deja afuera.
+ */
+const SCOPES = [
+    { id: "default", label: "Alumnos activos", test: (m: DebtorMonth) => !m.studentArchived },
+    { id: "left", label: "Dejaron el curso", test: (m: DebtorMonth) => m.leftCourse },
+    { id: "inactiveCourse", label: "Cursos que no están activos", test: (m: DebtorMonth) => !m.courseActive },
+    { id: "archived", label: "Alumnos archivados", test: (m: DebtorMonth) => m.studentArchived },
+    { id: "all", label: "Todos", test: () => true },
+] as const;
+
+type ScopeId = (typeof SCOPES)[number]["id"];
+
+const SITUATION_STYLE: Record<DebtorSituation["tone"], string> = {
+    active: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30",
+    neutral: "bg-muted/40 text-muted-foreground border-border/60",
+    warning: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30",
 };
 
 type DebtorSummary = {
     name: string;
     phone: string | null;
+    situation: DebtorSituation;
     totalOwed: number;
     currentMonthOwed: number;
     previousMonthsOwed: number;
@@ -45,6 +75,8 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
     const [exporting, setExporting] = useState(false);
     const [sortField, setSortField] = useState<"name" | "debt">("debt");
     const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+    const [scopeId, setScopeId] = useState<ScopeId>("default");
+    const scope = SCOPES.find((s) => s.id === scopeId)!;
 
     // ── Filtro por período ────────────────────────────────────────────────────
     // `null` es "todos los períodos" y es el estado de entrada a propósito: es la
@@ -108,7 +140,7 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
             doc.text(period ? `Deudores de ${periodLabel}` : "Reporte de Deudores", 14, 10);
             doc.setFontSize(8);
             doc.setFont("helvetica", "normal");
-            doc.text(`Lingua Campus · Generado el ${dateStr}`, 14, 17);
+            doc.text(`Lingua Campus · Generado el ${dateStr}${scopeId === "default" ? "" : ` · ${scope.label}`}`, 14, 17);
             if (search) {
                 doc.text(`Filtro activo: "${search}"`, pageW - 14, 17, { align: "right" });
             }
@@ -129,11 +161,11 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                     ? [[`Deuda de ${periodLabel}`, "Deudores"]]
                     : [["Mora Histórica", `Pendiente ${getMonthName(currentMonth)}`, "Deuda Total Global"]],
                 body: period
-                    ? [[`$${totalAll.toLocaleString()}`, `${filtered.length}`]]
+                    ? [[`$${totalAll.toLocaleString("es-AR")}`, `${filtered.length}`]]
                     : [[
-                        `$${totalHistorical.toLocaleString()}`,
-                        `$${totalCurrent.toLocaleString()}`,
-                        `$${totalAll.toLocaleString()}`,
+                        `$${totalHistorical.toLocaleString("es-AR")}`,
+                        `$${totalCurrent.toLocaleString("es-AR")}`,
+                        `$${totalAll.toLocaleString("es-AR")}`,
                     ]],
                 theme: "grid",
                 headStyles: { fillColor: [220, 38, 38], textColor: 255, fontStyle: "bold", fontSize: 8 },
@@ -165,20 +197,22 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
 
             // Las columnas de mora, mes en curso y total no aplican al recorte por
             // período: ahí cada alumno tiene un solo número, el de su cuota.
+            // La situación va debajo del nombre, igual que en la pantalla: en papel
+            // también importa si cursa o ya terminó.
             const rows = period
                 ? filtered.map((s) => [
-                    s.name,
+                    `${s.name}\n${s.situation.label}`,
                     s.phone || "—",
                     s.months.map((m) => m.label).join("\n"),
-                    `$${s.totalOwed.toLocaleString()}`,
+                    `$${s.totalOwed.toLocaleString("es-AR")}`,
                 ])
                 : filtered.map((s) => [
-                    s.name,
+                    `${s.name}\n${s.situation.label}`,
                     s.phone || "—",
-                    `$${s.previousMonthsOwed.toLocaleString()}`,
-                    `$${s.currentMonthOwed.toLocaleString()}`,
-                    `$${s.totalOwed.toLocaleString()}`,
-                    s.months.map((m) => `${m.label}: $${m.amount.toLocaleString()}`).join("\n"),
+                    `$${s.previousMonthsOwed.toLocaleString("es-AR")}`,
+                    `$${s.currentMonthOwed.toLocaleString("es-AR")}`,
+                    `$${s.totalOwed.toLocaleString("es-AR")}`,
+                    s.months.map((m) => `${m.label}: $${m.amount.toLocaleString("es-AR")}`).join("\n"),
                 ]);
 
             autoTable(doc, {
@@ -236,16 +270,45 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
     // debe *ese* mes, y lo que se muestra es lo que debe de ese mes, no su deuda
     // total. La lista contesta "a quién le reclamo junio"; la deuda completa se
     // ve volviendo a "Todos los períodos".
+    // ── Qué deuda se mira (FIN-09) ────────────────────────────────────────────
+    // Se filtra cuota por cuota: un alumno puede deber en un curso activo y en
+    // uno terminado, y cada vista se queda con lo suyo. Los totales del alumno se
+    // vuelven a sumar con lo que quedó.
+    const scopedList = useMemo(() => summaryList.reduce<DebtorSummary[]>((acc, s) => {
+        const months = s.months.filter(scope.test);
+        if (months.length === 0) return acc;
+        const currentMonthOwed = months.filter((m) => m.isCurrent).reduce((a, m) => a + m.amount, 0);
+        const totalOwed = months.reduce((a, m) => a + m.amount, 0);
+        acc.push({ ...s, months, totalOwed, currentMonthOwed, previousMonthsOwed: totalOwed - currentMonthOwed });
+        return acc;
+    }, []), [summaryList, scope]);
+
+    // Cuántos alumnos entran en cada vista, para el selector; y cuántas cuotas
+    // deja afuera la vista por defecto, para avisarlo.
+    const scopeCounts = useMemo(() => Object.fromEntries(SCOPES.map((sc) => [
+        sc.id,
+        summaryList.filter((s) => s.months.some(sc.test)).length,
+    ])) as Record<ScopeId, number>, [summaryList]);
+    const hiddenByDefault = useMemo(
+        () => summaryList.reduce((a, s) => a + s.months.filter((m) => !SCOPES[0].test(m)).length, 0),
+        [summaryList]
+    );
+
+    const changeScope = (id: ScopeId) => {
+        setScopeId(id);
+        setPage(1);
+    };
+
     const viewList = useMemo(() => {
-        if (!period) return summaryList;
-        return summaryList.reduce<DebtorSummary[]>((acc, s) => {
+        if (!period) return scopedList;
+        return scopedList.reduce<DebtorSummary[]>((acc, s) => {
             const months = s.months.filter((m) => m.month === period.month && m.year === period.year);
             if (months.length === 0) return acc;
             const owed = months.reduce((a, m) => a + m.amount, 0);
             acc.push({ ...s, months, totalOwed: owed, currentMonthOwed: 0, previousMonthsOwed: 0 });
             return acc;
         }, []);
-    }, [summaryList, period?.month, period?.year]);
+    }, [scopedList, period?.month, period?.year]);
 
     // ── Filtrado + Ordenamiento ───────────────────────────────────────────────
     const filtered = useMemo(() => {
@@ -315,7 +378,7 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                     </div>
                     <div className="flex items-center gap-6">
                         <div>
-                            <h2 className="text-2xl font-black text-primary">${totalAll.toLocaleString()}</h2>
+                            <h2 className="text-2xl font-black text-primary">${totalAll.toLocaleString("es-AR")}</h2>
                             <p className="text-[10px] text-muted-foreground">Total del mes</p>
                         </div>
                         <div>
@@ -338,7 +401,7 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                             </div>
                             <span className="text-[10px] font-black uppercase tracking-widest">Mora Histórica</span>
                         </div>
-                        <h2 className="text-2xl font-black text-rose-600">${totalHistorical.toLocaleString()}</h2>
+                        <h2 className="text-2xl font-black text-rose-600">${totalHistorical.toLocaleString("es-AR")}</h2>
                         <p className="text-[10px] text-muted-foreground mt-1">Total acumulado de meses anteriores</p>
                     </Card>
 
@@ -351,7 +414,7 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                                 Pendiente de {getMonthName(currentMonth)}
                             </span>
                         </div>
-                        <h2 className="text-2xl font-black text-amber-600">${totalCurrent.toLocaleString()}</h2>
+                        <h2 className="text-2xl font-black text-amber-600">${totalCurrent.toLocaleString("es-AR")}</h2>
                         <p className="text-[10px] text-muted-foreground mt-1">Saldo por cobrar del mes en curso</p>
                     </Card>
 
@@ -362,7 +425,7 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                             </div>
                             <span className="text-[10px] font-black uppercase tracking-widest">Deuda Total Global</span>
                         </div>
-                        <h2 className="text-2xl font-black">${totalAll.toLocaleString()}</h2>
+                        <h2 className="text-2xl font-black">${totalAll.toLocaleString("es-AR")}</h2>
                         <p className="text-[10px] text-rose-100/70 mt-1">Suma total de deudas en el instituto</p>
                     </Card>
                 </div>
@@ -416,7 +479,35 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                             Ver todos los períodos
                         </button>
                     )}
+
+                    <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-border/60 rounded-xl px-3 py-2 shadow-sm font-semibold text-sm">
+                        <User size={15} className="text-muted-foreground shrink-0" />
+                        <select
+                            value={scopeId}
+                            onChange={(e) => changeScope(e.target.value as ScopeId)}
+                            className="bg-transparent text-sm font-semibold focus:outline-none cursor-pointer text-foreground pr-1"
+                            aria-label="Qué deudores mostrar"
+                        >
+                            {SCOPES.map((sc) => (
+                                <option key={sc.id} value={sc.id} className="bg-white dark:bg-zinc-900 text-foreground font-semibold">
+                                    {sc.label} ({scopeCounts[sc.id]})
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
+            )}
+
+            {/* La vista por defecto es un recorte: si deja deuda afuera, lo dice. */}
+            {scopeId === "default" && hiddenByDefault > 0 && (
+                <p className="text-xs text-muted-foreground -mt-2 mb-4">
+                    {hiddenByDefault === 1
+                        ? "1 cuota de un alumno archivado no se ve en esta vista."
+                        : `${hiddenByDefault} cuotas de alumnos archivados no se ven en esta vista.`}{" "}
+                    <button onClick={() => changeScope("all")} className="font-semibold text-primary hover:underline">
+                        Ver todos
+                    </button>
+                </p>
             )}
 
             {/* ── Buscador + Exportar PDF ───────────────────────────────────── */}
@@ -489,7 +580,7 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                 <div className="flex items-center justify-between mb-6 min-h-[24px]">
                     <p className="text-xs text-muted-foreground">
                         {filtered.length === 0
-                            ? "Sin resultados para esa búsqueda."
+                            ? search ? "Sin resultados para esa búsqueda." : "Sin deudores en esta vista."
                             : search
                                 ? `${filtered.length} ${filtered.length === 1 ? "deudor encontrado" : "deudores encontrados"}`
                                 : period
@@ -541,6 +632,16 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                             </p>
                         </Card>
                     )
+                ) : scopedList.length === 0 ? (
+                    <Card className="p-16 text-center flex flex-col items-center justify-center border-dashed bg-muted/10">
+                        <div className="h-14 w-14 bg-muted rounded-full flex items-center justify-center mb-4">
+                            <User size={26} className="text-muted-foreground" />
+                        </div>
+                        <h2 className="text-lg font-bold">Sin deudas en «{scope.label}»</h2>
+                        <p className="text-muted-foreground mt-1 max-w-sm text-sm">
+                            Ningún alumno de esta vista debe cuotas. La deuda de los demás está en «Todos».
+                        </p>
+                    </Card>
                 ) : filtered.length === 0 ? (
                     <Card className="p-16 text-center flex flex-col items-center justify-center border-dashed bg-muted/10">
                         <div className="h-14 w-14 bg-muted rounded-full flex items-center justify-center mb-4">
@@ -563,6 +664,9 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                                         <div>
                                             <h3 className="text-xl font-bold tracking-tight">{s.name}</h3>
                                             <div className="flex flex-wrap items-center gap-4 mt-2">
+                                                <span className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold ${SITUATION_STYLE[s.situation.tone]}`}>
+                                                    {s.situation.label}
+                                                </span>
                                                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
                                                     <Phone size={14} className="text-primary/60" />
                                                     {s.phone || "Sin teléfono"}
@@ -579,7 +683,7 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                                                 <p className="text-[10px] uppercase font-black text-rose-100 tracking-tighter mb-1">
                                                     Debe de {periodLabel}
                                                 </p>
-                                                <h4 className="text-xl font-black">${s.totalOwed.toLocaleString()}</h4>
+                                                <h4 className="text-xl font-black">${s.totalOwed.toLocaleString("es-AR")}</h4>
                                             </div>
                                         )}
                                         {!period && s.previousMonthsOwed > 0 && (
@@ -587,7 +691,7 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                                                 <p className="text-[10px] uppercase font-black text-rose-600 dark:text-rose-400 tracking-tighter mb-1">
                                                     Vencido (Histórico)
                                                 </p>
-                                                <h4 className="text-lg font-black text-rose-600">${s.previousMonthsOwed.toLocaleString()}</h4>
+                                                <h4 className="text-lg font-black text-rose-600">${s.previousMonthsOwed.toLocaleString("es-AR")}</h4>
                                             </div>
                                         )}
                                         {!period && (
@@ -595,13 +699,13 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                                                 <p className="text-[10px] uppercase font-black text-amber-600 dark:text-amber-400 tracking-tighter mb-1">
                                                     {getMonthName(currentMonth)}
                                                 </p>
-                                                <h4 className="text-lg font-black text-amber-600">${s.currentMonthOwed.toLocaleString()}</h4>
+                                                <h4 className="text-lg font-black text-amber-600">${s.currentMonthOwed.toLocaleString("es-AR")}</h4>
                                             </div>
                                         )}
                                         {!period && (
                                             <div className="bg-rose-600 text-white px-5 py-3 rounded-2xl shadow-lg shadow-rose-200 dark:shadow-rose-900/20 text-center min-w-[140px]">
                                                 <p className="text-[10px] uppercase font-black text-rose-100 tracking-tighter mb-1">Deuda Total</p>
-                                                <h4 className="text-xl font-black">${s.totalOwed.toLocaleString()}</h4>
+                                                <h4 className="text-xl font-black">${s.totalOwed.toLocaleString("es-AR")}</h4>
                                             </div>
                                         )}
                                     </div>
@@ -638,7 +742,7 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                                                         </span>
                                                     )}
                                                 </div>
-                                                <div className="text-sm font-black text-foreground">${m.amount.toLocaleString()}</div>
+                                                <div className="text-sm font-black text-foreground">${m.amount.toLocaleString("es-AR")}</div>
                                                 <PendingFeeActions feeId={m.feeId} isPaid={m.isPaid} originalAmount={m.amount} />
                                             </div>
                                         ))}

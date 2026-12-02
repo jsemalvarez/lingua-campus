@@ -1,8 +1,9 @@
 import { getServerSession } from "next-auth";
+import { familyCourseName } from "@/lib/courseLabel";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { excludeNotYetDueFees } from "@/lib/feeDue";
-import { ageOn, instituteToday } from "@/lib/dates";
+import { formatDate, instituteToday, isMinorStudent } from "@/lib/dates";
 import { redirect } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
 import { getActiveRole } from "@/lib/roles";
@@ -46,7 +47,7 @@ export default async function StudentAcademicsPage() {
                 take: 50,
                 include: {
                     lesson: {
-                        include: { course: { select: { name: true, color: true } } }
+                        include: { course: { select: { name: true, level: true, color: true } } }
                     }
                 }
             },
@@ -55,7 +56,7 @@ export default async function StudentAcademicsPage() {
                 orderBy: { createdAt: "desc" },
                 take: 20,
                 include: {
-                    lesson: { select: { topic: true, course: { select: { name: true, color: true } } } }
+                    lesson: { select: { topic: true, course: { select: { name: true, level: true, color: true } } } }
                 }
             },
             studentReports: {
@@ -104,7 +105,7 @@ export default async function StudentAcademicsPage() {
         ...(pendingFeesCount > 0 ? [{ id: "fees", title: `Pagar cuotas pendientes (${pendingFeesCount})`, type: "FINANCE", dueDate: "" }] : []),
         ...upcomingLessons.filter(l => l.type === "EXAM").map(l => ({
             id: l.id, title: `Examen: ${l.topic}`, type: "ACADEMIC",
-            dueDate: l.date.toLocaleDateString()
+            dueDate: formatDate(l.date, "day", "numericFull")
         }))
     ];
 
@@ -123,7 +124,7 @@ export default async function StudentAcademicsPage() {
     const rawSessions = await prisma.practiceSession.findMany({
         where: { studentId: student.id },
         include: {
-            lesson: { select: { topic: true, course: { select: { name: true, color: true } } } }
+            lesson: { select: { topic: true, course: { select: { name: true, level: true, color: true } } } }
         },
         orderBy: { completedAt: "desc" },
         take: 20
@@ -139,14 +140,16 @@ export default async function StudentAcademicsPage() {
         weakArea: s.weakArea,
         completedAt: s.completedAt.toISOString(),
         lessonTopic: s.lesson.topic,
-        courseName: s.lesson.course.name,
+        courseName: familyCourseName(s.lesson.course),
         courseColor: s.lesson.course.color,
     }));
 
+    // La conversación no se corrige: cuenta como sesión y como tiempo, no en la precisión.
+    const gradedSessions = practiceSessions.filter(s => s.type !== "CHAT");
     const practiceMetrics = {
         totalSessions: practiceSessions.length,
-        avgAccuracy: practiceSessions.length > 0
-            ? Math.round(practiceSessions.reduce((s, x) => s + x.accuracyPct, 0) / practiceSessions.length)
+        avgAccuracy: gradedSessions.length > 0
+            ? Math.round(gradedSessions.reduce((s, x) => s + x.accuracyPct, 0) / gradedSessions.length)
             : null,
         totalMinutesPracticed: Math.round(
             practiceSessions.reduce((s, x) => s + x.durationSeconds, 0) / 60
@@ -155,7 +158,7 @@ export default async function StudentAcademicsPage() {
     };
 
     // Edad
-    const isMinor = student.birthDate ? ageOn(student.birthDate) < 18 : false;
+    const isMinor = isMinorStudent(student.birthDate);
 
     // Las firmas del instituto que salen impresas en el boletín (FEAT-21).
     const reports = await withSignatureLines(student.studentReports);

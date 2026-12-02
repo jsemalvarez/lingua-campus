@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { formatDate, instituteToday } from "@/lib/dates";
 import prisma from "@/lib/prisma";
 import { Navbar } from "@/components/layout/Navbar";
@@ -12,8 +13,9 @@ import { CoursePracticeMetrics } from "./lessons/components/CoursePracticeMetric
 import { EditCourseModal } from "../components/EditCourseModal";
 import { RemoveStudentButton } from "../components/RemoveStudentButton";
 import { DeleteCourseButton } from "../components/DeleteCourseButton";
-import { FinishCourseButton } from "../components/FinishCourseButton";
+import { CourseCycleButton } from "../components/CourseCycleButton";
 import { CourseExamModal } from "../components/CourseExamModal";
+import { ChangeCourseModal } from "@/app/students/[id]/components/ChangeCourseModal";
 import { BadgeCheck, Info } from "lucide-react";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { getPeerLevels, isPeerCourse } from "@/lib/peers";
@@ -83,6 +85,7 @@ export default async function CourseDetailPage({
             classroom: { select: { id: true, name: true } },
             schedules: { orderBy: { dayOfWeek: 'asc' } },
             enrollments: {
+                where: { student: NOT_DELETED },
                 select: { id: true, status: true, takesExam: true, customExamPrice: true, student: { select: { id: true, name: true, phone: true } } },
                 orderBy: { student: { name: 'asc' } }
             }
@@ -132,6 +135,16 @@ export default async function CourseDetailPage({
 
     const isTeacherOrAdmin = activeRole === "ADMIN" || activeRole === "SECRETARY" || isCourseTeacher;
     const isFinished = course.status === "FINISHED";
+
+    // Los cursos a los que se puede pasar un alumno desde la lista: los que siguen
+    // dictándose. Es la misma ventana de «Cambiar curso» de la ficha del alumno.
+    const activeCourses = (activeRole === "ADMIN" || activeRole === "SECRETARY") && !isFinished
+        ? await prisma.course.findMany({
+            where: { instituteId: user.instituteId, status: "ACTIVE" },
+            select: { id: true, name: true, level: true },
+            orderBy: { name: 'asc' }
+        })
+        : [];
 
     // ── Navegación por mes del libro de temas ────────────────────────────────
     // Traemos sólo las fechas (payload mínimo) para armar el navegador de meses.
@@ -191,7 +204,7 @@ export default async function CourseDetailPage({
     const practiceSessions = isTeacherOrAdmin && publishedLessonIds.length > 0
         ? await prisma.practiceSession.findMany({
             where: { lessonId: { in: publishedLessonIds } },
-            select: { lessonId: true, studentId: true, accuracyPct: true }
+            select: { lessonId: true, studentId: true, accuracyPct: true, type: true }
         })
         : [];
 
@@ -199,8 +212,10 @@ export default async function CourseDetailPage({
     const practiceByLesson = publishedLessons.map(lesson => {
         const sessions = practiceSessions.filter(s => s.lessonId === lesson.id);
         const uniqueStudents = new Set(sessions.map(s => s.studentId)).size;
-        const avgAcc = sessions.length > 0
-            ? Math.round(sessions.reduce((s, x) => s + x.accuracyPct, 0) / sessions.length)
+        // La conversación no se corrige: cuenta como sesión pero no entra al promedio.
+        const graded = sessions.filter(s => s.type !== "CHAT");
+        const avgAcc = graded.length > 0
+            ? Math.round(graded.reduce((s, x) => s + x.accuracyPct, 0) / graded.length)
             : null;
         return {
             lessonId: lesson.id,
@@ -213,6 +228,17 @@ export default async function CourseDetailPage({
     });
 
     const totalEnrolled = course.enrollments.filter(e => e.status === "ACTIVE").length;
+
+    // El listado es el de los que cursan o terminaron, como el parte y las notas.
+    // El que dejó el curso (`INCOMPLETE`) va aparte, en un desplegable: no se
+    // esconde del todo porque desde acá marcarlo incompleto no tiene vuelta, y
+    // quien se equivocó de alumno tiene que poder ver qué hizo. Su deuda sigue a
+    // la vista en Deudores. Ver FEAT-18.
+    const listedEnrollments = course.enrollments.filter(e => e.status !== "INCOMPLETE");
+    const leftEnrollments = course.enrollments.filter(e => e.status === "INCOMPLETE");
+    // Los que cambian al finalizar o al reabrir, para que la confirmación lo diga (FIN-37).
+    const activeCount = course.enrollments.filter(e => e.status === "ACTIVE").length;
+    const finishedCount = course.enrollments.filter(e => e.status === "FINISHED").length;
 
     return (
         <div className="min-h-screen bg-background text-foreground">
@@ -364,10 +390,12 @@ export default async function CourseDetailPage({
                                         <div>
                                             <h2 className="text-lg font-bold flex items-center gap-2">
                                                 <Users size={20} className="text-blue-500" />
-                                                Alumnos Inscritos ({course.enrollments.length})
+                                                Alumnos Inscritos ({listedEnrollments.length})
                                             </h2>
                                             <p className="text-sm text-muted-foreground mt-1">
-                                                Listado oficial de estudiantes activos en este grupo.
+                                                {isFinished
+                                                    ? "Los que terminaron el curso con este grupo."
+                                                    : "Listado oficial de estudiantes activos en este grupo."}
                                             </p>
                                         </div>
                                         {!isFinished && (
@@ -397,16 +425,20 @@ export default async function CourseDetailPage({
                                     </div>
 
                                     <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar min-h-[300px]">
-                                        {course.enrollments.length === 0 ? (
+                                        {listedEnrollments.length === 0 ? (
                                             <div className="text-center p-10 border border-dashed rounded-xl border-border/50 text-muted-foreground text-sm flex flex-col items-center justify-center h-full">
                                                 <Users size={32} className="mb-3 opacity-30" />
-                                                Todavía no hay ningún estudiante registrado en este curso.
+                                                {leftEnrollments.length > 0
+                                                    ? "Ningún alumno sigue cursando este curso."
+                                                    : "Todavía no hay ningún estudiante registrado en este curso."}
                                             </div>
                                         ) : (
                                             <div className="space-y-3 mt-4">
-                                                {course.enrollments.map((enrol: any) => (
-                                                    <div key={enrol.student.id} className="flex items-center justify-between p-3 rounded-lg border border-border/50 hover:bg-muted/30 transition-colors group">
-                                                        <div className="flex items-center gap-3">
+                                                {listedEnrollments.map((enrol: any) => (
+                                                    // `flex-wrap`: con «Cambiar curso» las acciones no entran al
+                                                    // lado del nombre en el celular, y bajan a un segundo renglón.
+                                                    <div key={enrol.student.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-3 rounded-lg border border-border/50 hover:bg-muted/30 transition-colors group">
+                                                        <div className="flex items-center gap-3 min-w-0">
                                                             <div className="h-9 w-9 bg-primary/10 text-primary font-bold rounded-full flex items-center justify-center text-sm">
                                                                 {enrol.student.name.charAt(0).toUpperCase()}
                                                             </div>
@@ -434,7 +466,7 @@ export default async function CourseDetailPage({
                                                                 <p className="text-xs text-muted-foreground">{enrol.student.phone || "Sin teléfono"}</p>
                                                             </div>
                                                         </div>
-                                                        <div className="flex items-center gap-2">
+                                                        <div className="flex items-center gap-2 ml-auto">
                                                             {enrol.status === "FINISHED" && (
                                                                 <div className="px-2 py-1 rounded border border-emerald-500/30 text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20 uppercase tracking-tighter">
                                                                     Finalizado
@@ -451,16 +483,58 @@ export default async function CourseDetailPage({
                                                                 </div>
                                                             )}
                                                             {(activeRole === "ADMIN" || activeRole === "SECRETARY") && enrol.status === "ACTIVE" && !isFinished && (
-                                                                <RemoveStudentButton
-                                                                    enrollmentId={enrol.id}
-                                                                    courseId={course.id}
-                                                                    studentName={enrol.student.name}
-                                                                />
+                                                                <>
+                                                                    {/* Con texto y siempre a la vista, al lado de los íconos:
+                                                                        es el camino que se lleva las cuotas. Eliminar y volver
+                                                                        a inscribir se las suelta (FIN-23). */}
+                                                                    <ChangeCourseModal
+                                                                        enrollmentId={enrol.id}
+                                                                        currentCourseId={course.id}
+                                                                        currentCourseName={course.name}
+                                                                        availableCourses={activeCourses}
+                                                                    />
+                                                                    <RemoveStudentButton
+                                                                        enrollmentId={enrol.id}
+                                                                        courseId={course.id}
+                                                                        studentName={enrol.student.name}
+                                                                    />
+                                                                </>
                                                             )}
                                                         </div>
                                                     </div>
                                                 ))}
                                             </div>
+                                        )}
+
+                                        {leftEnrollments.length > 0 && (
+                                            <details className="mt-4">
+                                                <summary className="cursor-pointer select-none px-1 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors">
+                                                    {leftEnrollments.length === 1 ? "1 dejó el curso" : `${leftEnrollments.length} dejaron el curso`}
+                                                </summary>
+                                                <div className="space-y-2 mt-2">
+                                                    {leftEnrollments.map((enrol) => (
+                                                        <div key={enrol.student.id} className="flex items-center justify-between p-3 rounded-lg border border-dashed border-border/60">
+                                                            <div className="flex items-center gap-3">
+                                                                <div className="h-9 w-9 bg-muted text-muted-foreground font-bold rounded-full flex items-center justify-center text-sm">
+                                                                    {enrol.student.name.charAt(0).toUpperCase()}
+                                                                </div>
+                                                                <div>
+                                                                    <Link
+                                                                        href={`/students/${enrol.student.id}?from=/courses/${id}`}
+                                                                        className="font-semibold text-sm text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                                                                    >
+                                                                        {enrol.student.name}
+                                                                    </Link>
+                                                                    <p className="text-xs text-muted-foreground">{enrol.student.phone || "Sin teléfono"}</p>
+                                                                </div>
+                                                            </div>
+                                                            <div className="px-2 py-1 rounded border border-amber-500/30 text-[10px] font-bold text-amber-600 bg-amber-50 dark:bg-amber-950/20 uppercase tracking-tighter">
+                                                                Incompleto
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </details>
                                         )}
                                     </div>
                                 </div>
@@ -501,15 +575,33 @@ export default async function CourseDetailPage({
                                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                                         <div className="max-w-3xl">
                                             <h4 className="font-bold text-foreground text-lg">Finalizar Ciclo del Curso</h4>
+                                            {/* Sin «se archivará»: archivar es lo que se hace con un alumno (ARQ-20). */}
                                             <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-                                                Al finalizar el curso, el estado del grupo pasará a <strong>"Finalizado"</strong> y se archivará. 
-                                                Todos los alumnos con estado "Activo" serán marcados automáticamente como <strong>"Finalizados"</strong>. 
-                                                Esta acción es ideal para cerrar el año o un nivel específico, permitiendo mantener un historial limpio sin borrar los datos del profesor o las notas obtenidas.
+                                                Al finalizar el curso, el grupo pasa a <strong>"Finalizado"</strong> y sus alumnos activos también.
+                                                Deja de emitir cuotas, y la asistencia y las notas quedan de sólo lectura; los boletines se pueden seguir cargando.
+                                                Es para cerrar el año o un nivel. Si se finaliza por error, Dirección lo puede reabrir.
                                             </p>
                                         </div>
                                         <div className="shrink-0">
-                                            <FinishCourseButton courseId={course.id} courseName={course.name} />
+                                            <CourseCycleButton mode="finish" courseId={course.id} courseName={course.name} studentCount={activeCount} />
                                         </div>
+                                    </div>
+                                </div>
+                            </Card>
+                        )}
+
+                        {/* REABRIR (FIN-37): deshace el clic equivocado. Sólo Dirección. */}
+                        {activeRole === "ADMIN" && isFinished && (
+                            <Card className="border-border/60 bg-muted/20 overflow-hidden">
+                                <div className="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                                    <div className="max-w-3xl">
+                                        <h4 className="font-bold text-foreground text-lg">Reabrir el curso</h4>
+                                        <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+                                            Si se finalizó por error, el curso y los alumnos que lo terminaron vuelven a estar activos.
+                                        </p>
+                                    </div>
+                                    <div className="shrink-0">
+                                        <CourseCycleButton mode="reopen" courseId={course.id} courseName={course.name} studentCount={finishedCount} />
                                     </div>
                                 </div>
                             </Card>

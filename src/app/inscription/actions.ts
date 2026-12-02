@@ -12,6 +12,8 @@ import {
     type SituacionDePreinscripcion,
 } from "@/lib/email/templates/preEnrollmentAlert";
 import { instituteBaseUrl } from "@/lib/tenant";
+import { reportError } from "@/lib/errors/report";
+import { NOT_DELETED, STUDENT_STATUS } from "@/lib/studentStatus";
 
 /** Lo que hace falta de la ficha del instituto para armar los correos (FEAT-20). */
 const INSTITUTO_DEL_CORREO = {
@@ -148,7 +150,7 @@ async function avisarPorLaCampana(params: {
         if (yaAvisado) return;
     }
 
-    const { createNotificationForRoles } = await import("@/app/actions/notifications");
+    const { createNotificationForRoles } = await import("@/lib/notifications");
 
     await createNotificationForRoles({
         instituteId,
@@ -235,7 +237,15 @@ async function mandarLosCorreos(params: {
 
     for (const resultado of resultados) {
         if (resultado.status === "rejected") {
-            console.error("[inscription] falló un envío:", resultado.reason);
+            // La familia no ve nada —la pantalla ya le dijo que se anotó—, pero
+            // se queda sin el acuse o el instituto sin el aviso.
+            await reportError(resultado.reason, {
+                action: "inscripcion.enviar-correo",
+                shownToUser: false,
+                auth: null,
+                instituteId,
+                context: { situacion },
+            });
         }
     }
 }
@@ -333,7 +343,16 @@ export async function createPreEnrollmentAction(formData: FormData, instituteId:
 
         // 🔔 Crear notificación en DB usando el nuevo sistema para Roles
         try {
-            const levelLabel = registeredLevel ? ` — Nivel: ${registeredLevel}` : "";
+            // El formulario manda el `id` del nivel, y el aviso mostraba eso (BUG-38). Lo
+            // que no es un `id` es el nombre, escrito por una versión vieja.
+            const level = registeredLevel
+                ? await prisma.level.findFirst({
+                      where: { id: registeredLevel, instituteId },
+                      select: { name: true },
+                  })
+                : null;
+            const levelName = level?.name ?? registeredLevel;
+            const levelLabel = levelName ? ` — Nivel: ${levelName}` : "";
 
             // **El "sin correo" va acá y no sólo en el correo al instituto**: es
             // el único aviso que llega cuando `Institute.email` está vacío, y es
@@ -348,7 +367,13 @@ export async function createPreEnrollmentAction(formData: FormData, instituteId:
                 link: "/students?tab=pre-enrolled",
             });
         } catch (notifErr) {
-            console.error("Error creating pre-enrollment notification:", notifErr);
+            await reportError(notifErr, {
+                action: "inscripcion.avisar-campana",
+                shownToUser: false,
+                auth: null,
+                instituteId,
+                context: { situacion: "nueva" },
+            });
         }
 
         // Un correo caído no puede voltear una inscripción que ya está guardada.
@@ -362,12 +387,17 @@ export async function createPreEnrollmentAction(formData: FormData, instituteId:
                 link: "/students?tab=pre-enrolled",
             });
         } catch (mailErr) {
-            console.error("[inscription] falló el envío de la preinscripción:", mailErr);
+            await reportError(mailErr, {
+                action: "inscripcion.enviar-correo",
+                shownToUser: false,
+                auth: null,
+                instituteId,
+                context: { situacion: "nueva" },
+            });
         }
 
         return { success: true };
     } catch (e) {
-        console.error("Error in pre-enrollment:", e);
         // **Cuál de las dos restricciones saltó se averigua contra la base, no
         // leyendo `e.meta.target`.** Cuando la misma persona se vuelve a anotar
         // con el mismo DNI **y** el mismo correo se violan las dos a la vez, y
@@ -378,6 +408,15 @@ export async function createPreEnrollmentAction(formData: FormData, instituteId:
         if (esViolacionDeUnico(e)) {
             return manejarChoque(formData, instituteId);
         }
+        // El choque no se registra: es alguien que se volvió a anotar, no una
+        // falla. Esto otro sí, y es de lo más caro que hay: una familia que quiso
+        // anotarse y no pudo.
+        await reportError(e, {
+            action: "inscripcion.crear",
+            auth: null,
+            instituteId,
+            context: { formType: (formData.get("formType") as string) || null },
+        });
         return { success: false, error: "Error al procesar la inscripción. Intente nuevamente." };
     }
 }
@@ -402,9 +441,10 @@ function esViolacionDeUnico(e: unknown): boolean {
  *   pantalla le decía *"El DNI del alumno ya se encuentra registrado"*, que
  *   convertía al formulario en una forma de averiguar quién es alumno del
  *   instituto. **La verdad completa va al instituto**, distinguiendo cuál de los
- *   tres estados es: el activo probablemente quiere otra cosa, el dado de baja
+ *   tres estados es: el activo probablemente quiere otra cosa, el archivado
  *   quiere volver ([FIN-30](../../../docs/BACKLOG-TECNICO.md)), y el que ya estaba
- *   preinscripto está esperando una respuesta que no llegó.
+ *   preinscripto está esperando una respuesta que no llegó. El eliminado no
+ *   choca: las únicas no lo cuentan (ARQ-20), y por eso tampoco se lo busca acá.
  *
  * - **El correo ya lo usa otro alumno** → son dos personas distintas compartiendo
  *   una casilla, y la inscripción **no se guarda**: `Student.email` es único por
@@ -436,6 +476,7 @@ async function manejarChoque(formData: FormData, instituteId: string) {
             prisma.student.findMany({
                 where: {
                     instituteId,
+                    ...NOT_DELETED,
                     OR: [{ dni }, ...(correo ? [{ email: correo }] : [])],
                 },
                 select: { id: true, name: true, status: true, dni: true, email: true },
@@ -469,7 +510,13 @@ async function manejarChoque(formData: FormData, instituteId: string) {
                     unaVezPorDia: true,
                 });
             } catch (notifErr) {
-                console.error("Error creating email-collision notification:", notifErr);
+                await reportError(notifErr, {
+                    action: "inscripcion.avisar-campana",
+                    shownToUser: false,
+                    auth: null,
+                    instituteId,
+                    context: { situacion: "correo-de-otro" },
+                });
             }
 
             return errorDeCorreo;
@@ -478,8 +525,8 @@ async function manejarChoque(formData: FormData, instituteId: string) {
         if (!institute) return { success: true as const };
 
         const situacion: SituacionDePreinscripcion =
-            mismaPersona.status === "DELETED"
-                ? "ya-de-baja"
+            mismaPersona.status === STUDENT_STATUS.ARCHIVED
+                ? "ya-archivado"
                 : mismaPersona.status === "PRE_INSCRIBED"
                   ? "ya-preinscripto"
                   : "ya-activo";
@@ -496,8 +543,8 @@ async function manejarChoque(formData: FormData, instituteId: string) {
                 // que leer.
                 title: `${name} volvió a completar el formulario`,
                 body:
-                    situacion === "ya-de-baja"
-                        ? "Ya tiene una ficha dada de baja. No se creó una nueva."
+                    situacion === "ya-archivado"
+                        ? "Ya tiene una ficha archivada. No se creó una nueva."
                         : situacion === "ya-preinscripto"
                           ? "Ya tenía una preinscripción sin atender. No se creó una nueva."
                           : "Ya figura como alumno activo. No se creó una ficha nueva.",
@@ -505,7 +552,13 @@ async function manejarChoque(formData: FormData, instituteId: string) {
                 unaVezPorDia: true,
             });
         } catch (notifErr) {
-            console.error("Error creating duplicate pre-enrollment notification:", notifErr);
+            await reportError(notifErr, {
+                action: "inscripcion.avisar-campana",
+                shownToUser: false,
+                auth: null,
+                instituteId,
+                context: { situacion },
+            });
         }
 
         try {
@@ -518,12 +571,18 @@ async function manejarChoque(formData: FormData, instituteId: string) {
                 link: dondeSeArregla,
             });
         } catch (mailErr) {
-            console.error("[inscription] falló el envío del duplicado:", mailErr);
+            await reportError(mailErr, {
+                action: "inscripcion.enviar-correo",
+                shownToUser: false,
+                auth: null,
+                instituteId,
+                context: { situacion },
+            });
         }
 
         return { success: true as const };
     } catch (error) {
-        console.error("[inscription] falló el manejo del choque:", error);
+        await reportError(error, { action: "inscripcion.manejar-choque", auth: null, instituteId });
 
         // **El error neutro, y no el acuse.** Si algo se cayó acá no sabemos cuál
         // de las dos causas fue: contestar "ese correo ya está registrado"

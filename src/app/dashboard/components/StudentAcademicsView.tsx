@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { familyCourseName } from "@/lib/courseLabel";
 import { Card } from "@/components/ui/Card";
 import { 
   Users, 
@@ -186,7 +187,7 @@ export function StudentAcademicsView({
                   {mainCourse?.teacher?.name || "Docente no asignado"}
                 </h3>
                 <p className="text-[13px] font-medium text-primary/60">
-                  {mainCourse?.level || mainCourse?.name || "Sin curso activo"}
+                  {mainCourse ? familyCourseName(mainCourse) : "Sin curso activo"}
                 </p>
               </div>
             </div>
@@ -322,7 +323,7 @@ export function StudentAcademicsView({
                       att.status === 'PRESENT' || att.status === 'LATE' ? "bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]" : "bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.5)]"
                     )} />
                     <div className="min-w-0">
-                      <p className="text-[11px] font-black truncate">{att.lesson.course.level || att.lesson.course.name}</p>
+                      <p className="text-[11px] font-black truncate">{familyCourseName(att.lesson.course)}</p>
                       <p className="text-[10px] text-muted-foreground font-bold">{formatDate(att.lesson.date, "day", "long")}</p>
                     </div>
                   </div>
@@ -405,6 +406,8 @@ export function StudentAcademicsView({
               </h4>
               <div className="space-y-2.5">
                 {practiceMetrics.recentSessions.map((s) => {
+                  // La conversación no se corrige: muestra lo que hizo, no un porcentaje.
+                  const isChat = s.type === "CHAT";
                   const scoreColor = s.accuracyPct >= 80 ? "text-emerald-600 dark:text-emerald-400"
                     : s.accuracyPct >= 60 ? "text-amber-600 dark:text-amber-400"
                     : "text-red-600 dark:text-red-400";
@@ -418,16 +421,30 @@ export function StudentAcademicsView({
                         <p className="text-[12px] font-bold truncate">{s.lessonTopic}</p>
                         <p className="text-[10px] text-muted-foreground">{s.courseName} · {dayjs(s.completedAt).locale("es").fromNow()}</p>
                         {s.weakArea && (
-                          <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium mt-0.5">📍 {s.weakArea}</p>
+                          <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium mt-0.5">📍 Para repasar: {s.weakArea}</p>
                         )}
                       </div>
-                      <div className="text-right shrink-0">
-                        <p className={cn("text-lg font-black", scoreColor)}>{s.accuracyPct}%</p>
-                        <p className="text-[10px] text-muted-foreground">{s.phrasesCorrect}/{s.phrasesAttempted} frases</p>
-                      </div>
-                      {s.accuracyPct >= 70
-                        ? <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
-                        : <XCircle size={16} className="text-red-400 shrink-0" />}
+                      {isChat ? (
+                        <>
+                          <div className="text-right shrink-0">
+                            <p className="text-lg font-black">{s.phrasesAttempted}</p>
+                            <p className="text-[10px] text-muted-foreground">
+                              {s.phrasesAttempted === 1 ? "mensaje" : "mensajes"} · {Math.max(1, Math.round(s.durationSeconds / 60))} min
+                            </p>
+                          </div>
+                          <span className="w-4 shrink-0" aria-hidden />
+                        </>
+                      ) : (
+                        <>
+                          <div className="text-right shrink-0">
+                            <p className={cn("text-lg font-black", scoreColor)}>{s.accuracyPct}%</p>
+                            <p className="text-[10px] text-muted-foreground">{s.phrasesCorrect}/{s.phrasesAttempted} frases</p>
+                          </div>
+                          {s.accuracyPct >= 70
+                            ? <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
+                            : <XCircle size={16} className="text-red-400 shrink-0" />}
+                        </>
+                      )}
                     </div>
                   );
                 })}

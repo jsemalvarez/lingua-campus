@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { familyCourseName } from "@/lib/courseLabel";
 import { Card } from "@/components/ui/Card";
 import {
    Calendar,
@@ -23,29 +24,30 @@ dayjs.extend(relativeTime);
 
 interface StudentDashboardV2ViewProps {
    student: any;
-   attendanceRate: number;
+   /** Las marcas del alumno. Sin ninguna (`total` 0) no hay porcentaje: no es 0%. */
+   attendance: { present: number; total: number };
    practiceHours: string;
    upcomingLessons: any[];
    pendingTasks: any[];
    isMinor: boolean;
-   courseProgress: number;
-   lessonStats: { current: number; total: number };
+   /** Cuánto del curso ya pasó; `null` si el curso no tiene las dos fechas. */
+   courseTimeline: { percent: number; text: string } | null;
    averageGrade: string | null;
 }
 
 export function StudentDashboardV2View({
    student,
-   attendanceRate,
+   attendance,
    practiceHours,
    upcomingLessons,
    pendingTasks,
    isMinor,
-   courseProgress,
-   lessonStats,
+   courseTimeline,
    averageGrade,
 }: StudentDashboardV2ViewProps) {
    const firstName = student.name.split(" ")[0];
    const nextSession = upcomingLessons[0];
+   const attendanceRate = attendance.total > 0 ? Math.round((attendance.present / attendance.total) * 100) : null;
 
    const [motivationQuote, setMotivationQuote] = React.useState("");
 
@@ -127,28 +129,32 @@ export function StudentDashboardV2View({
                   {mainCourse ? (
                      <div className="space-y-6">
                         <h2 className="text-4xl md:text-5xl font-black tracking-tighter italic uppercase leading-none max-w-xl">
-                           {mainCourse.level || mainCourse.name}
+                           {familyCourseName(mainCourse)}
                         </h2>
 
-                        {/* Mastery Progress Bar */}
-                        <div className="max-w-md space-y-3 pt-2">
-                           <div className="flex justify-between items-end">
-                              <span className="text-[10px] font-black uppercase tracking-widest text-white/40">Maestría del Curso</span>
-                              <span className="text-xs font-black italic text-primary">{courseProgress}%</span>
+                        {/* Avance del curso: tiempo entre su inicio y su fin */}
+                        {courseTimeline && (
+                           <div className="max-w-md space-y-3 pt-2">
+                              <div className="flex justify-between items-end">
+                                 <span className="text-[10px] font-black uppercase tracking-widest text-white/60">Avance del curso</span>
+                                 <span className="text-xs font-black italic text-primary">{courseTimeline.percent}%</span>
+                              </div>
+                              <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden border border-white/5">
+                                 <div
+                                    className="h-full bg-gradient-to-r from-primary to-accent rounded-full transition-all duration-1000"
+                                    style={{ width: `${courseTimeline.percent}%` }}
+                                 />
+                              </div>
+                              <p className="text-xs font-semibold text-white/60">
+                                 {courseTimeline.text}
+                              </p>
                            </div>
-                           <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden border border-white/5">
-                              <div
-                                 className="h-full bg-gradient-to-r from-primary to-accent rounded-full transition-all duration-1000"
-                                 style={{ width: `${courseProgress}%` }}
-                              />
-                           </div>
-                           <p className="text-[9px] font-bold text-white/30 uppercase tracking-[0.1em]">
-                              Has asistido a {lessonStats.current} de {lessonStats.total} clases programadas
-                           </p>
-                        </div>
+                        )}
                      </div>
                   ) : (
-                     <p className="text-white/40 italic">No tienes matrículas activas.</p>
+                     // «Matrícula» acá es el cobro de inscripción: no sirve para decir que
+                     // no hay curso. Pasa sobre todo cuando el curso terminó (FIN-37).
+                     <p className="text-white/40 italic">En este momento no estás cursando.</p>
                   )}
                </div>
 
@@ -218,16 +224,25 @@ export function StudentDashboardV2View({
             <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform">
               <Calendar size={24} />
             </div>
-            <span className="text-[10px] font-black text-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1.5 rounded-full">Al día</span>
           </div>
           <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Tasa de Asistencia</p>
+          {/* Los textos son los de la tarjeta del tutor (GuardianDashboardView) */}
           <div className="flex items-baseline gap-2 mb-6">
-            <h2 className="text-3xl font-black tracking-tighter">{attendanceRate}%</h2>
+            {attendanceRate === null ? (
+              <p className="text-sm font-semibold text-muted-foreground">Todavía sin asistencia tomada</p>
+            ) : (
+              <>
+                <h2 className="text-3xl font-black tracking-tighter">{attendanceRate}%</h2>
+                <span className="text-xs font-medium text-muted-foreground">
+                  {attendance.present} de {attendance.total} {attendance.present === 1 ? "presente" : "presentes"}
+                </span>
+              </>
+            )}
           </div>
           <div className="w-full h-1 bg-muted rounded-full overflow-hidden">
             <div 
               className="h-full bg-indigo-500 rounded-full transition-all duration-1000" 
-              style={{ width: `${attendanceRate}%` }} 
+              style={{ width: `${attendanceRate ?? 0}%` }} 
             />
           </div>
         </Card>

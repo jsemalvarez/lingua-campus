@@ -24,7 +24,7 @@ export const PRACTICE_LANGUAGE = "English";
 export interface EvaluationResult {
     score: number;       // 0-100
     feedback: string;    // Mensaje para el alumno (en español)
-    weakArea?: string;   // Área difícil detectada, ej: "th fricative", "short vowels"
+    weakArea?: string;   // Qué repasar, en criollo: la ven el alumno y la familia. Ej: «la «th» de «think»» (BUG-39)
     isCorrect: boolean;  // Derivado: score >= PRONUNCIATION_PASS_SCORE
 }
 
@@ -36,6 +36,12 @@ export interface ChatMessage {
 export interface ListeningQuestion {
     statement: string;
     isTrue: boolean;
+    /**
+     * La oración del texto que decide si es verdadera o falsa, copiada del texto.
+     * Sólo viene si de verdad está en el texto (`cleanListeningQuestions`): al
+     * corregir se muestra como «En el audio: …».
+     */
+    evidence?: string;
 }
 
 /**
@@ -75,11 +81,16 @@ export interface IAIProvider {
      * @param expected - Frase que el alumno debía pronunciar
      * @param actual   - Transcripción de lo que el alumno dijo (via STT)
      * @param language - Idioma del ejercicio (ej: "English")
+     * @param missing  - Las palabras que el campus ya vio que no salieron, al
+     *                   comparar de a una (`src/lib/practice/words.ts`). El Speaking
+     *                   decide bien, casi o todavía no por su cuenta y usa de acá
+     *                   sólo el comentario: con esto, el comentario habla de esas.
      */
     evaluatePronunciation(
         expected: string,
         actual: string,
-        language?: string
+        language?: string,
+        missing?: string[]
     ): Promise<EvaluationResult>;
 
     /**

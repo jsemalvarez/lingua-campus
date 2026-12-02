@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import prisma from "@/lib/prisma";
 import { instituteMonth } from "@/lib/dates";
 import { reportContentHash } from "@/lib/reports/signatures";
 import { asSignedHashes, fallenStudentIds } from "@/lib/reports/batchSignatures";
 import { notifyAfterGradeEdit } from "@/lib/reports/batchSignatureNotices";
+import { reportError, userMessageFor } from "@/lib/errors/report";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
 
 export async function GET(
     req: NextRequest,
@@ -42,9 +45,10 @@ export async function GET(
             ? parseInt(searchParams.get("periodIndex")!)
             : 0;
 
-        // Fetch active enrolled students
+        // Los que cursaron: también los del curso ya finalizado, que el boletín del
+        // último trimestre se carga y se publica después de cerrarlo (FIN-37).
         const enrollments = await prisma.enrollment.findMany({
-            where: { courseId, status: "ACTIVE" },
+            where: { courseId, status: { in: [...COURSE_MEMBER_STATUSES] }, student: NOT_DELETED },
             include: {
                 student: { select: { id: true, name: true } }
             },
@@ -121,8 +125,10 @@ export async function GET(
         });
 
     } catch (error: any) {
-        console.error("GET Course Report Entries Error:", error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json(
+            { error: await userMessageFor(error, "No se pudo abrir la planilla. Probá de nuevo en un momento.", { action: "informes.ver-notas" }) },
+            { status: 500 }
+        );
     }
 }
 
@@ -336,13 +342,15 @@ export async function POST(
                 });
             }
         } catch (notifErr) {
-            console.error("Error notifying batch signers:", notifErr);
+            await reportError(notifErr, { action: "informes.avisar-firmantes", shownToUser: false });
         }
 
         return NextResponse.json({ success: true, count: result.length, reports: result });
 
     } catch (error: any) {
-        console.error("POST Course Report Entries Error:", error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json(
+            { error: await userMessageFor(error, "No se pudo guardar la planilla. Probá de nuevo en un momento.", { action: "informes.guardar-notas" }) },
+            { status: 500 }
+        );
     }
 }

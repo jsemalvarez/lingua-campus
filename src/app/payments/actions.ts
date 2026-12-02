@@ -5,7 +5,11 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/authz";
 import { ENROLLMENT_FEE_MONTH, formatCurrency, formatFeeLabel } from "@/lib/utils";
-import { dayFromKey, instituteMonth, instituteToday } from "@/lib/dates";
+import { cashDayProblem, dayFromKey, instituteMonth, instituteToday } from "@/lib/dates";
+import { orderForCollection } from "@/lib/feeDue";
+import { feeAfterPayment, paymentProblem } from "@/lib/feePayment";
+import { reportError, userMessageFor } from "@/lib/errors/report";
+import { UserError } from "@/lib/errors/userError";
 
 /**
  * Finanzas es de administración y secretaría, que es lo que ya decide el menú.
@@ -104,13 +108,10 @@ export async function createPaymentAction(formData: FormData) {
     const surcharge = parseFloat(surchargeStr) || 0;
     const discount = parseFloat(discountStr) || 0;
 
-    if (!feeId || isNaN(amount) || amount <= 0) {
+    // $0 puede ser: es el descuento del 100%, y `paymentProblem` decide si lo es.
+    if (!feeId || isNaN(amount) || amount < 0 || discount < 0 || surcharge < 0) {
         return { success: false, error: "Datos del pago inválidos" };
     }
-
-    // El capital que realmente se acredita a la deuda es:
-    // Lo que pagó + lo que se le perdonó - lo que es recargo (interés)
-    const capitalContribution = amount + discount - surcharge;
 
     try {
         // La cuota se lee **dentro** de la transacción y con la fila bloqueada: antes
@@ -128,10 +129,17 @@ export async function createPaymentAction(formData: FormData) {
             });
 
             if (!fee) return { success: false, error: "Cuota no encontrada" } as const;
+            // La pantalla de cobro no la ofrece —sólo lista pendientes y parciales—,
+            // pero el servidor decide (FIN-33).
+            if (fee.status === "CANCELLED") return { success: false, error: "La cuota está anulada: no se puede cobrar." } as const;
 
-            const totalPaidAfter = fee.paidAmount + capitalContribution;
-            const surplus = totalPaidAfter > fee.originalAmount ? totalPaidAfter - fee.originalAmount : 0;
-            const finalPaidAmountOnFee = Math.min(totalPaidAfter, fee.originalAmount);
+            // La misma cuenta, y las mismas reglas, con las que la pantalla anunció
+            // cómo queda la cuota.
+            const problem = paymentProblem(fee, { amount, discount, surcharge });
+            if (problem) return { success: false, error: problem } as const;
+            const outcome = feeAfterPayment(fee, { amount, discount, surcharge });
+            const { surplus } = outcome;
+            const finalPaidAmountOnFee = outcome.paidAmount;
 
             // 2. Crear el pago, actualizar la cuota y manejar el saldo a favor
             // Crear el registro de transacción individual con los ajustes
@@ -147,7 +155,8 @@ export async function createPaymentAction(formData: FormData) {
                 }
             });
 
-            // Asiento en el Libro Mayor
+            // Asiento en el Libro Mayor. El descuento del 100% se asienta en $0: no
+            // entró plata, pero queda quién lo hizo y se anula desde Movimientos.
             await tx.transaction.create({
                 data: {
                     instituteId: user.instituteId as string,
@@ -162,10 +171,7 @@ export async function createPaymentAction(formData: FormData) {
             });
 
             // Determinar nuevo estado (basado en el capital cubierto)
-            let newStatus: any = "PARTIAL";
-            if (finalPaidAmountOnFee >= fee.originalAmount) {
-                newStatus = "PAID";
-            }
+            const newStatus = outcome.settled ? "PAID" : "PARTIAL";
 
             // Actualizar el "Snapshot" de la cuota
             await tx.fee.update({
@@ -187,7 +193,7 @@ export async function createPaymentAction(formData: FormData) {
                 });
             }
 
-            return { success: true } as const;
+            return { success: true, remaining: outcome.remaining, surplus } as const;
         }, COLLECTION_TX_OPTIONS);
 
         if (!result.success) return result;
@@ -195,9 +201,11 @@ export async function createPaymentAction(formData: FormData) {
         revalidatePath("/payments");
         revalidatePath("/payments/debtors");
         revalidatePath("/students");
-        return { success: true };
+        // Cómo quedó la cuota, para que el cartel de éxito lo diga con lo que
+        // efectivamente se grabó y no con lo que calculó la pantalla.
+        return { success: true, remaining: result.remaining, surplus: result.surplus };
     } catch (e: any) {
-        console.error(e);
+        await reportError(e, { action: "cobros.registrar" });
         return { success: false, error: "Error al registrar el pago" };
     }
 }
@@ -207,7 +215,7 @@ export async function getStudentPendingFeesAction(studentId: string) {
     if (!user) return { success: false, error: "No autorizado" };
 
     try {
-        const [fees, student] = await Promise.all([
+        const [pending, student] = await Promise.all([
             prisma.fee.findMany({
                 where: {
                     studentId,
@@ -217,13 +225,12 @@ export async function getStudentPendingFeesAction(studentId: string) {
                 },
                 include: {
                     enrollment: {
-                        include: { course: { select: { name: true } } }
-                    }
+                        include: { course: { select: { name: true, examDate: true } } }
+                    },
+                    // La cuota de una salida se nombra con la salida (FEAT-36).
+                    outing: { select: { name: true } }
                 },
-                orderBy: [
-                    { year: "desc" },
-                    { month: "desc" }
-                ]
+                orderBy: { createdAt: "asc" }
             }),
             // Las cuotas ya filtran por instituto; el saldo también tiene que
             // hacerlo, o se filtra el de un alumno ajeno cuando no hay cuotas.
@@ -233,7 +240,15 @@ export async function getStudentPendingFeesAction(studentId: string) {
             })
         ]);
 
-        return { success: true, fees, creditBalance: student?.creditBalance || 0 };
+        // Lo más viejo que se debe va primero y queda elegido; lo que no venció, no (FIN-35).
+        const { fees, suggested } = orderForCollection(pending);
+
+        return {
+            success: true,
+            fees,
+            suggestedFeeId: suggested?.id ?? null,
+            creditBalance: student?.creditBalance || 0
+        };
     } catch (e: any) {
         return { success: false, error: "Error al cargar cuotas pendientes" };
     }
@@ -426,7 +441,7 @@ export async function registerFullCoursePaymentAction(formData: FormData) {
         revalidatePath(`/students/${studentId}`);
         return { success: true };
     } catch (e: any) {
-        console.error("Error al registrar pago único:", e);
+        await reportError(e, { action: "cobros.registrar-pago-unico" });
         return { success: false, error: "Error al registrar el pago único" };
     }
 }
@@ -450,6 +465,10 @@ export async function createExpenseAction(formData: FormData) {
     if (!description || isNaN(amount) || amount <= 0) {
         return { success: false, error: "Descripción y un monto mayor a 0 son obligatorios" };
     }
+
+    // La fecha es opcional; si viene, tiene que ser un día que pueda tener la caja.
+    const dateProblem = dateStr ? cashDayProblem(dateStr) : null;
+    if (dateProblem) return { success: false, error: dateProblem };
 
     try {
         await prisma.$transaction(async (tx) => {
@@ -497,8 +516,8 @@ export async function voidExpenseAction(expenseId: string, reason?: string) {
                 where: { id: expenseId, instituteId: user.instituteId as string }
             });
 
-            if (!expense) throw new Error("Gasto no encontrado");
-            if (expense.status === "VOIDED") throw new Error("El gasto ya está anulado");
+            if (!expense) throw new UserError("Gasto no encontrado");
+            if (expense.status === "VOIDED") throw new UserError("El gasto ya está anulado");
 
             // Marcar gasto como anulado
             await tx.expense.update({
@@ -536,8 +555,8 @@ export async function voidExpenseAction(expenseId: string, reason?: string) {
 
         revalidatePath("/payments");
         return { success: true };
-    } catch (e: any) {
-        return { success: false, error: e.message || "Error al anular el gasto" };
+    } catch (e) {
+        return { success: false, error: await userMessageFor(e, "No se pudo anular el gasto. Probá de nuevo en un momento.", { action: "caja.anular-gasto" }) };
     }
 }
 
@@ -558,6 +577,9 @@ export async function createIncomeAction(formData: FormData) {
     if (!description || isNaN(amount) || amount <= 0) {
         return { success: false, error: "Descripción y un monto mayor a 0 son obligatorios" };
     }
+
+    const dateProblem = dateStr ? cashDayProblem(dateStr) : null;
+    if (dateProblem) return { success: false, error: dateProblem };
 
     try {
         await prisma.$transaction(async (tx) => {
@@ -591,7 +613,7 @@ export async function createIncomeAction(formData: FormData) {
         revalidatePath("/payments");
         return { success: true };
     } catch (e: any) {
-        console.error(e);
+        await reportError(e, { action: "caja.registrar-ingreso-extra" });
         return { success: false, error: "Error al registrar el ingreso extra" };
     }
 }
@@ -666,6 +688,62 @@ function capitalOf(payment: { amount: number; surcharge: number; discount: numbe
     return payment.amount + payment.discount - payment.surcharge;
 }
 
+/**
+ * Le saca al alumno un saldo a favor que se le había acreditado: el excedente de un
+ * cobro que se anula, o un adelanto que se anula (FIN-36).
+ *
+ * **El saldo no puede quedar negativo**: sería una deuda que la UI no muestra en
+ * ningún lado. Si ya se consumió, la anulación se traba hasta que se anulen los
+ * pagos que lo gastaron.
+ *
+ * La condición viaja en el `where` en lugar de chequearse antes: así el control y el
+ * descuento son una sola operación atómica y dos anulaciones simultáneas sobre el
+ * mismo alumno no pueden pasar las dos.
+ *
+ * La tolerancia de medio centavo es por los montos en Float, que arrastran ruido
+ * binario (FIN-05): sin ella un 1e-13 traba una anulación legítima.
+ */
+async function takeBackCredit(tx: Prisma.TransactionClient, studentId: string, amount: number) {
+    const updated = await tx.student.updateMany({
+        where: { id: studentId, creditBalance: { gte: amount - 0.005 } },
+        data: { creditBalance: { increment: -amount } }
+    });
+    if (updated.count > 0) return;
+
+    const student = await tx.student.findUnique({
+        where: { id: studentId },
+        select: { creditBalance: true }
+    });
+
+    if (!student) throw new UserError("Alumno no encontrado");
+
+    // Decir "anulá primero los pagos hechos con ese saldo" sin decir cuáles
+    // deja al operador buscándolos, y no están en el libro mayor: el asiento
+    // de una aplicación de saldo es de $0 y la tabla filtra los $0 (FIN-11).
+    // Nombrar las cuotas lo manda derecho al bloque de la ficha del alumno.
+    const creditPayments = await tx.payment.findMany({
+        where: {
+            method: "SALDO",
+            status: "VALID",
+            fee: { studentId }
+        },
+        select: { fee: { select: { type: true, month: true, year: true, outing: { select: { name: true } } } } }
+    });
+
+    // Dos aplicaciones sobre la misma cuota son un solo nombre para quien lee.
+    const heldBy = [...new Set(
+        creditPayments.map(p => formatFeeLabel(p.fee.type, p.fee.month, p.fee.year, p.fee.outing?.name))
+    )];
+
+    throw new UserError(
+        `No se puede anular: hay que devolver $${formatCurrency(amount)} de saldo a favor ` +
+        `y el alumno sólo tiene $${formatCurrency(student.creditBalance)}. ` +
+        (heldBy.length > 0
+            ? `Anulá primero, desde la ficha del alumno, los pagos hechos con ese saldo: ${heldBy.join(", ")}.`
+            : `Anulá primero los pagos hechos con ese saldo.`)
+    );
+}
+
 export async function voidPaymentAction(paymentId: string, reason?: string) {
     const user = await getAuthAndInstitute();
     if (!user) return { success: false, error: "No autorizado" };
@@ -679,8 +757,8 @@ export async function voidPaymentAction(paymentId: string, reason?: string) {
 
             const payment = await tx.payment.findUnique({ where: { id: paymentId } });
 
-            if (!payment) throw new Error("Pago no encontrado");
-            if (payment.status === "VOIDED") throw new Error("El pago ya fue anulado");
+            if (!payment) throw new UserError("Pago no encontrado");
+            if (payment.status === "VOIDED") throw new UserError("El pago ya fue anulado");
 
             // La cuota se lee después de bloquearla, no con un `include` en la consulta
             // anterior: leerla antes del lock es leer un valor que otra transacción
@@ -689,8 +767,8 @@ export async function voidPaymentAction(paymentId: string, reason?: string) {
 
             const fee = await tx.fee.findUnique({ where: { id: payment.feeId } });
 
-            if (!fee) throw new Error("Cuota no encontrada");
-            if (fee.instituteId !== user.instituteId) throw new Error("Acceso denegado");
+            if (!fee) throw new UserError("Cuota no encontrada");
+            if (fee.instituteId !== user.instituteId) throw new UserError("Acceso denegado");
 
             // El excedente es una propiedad de la cuota entera, no de un pago suelto:
             // `max(0, capital cobrado - importe de la cuota)`. Lo que este pago aportó al
@@ -712,59 +790,14 @@ export async function voidPaymentAction(paymentId: string, reason?: string) {
             const creditReturned = payment.method === "SALDO" ? payment.amount : 0;
             const creditDelta = creditReturned - (surplusBefore - surplusAfter);
 
-            if (creditDelta !== 0) {
-                // El saldo no puede quedar negativo: sería una deuda que la UI no muestra
-                // en ningún lado. Si ya se consumió, la anulación se traba hasta que se
-                // anulen los pagos que lo gastaron.
-                //
-                // La condición viaja en el `where` en lugar de chequearse antes: así el
-                // control y el descuento son una sola operación atómica y dos anulaciones
-                // simultáneas sobre el mismo alumno no pueden pasar las dos.
-                //
-                // La tolerancia de medio centavo es por los montos en Float, que arrastran
-                // ruido binario (FIN-05): sin ella un 1e-13 traba una anulación legítima.
+            if (creditDelta > 0) {
                 const updated = await tx.student.updateMany({
-                    where: {
-                        id: fee.studentId,
-                        ...(creditDelta < 0 ? { creditBalance: { gte: -creditDelta - 0.005 } } : {})
-                    },
+                    where: { id: fee.studentId },
                     data: { creditBalance: { increment: creditDelta } }
                 });
-
-                if (updated.count === 0) {
-                    const student = await tx.student.findUnique({
-                        where: { id: fee.studentId },
-                        select: { creditBalance: true }
-                    });
-
-                    if (!student) throw new Error("Alumno no encontrado");
-
-                    // Decir "anulá primero los pagos hechos con ese saldo" sin decir cuáles
-                    // deja al operador buscándolos, y no están en el libro mayor: el asiento
-                    // de una aplicación de saldo es de $0 y la tabla filtra los $0 (FIN-11).
-                    // Nombrar las cuotas lo manda derecho al bloque de la ficha del alumno.
-                    const creditPayments = await tx.payment.findMany({
-                        where: {
-                            method: "SALDO",
-                            status: "VALID",
-                            fee: { studentId: fee.studentId }
-                        },
-                        select: { fee: { select: { type: true, month: true, year: true } } }
-                    });
-
-                    // Dos aplicaciones sobre la misma cuota son un solo nombre para quien lee.
-                    const heldBy = [...new Set(
-                        creditPayments.map(p => formatFeeLabel(p.fee.type, p.fee.month, p.fee.year))
-                    )];
-
-                    throw new Error(
-                        `No se puede anular: hay que devolver $${formatCurrency(-creditDelta)} de saldo a favor ` +
-                        `y el alumno sólo tiene $${formatCurrency(student.creditBalance)}. ` +
-                        (heldBy.length > 0
-                            ? `Anulá primero, desde la ficha del alumno, los pagos hechos con ese saldo: ${heldBy.join(", ")}.`
-                            : `Anulá primero los pagos hechos con ese saldo.`)
-                    );
-                }
+                if (updated.count === 0) throw new UserError("Alumno no encontrado");
+            } else if (creditDelta < 0) {
+                await takeBackCredit(tx, fee.studentId, -creditDelta);
             }
 
             // Marcar el pago como anulado
@@ -835,8 +868,8 @@ export async function voidPaymentAction(paymentId: string, reason?: string) {
         revalidatePath("/payments/debtors");
         revalidatePath("/students");
         return { success: true };
-    } catch (e: any) {
-        return { success: false, error: e.message || "Error al anular pago" };
+    } catch (e) {
+        return { success: false, error: await userMessageFor(e, "No se pudo anular el pago. Probá de nuevo en un momento.", { action: "cobros.anular" }) };
     }
 }
 
@@ -850,14 +883,23 @@ export async function voidIncomeAction(incomeId: string, reason?: string) {
                 where: { id: incomeId, instituteId: user.instituteId as string }
             });
 
-            if (!income) throw new Error("Ingreso no encontrado");
-            if (income.status === "VOIDED") throw new Error("El ingreso ya fue anulado");
+            if (!income) throw new UserError("Ingreso no encontrado");
 
-            // Marcar ingreso como anulado
-            await tx.miscellaneousIncome.update({
-                where: { id: income.id },
+            // Marcar ingreso como anulado. La condición viaja en el `where`: dos
+            // anulaciones a la vez no pueden pasar las dos, que en un adelanto le
+            // descontarían el saldo dos veces.
+            const voided = await tx.miscellaneousIncome.updateMany({
+                where: { id: income.id, status: { not: "VOIDED" } },
                 data: { status: "VOIDED" }
             });
+            if (voided.count === 0) throw new UserError("El ingreso ya fue anulado");
+
+            // El adelanto le había acreditado saldo a favor al alumno: anularlo se lo
+            // saca. Antes sólo se revertía la caja y el saldo quedaba, o sea plata que
+            // nunca entró (FIN-36).
+            if (income.category === "ADELANTO" && income.studentId) {
+                await takeBackCredit(tx, income.studentId, income.amount);
+            }
 
             // Marcar transacción original como anulada
             await tx.transaction.updateMany({
@@ -885,9 +927,10 @@ export async function voidIncomeAction(incomeId: string, reason?: string) {
         });
 
         revalidatePath("/payments");
+        revalidatePath("/students");
         return { success: true };
-    } catch (e: any) {
-        return { success: false, error: e.message || "Error al anular el ingreso" };
+    } catch (e) {
+        return { success: false, error: await userMessageFor(e, "No se pudo anular el ingreso. Probá de nuevo en un momento.", { action: "caja.anular-ingreso" }) };
     }
 }
 
@@ -959,7 +1002,7 @@ export async function registerAdvanceAction(formData: FormData) {
         revalidatePath("/students");
         return { success: true };
     } catch (e) {
-        console.error(e);
+        await reportError(e, { action: "cobros.registrar-adelanto" });
         return { success: false, error: "Error al registrar el adelanto" };
     }
 }
@@ -981,10 +1024,13 @@ export async function applyCreditToFeeAction(feeId: string, creditAmount: number
 
             const fee = await tx.fee.findFirst({
                 where: { id: feeId, instituteId: user.instituteId },
-                include: { student: true }
+                include: { student: true, outing: { select: { name: true } } }
             });
 
             if (!fee || !fee.student) return { success: false, error: "Cuota o alumno no encontrado" } as const;
+            // Una anulada tiene `paidAmount` en 0 y pasaría el control de abajo como
+            // si se debiera entera (FIN-33).
+            if (fee.status === "CANCELLED") return { success: false, error: "La cuota está anulada." } as const;
 
             const remainingDebt = fee.originalAmount - fee.paidAmount;
 
@@ -1030,7 +1076,7 @@ export async function applyCreditToFeeAction(feeId: string, creditAmount: number
                     // `formatFeeLabel` y no `${fee.month}/${fee.year}`: el mes de una
                     // matrícula es fijo y no significa nada (FIN-12), así que armado
                     // a mano el asiento decía "Cuota 0/2026".
-                    description: `Aplicación de Saldo a Favor - ${formatFeeLabel(fee.type, fee.month, fee.year)}`,
+                    description: `Aplicación de Saldo a Favor - ${formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name)}`,
                     paymentId: payment.id,
                     operatorId: user.id
                 }
@@ -1060,7 +1106,7 @@ export async function applyCreditToFeeAction(feeId: string, creditAmount: number
         revalidatePath("/students");
         return { success: true };
     } catch (e: any) {
-        console.error(e);
+        await reportError(e, { action: "cobros.aplicar-saldo" });
         return { success: false, error: "Error al aplicar el saldo a favor" };
     }
 }

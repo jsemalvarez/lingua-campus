@@ -31,15 +31,30 @@ export function isUpcomingExamFee(
 }
 
 /**
+ * La cuota de una salida (FEAT-36) es lo mismo que el derecho de examen: un pago
+ * futuro hasta el día de la salida —incluido—, que lleva en `Fee.dueDate`. Al día
+ * siguiente, si sigue impaga, es deuda en todos lados.
+ */
+export function isUpcomingOutingFee(
+    fee: { type: string; dueDate?: Date | null },
+    today: Date = instituteToday()
+): boolean {
+    if (fee.type !== "OUTING") return false;
+    if (!fee.dueDate) return true;
+    return fee.dueDate.getTime() >= today.getTime();
+}
+
+/**
  * Lo mismo que `feeStanding`, como filtro de Prisma: se suma al `where` de una
  * consulta de cuotas para dejar afuera lo que todavía no es deuda.
  *
  * - el derecho de examen que no venció (`UPCOMING`);
+ * - la cuota de una salida que todavía no pasó (`UPCOMING`, FEAT-36);
  * - la cuota de un mes que todavía no llegó (`LATER`). Patricia puede generar
  *   noviembre y diciembre por adelantado, y eso no es deber noviembre en octubre.
  *
- * Las dos condiciones son el espejo exacto de `feeStanding`: si se toca una, se
- * toca la otra.
+ * Las condiciones son el espejo exacto de `feeStanding`: si se toca una, se toca
+ * la otra.
  */
 export function excludeNotYetDueFees(today: Date = instituteToday()): Prisma.FeeWhereInput {
     const currentYear = today.getUTCFullYear();
@@ -53,6 +68,12 @@ export function excludeNotYetDueFees(today: Date = instituteToday()): Prisma.Fee
                     enrollment: {
                         course: { OR: [{ examDate: null }, { examDate: { gte: today } }] }
                     }
+                }
+            },
+            {
+                NOT: {
+                    type: "OUTING",
+                    OR: [{ dueDate: null }, { dueDate: { gte: today } }]
                 }
             },
             {
@@ -71,8 +92,9 @@ export function excludeNotYetDueFees(today: Date = instituteToday()): Prisma.Fee
  * Dónde cae una cuota impaga en el estado de cuenta que ven las familias y los
  * alumnos adultos:
  *
- * - `UPCOMING`: derecho de examen que todavía no venció. Pago futuro.
- * - `OVERDUE`: de un mes anterior al actual. Deuda.
+ * - `UPCOMING`: derecho de examen que todavía no venció, o cuota de una salida que
+ *   todavía no pasó. Pago futuro.
+ * - `OVERDUE`: de un mes anterior al actual, o de una salida que ya pasó. Deuda.
  * - `CURRENT`: del mes en curso.
  * - `LATER`: cuota de un mes que todavía no llegó, ya emitida. No es deuda.
  *
@@ -88,17 +110,62 @@ export function feeStanding(
         type: string;
         month: number;
         year: number;
+        dueDate?: Date | null;
         enrollment?: { course?: { examDate?: Date | null } | null } | null;
     },
     today: Date = instituteToday()
 ): FeeStanding {
     if (isUpcomingExamFee(fee, fee.enrollment?.course?.examDate, today)) return "UPCOMING";
+    if (fee.type === "OUTING") return isUpcomingOutingFee(fee, today) ? "UPCOMING" : "OVERDUE";
 
     const currentYear = today.getUTCFullYear();
     const currentMonth = today.getUTCMonth() + 1;
     if (fee.year < currentYear || (fee.year === currentYear && fee.month < currentMonth)) return "OVERDUE";
     if (fee.year === currentYear && fee.month === currentMonth) return "CURRENT";
     return "LATER";
+}
+
+/**
+ * En qué orden se ofrecen las cuotas al cobrar, y cuál queda elegida sola.
+ *
+ * **Primero lo que se debe, de lo más viejo a lo más nuevo.** Antes iba al revés, y
+ * con diciembre generado por adelantado el formulario se abría en diciembre con
+ * noviembre impago: de los cinco cobros de diciembre hechos del 7 al 19/11, cuatro
+ * se anularon (FIN-35).
+ *
+ * **Lo que todavía no es deuda no se elige solo** —la cuota de un mes que no llegó y
+ * el derecho de examen, que se va pagando de a partes—. Si el alumno está al día,
+ * quien cobra dice qué está cobrando. Dos de esos cuatro cobros anulados se hicieron
+ * menos de un minuto después de cobrar noviembre: no era un problema de orden.
+ */
+export function orderForCollection<
+    T extends {
+        type: string;
+        month: number;
+        year: number;
+        dueDate?: Date | null;
+        enrollment?: { course?: { examDate?: Date | null } | null } | null;
+    }
+>(fees: T[], today: Date = instituteToday()): { fees: T[]; suggested: T | null } {
+    const rank: Record<FeeStanding, number> = { OVERDUE: 0, CURRENT: 0, LATER: 1, UPCOMING: 2 };
+    // Cuándo vence, contado en meses. La cuota, desde que empieza su mes. La matrícula va
+    // con mes 0: antes que las cuotas de su año. El derecho de examen también tiene mes 0,
+    // pero vence el día del examen: después que la cuota de ese mes. La salida, igual,
+    // el día de la salida.
+    const due = (fee: T) => {
+        const examDate = fee.type === "EXAM" ? fee.enrollment?.course?.examDate
+            : fee.type === "OUTING" ? fee.dueDate
+            : null;
+        return examDate
+            ? examDate.getUTCFullYear() * 12 + examDate.getUTCMonth() + 1 + examDate.getUTCDate() / 32
+            : fee.year * 12 + fee.month;
+    };
+
+    const sorted = [...fees].sort(
+        (a, b) => rank[feeStanding(a, today)] - rank[feeStanding(b, today)] || due(a) - due(b)
+    );
+    const first = sorted[0];
+    return { fees: sorted, suggested: first && rank[feeStanding(first, today)] === 0 ? first : null };
 }
 
 /**

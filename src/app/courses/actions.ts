@@ -4,12 +4,30 @@ import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { syncFinalExamLesson } from "@/lib/feeDue";
+import { dayFromKey, dayKey, instituteMonth } from "@/lib/dates";
+import { userMessageFor } from "@/lib/errors/report";
+import { monthlyFeesToIssue } from "@/lib/monthlyFees";
 
 // Función auxiliar para obtener el usuario autenticado y su instituto
 async function getAuthAndInstitute() {
     const auth = await requireRole(INSTITUTE_STAFF);
     if (!auth) return null;
     return { id: auth.userId, instituteId: auth.instituteId, activeRole: auth.activeRole };
+}
+
+const START_DATE_REQUIRED = "La fecha de inicio es obligatoria: es la que dice de qué año es el curso";
+
+/**
+ * La fecha de inicio es la que le da año al curso. Sin ella, el curso toma el
+ * año de hoy y cambia solo el 1 de enero, y la generación de matrículas del año
+ * siguiente no lo ve. La pantalla la pide; el servidor no la deja pasar vacía ni
+ * mal formada. Ver FIN-28.
+ */
+function parseStartDate(value: FormDataEntryValue | null): Date | null {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const day = dayFromKey(value);
+    // Un 31 de febrero no da error: corre al 3 de marzo. Ida y vuelta, o no es un día.
+    return !isNaN(day.getTime()) && dayKey(day) === value ? day : null;
 }
 
 export async function createCourseAction(formData: FormData) {
@@ -21,7 +39,7 @@ export async function createCourseAction(formData: FormData) {
     const color = formData.get("color") as string;
     const teacherId = formData.get("teacherId") as string;
     const classroomId = formData.get("classroomId") as string;
-    const startDateStr = formData.get("startDate") as string;
+    const startDate = parseStartDate(formData.get("startDate"));
     const endDateStr = formData.get("endDate") as string;
     const monthlyPriceStr = formData.get("monthlyPrice") as string;
     const enrollmentPriceStr = formData.get("enrollmentPrice") as string;
@@ -31,6 +49,7 @@ export async function createCourseAction(formData: FormData) {
     if (!name) {
         return { success: false, error: "El nombre del curso es obligatorio" };
     }
+    if (!startDate) return { success: false, error: START_DATE_REQUIRED };
 
     try {
         await prisma.course.create({
@@ -40,7 +59,7 @@ export async function createCourseAction(formData: FormData) {
                 color: color || "#3b82f6",
                 teacherId: teacherId || null,
                 classroomId: classroomId || null,
-                startDate: startDateStr ? new Date(startDateStr) : null,
+                startDate,
                 endDate: endDateStr ? new Date(endDateStr) : null,
                 instituteId: user.instituteId as string,
                 monthlyPrice: parseFloat(monthlyPriceStr) || 0,
@@ -52,8 +71,8 @@ export async function createCourseAction(formData: FormData) {
 
         revalidatePath("/courses");
         return { success: true };
-    } catch (e: any) {
-        return { success: false, error: e.message || "Error al crear curso" };
+    } catch (e) {
+        return { success: false, error: await userMessageFor(e, "No se pudo crear el curso. Probá de nuevo en un momento.", { action: "cursos.crear" }) };
     }
 }
 
@@ -181,7 +200,7 @@ export async function updateCourseAction(formData: FormData) {
     const color = formData.get("color") as string;
     const classroomId = formData.get("classroomId") as string;
     const teacherId = formData.get("teacherId") as string;
-    const startDateStr = formData.get("startDate") as string;
+    const startDate = parseStartDate(formData.get("startDate"));
     const endDateStr = formData.get("endDate") as string;
     const monthlyPriceStr = formData.get("monthlyPrice") as string;
     const enrollmentPriceStr = formData.get("enrollmentPrice") as string;
@@ -192,6 +211,7 @@ export async function updateCourseAction(formData: FormData) {
     if (!name?.trim()) {
         return { success: false, error: "El nombre del curso es obligatorio" };
     }
+    if (!startDate) return { success: false, error: START_DATE_REQUIRED };
 
     try {
         const course = await prisma.course.findUnique({ where: { id: courseId } });
@@ -210,7 +230,7 @@ export async function updateCourseAction(formData: FormData) {
                     color: color || "#3b82f6",
                     classroomId: classroomId || null,
                     teacherId: teacherId || null,
-                    startDate: startDateStr ? new Date(startDateStr) : null,
+                    startDate,
                     endDate: endDateStr ? new Date(endDateStr) : null,
                     monthlyPrice: parseFloat(monthlyPriceStr) || 0,
                     enrollmentPrice: parseFloat(enrollmentPriceStr) || 0,
@@ -278,12 +298,12 @@ export async function removeStudentFromCourseAction(enrollmentId: string, course
         if (feesWithPayments > 0) {
             return {
                 success: false,
-                error: "Esta inscripción tiene cuotas con pagos registrados, así que no se puede eliminar sin perderlos. Si el alumno dejó el curso, marcá la inscripción como incompleta. Si pasa a otro curso, usá «Cambiar curso» desde su ficha: se lleva las cuotas con él."
+                error: "Esta inscripción tiene cuotas con pagos registrados, así que no se puede eliminar sin perderlos. Si el alumno dejó el curso, marcá la inscripción como incompleta. Si pasa a otro curso, usá «Cambiar curso», al lado: se lleva las cuotas con él."
             };
         }
 
         // Las cuotas se borran junto con la inscripción y en la misma transacción.
-        // Van primero por el RESTRICT de FIN-23, igual que en `hardDeleteStudentAction`.
+        // Van primero por el RESTRICT de FIN-23: al revés, la transacción aborta.
         await prisma.$transaction([
             prisma.fee.deleteMany({ where: { enrollmentId } }),
             prisma.enrollment.delete({ where: { id: enrollmentId } })
@@ -352,5 +372,62 @@ export async function finishCourseAction(courseId: string) {
         return { success: true };
     } catch (e: any) {
         return { success: false, error: "Error al finalizar el curso" };
+    }
+}
+
+/**
+ * Deshace «Finalizar curso» (FIN-37): el curso y sus inscripciones finalizadas
+ * vuelven a activas. Es exacto porque `finishCourseAction` es lo único que pone
+ * `FINISHED` a una inscripción; las que dejaron el curso (`INCOMPLETE`) siguen
+ * como estaban.
+ *
+ * Mientras estuvo cerrado pudo correr el generador del mes, que no le emite a
+ * un curso finalizado: la cuota del mes en curso se emite acá, con la misma
+ * regla que el alta de una inscripción (FIN-29). Lo que ya existe o el
+ * instituto borró a mano no se toca. Sólo Dirección.
+ */
+export async function reopenCourseAction(courseId: string) {
+    const user = await getAuthAndInstitute();
+    if (!user) return { success: false, error: "No autorizado" };
+    if (user.activeRole !== "ADMIN") return { success: false, error: "Sólo Dirección puede reabrir un curso" };
+
+    try {
+        const course = await prisma.course.findUnique({ where: { id: courseId } });
+        if (!course || course.instituteId !== user.instituteId) {
+            return { success: false, error: "Curso no encontrado o sin acceso" };
+        }
+        if (course.status !== "FINISHED") {
+            return { success: false, error: "El curso no está finalizado" };
+        }
+
+        const period = instituteMonth();
+        await prisma.$transaction(async (tx) => {
+            await tx.course.update({
+                where: { id: courseId },
+                data: { status: "ACTIVE" }
+            });
+            await tx.enrollment.updateMany({
+                where: { courseId, status: "FINISHED" },
+                data: { status: "ACTIVE" }
+            });
+
+            const { fees } = await monthlyFeesToIssue(tx, {
+                instituteId: user.instituteId as string,
+                month: period.month,
+                year: period.year,
+                courseId
+            });
+            if (fees.length > 0) {
+                await tx.fee.createMany({ data: fees, skipDuplicates: true });
+            }
+        });
+
+        revalidatePath(`/courses/${courseId}`);
+        revalidatePath("/courses");
+        revalidatePath("/students");
+        revalidatePath("/payments");
+        return { success: true };
+    } catch (e: any) {
+        return { success: false, error: await userMessageFor(e, "No se pudo reabrir el curso. Probá de nuevo en un momento.", { action: "cursos.reabrir" }) };
     }
 }

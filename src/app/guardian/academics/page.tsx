@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
@@ -8,8 +9,15 @@ import { GuardianAcademicsView } from "./components/GuardianAcademicsView";
 import { GUARDIAN_SECTIONS, recordActivity } from "@/lib/activity";
 import { instituteToday } from "@/lib/dates";
 import { signatureLinesByReport } from "@/lib/reports/batchSignatureQuery";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
 
-export default async function GuardianAcademicsPage() {
+export default async function GuardianAcademicsPage({
+    searchParams
+}: {
+    // `informe`: el que se abre al entrar desde «Para firmar» de la portada (FEAT-32).
+    searchParams: Promise<{ informe?: string }>;
+}) {
+    const { informe } = await searchParams;
     const session = await getServerSession(authOptions);
     if (!session || !session.user) redirect("/login");
 
@@ -38,15 +46,19 @@ export default async function GuardianAcademicsPage() {
 
     // Fetch master relation
     const guardianLinks = await prisma.guardianStudentLink.findMany({
-        where: { guardianId },
+        where: { guardianId, student: NOT_DELETED },
         include: {
             student: {
                 select: {
                     id: true,
                     name: true,
                     institute: { select: { name: true } },
+                    // También el curso que terminó: cerrarlo no es dejar al chico sin
+                    // curso, y sin esto la familia leía «Matriculación pendiente» (FIN-37).
+                    // `status` ascendente pone primero el que se está cursando (ACTIVE < FINISHED).
                     enrollments: {
-                        where: { status: "ACTIVE" },
+                        where: { status: { in: [...COURSE_MEMBER_STATUSES] } },
+                        orderBy: { status: "asc" },
                         include: {
                             course: {
                                 select: {
@@ -146,6 +158,7 @@ export default async function GuardianAcademicsPage() {
                 students={students}
                 viewerId={guardianId}
                 signatureReference={signatureReference?.strokeData ?? null}
+                initialReportId={informe}
             />
         </div>
     );

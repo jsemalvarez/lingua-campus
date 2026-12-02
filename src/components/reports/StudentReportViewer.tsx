@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { familyCourseName } from "@/lib/courseLabel";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { 
   ClipboardList, 
@@ -13,7 +14,6 @@ import {
   Lock
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import dayjs from "dayjs";
 import { formatDate } from "@/lib/dates";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -80,6 +80,8 @@ interface StudentReportViewerProps {
   viewer?: { id: string; isStudent: boolean };
   /** Su firma de referencia, para mostrársela mientras firma. */
   signatureReference?: any;
+  /** El informe con el que abre en vez del más reciente: el que pidió la portada (FEAT-32). */
+  initialReportId?: string;
 }
 
 export function StudentReportViewer({
@@ -87,7 +89,8 @@ export function StudentReportViewer({
   reports,
   instituteName,
   viewer,
-  signatureReference
+  signatureReference,
+  initialReportId
 }: StudentReportViewerProps) {
   // Group reports by course
   const reportsByCourse = useMemo(() => {
@@ -103,9 +106,11 @@ export function StudentReportViewer({
   }, [reports]);
 
   const courseIds = Object.keys(reportsByCourse);
+  // El informe que pidió el enlace de «Para firmar», si es de este alumno.
+  const requested = initialReportId ? reports.find((r) => r.id === initialReportId) : undefined;
   // Abre en el curso del informe más reciente, no en el del primero de la lista.
   const [selectedCourseId, setSelectedCourseId] = useState<string>(
-    reports.length > 0 ? masReciente(reports).courseId : ""
+    requested?.courseId ?? (reports.length > 0 ? masReciente(reports).courseId : "")
   );
 
   const courseReports = reportsByCourse[selectedCourseId] || [];
@@ -114,7 +119,7 @@ export function StudentReportViewer({
   // Find all unique periods for the selected course based on the template
   const periodLabels = latestReport?.template?.periodLabels || [];
   const [selectedPeriodIndex, setSelectedPeriodIndex] = useState<number>(
-    latestReport ? latestReport.periodIndex : 0
+    requested?.periodIndex ?? (latestReport ? latestReport.periodIndex : 0)
   );
 
   // Active report based on selected course and period
@@ -159,7 +164,7 @@ export function StudentReportViewer({
     if (!displayedReport) return;
 
     const doc = new jsPDF();
-    const courseName = displayedReport.course?.level || displayedReport.course?.name || "Curso";
+    const courseName = displayedReport.course ? familyCourseName(displayedReport.course) : "Curso";
     const periodLabel = periodLabels[displayedReport.periodIndex] || `${displayedReport.periodIndex + 1}° Período`;
     const reportYear = displayedReport.year;
 
@@ -302,7 +307,7 @@ export function StudentReportViewer({
           doc.setFontSize(7);
           doc.setTextColor(100, 116, 139);
           doc.text(
-            `${bloque.firma.role === "ADMIN" ? "Dirección" : "Docente"} · ${dayjs(bloque.firma.signedAt).format("D/M/YYYY")}`,
+            `${bloque.firma.role === "ADMIN" ? "Dirección" : "Docente"} · ${formatDate(bloque.firma.signedAt, "moment", "numericFull")}`,
             bloque.centro,
             currentY + 9,
             { align: "center" }
@@ -371,7 +376,7 @@ export function StudentReportViewer({
                   className="w-2.5 h-2.5 rounded-full shrink-0" 
                   style={{ backgroundColor: courseColor }}
                 />
-                {firstReport?.course?.level || firstReport?.course?.name}
+                {firstReport?.course ? familyCourseName(firstReport.course) : null}
               </button>
             );
           })}
@@ -531,7 +536,7 @@ export function StudentReportViewer({
                     </p>
                     <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mt-0.5">
                       {line.role === "TEACHER" ? "Docente" : "Dirección"} ·{" "}
-                      {dayjs(line.signedAt).format("D/M/YYYY")}
+                      {formatDate(line.signedAt, "moment", "numericFull")}
                     </p>
                   </div>
                 </div>

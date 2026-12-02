@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
@@ -17,15 +18,19 @@ import {
     Receipt,
     Info
 } from "lucide-react";
-import { getMonthName, cn } from "@/lib/utils";
+import { formatFeeLabel, cn } from "@/lib/utils";
+import { familyCourseName } from "@/lib/courseLabel";
 
-function getFeeLabel(fee: { type: string; month: number; year: number }) {
-    if (fee.type === "ENROLLMENT") return `Matrícula ${fee.year}`;
-    // Sin el mes, igual que `formatFeeLabel`. El derecho de examen es anual, y
-    // desde FIN-17 su mes es fijo (`EXAM_FEE_MONTH`): imprimirlo daría
-    // "Examen Mes 0 2026" en la pantalla que ve el tutor.
-    if (fee.type === "EXAM") return `Derecho de Examen ${fee.year}`;
-    return `Cuota ${getMonthName(fee.month)} ${fee.year}`;
+/**
+ * La misma etiqueta que el resto del campus, con el curso cuando lo hay (FIN-19):
+ * en diciembre la familia ve la matrícula de 2026 y la de 2027 juntas, y con dos
+ * hijos o dos cursos, varias cuotas del mismo mes. El curso, por su nivel: es lo
+ * que la familia conoce.
+ */
+function getFeeLabel(fee: { type: string; month: number; year: number; outing?: { name: string } | null; enrollment?: { course?: { name: string; level: string | null } | null } | null }) {
+    const course = fee.enrollment?.course;
+    // La salida no tiene curso: se nombra con la salida (FEAT-36).
+    return formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name ?? (course ? familyCourseName(course) : null));
 }
 import { ReceiptDownloadButton } from "@/components/financials/ReceiptDownloadButton";
 import { getActiveRole } from "@/lib/roles";
@@ -62,7 +67,7 @@ export default async function GuardianPaymentsPage() {
     });
 
     const guardianLinks = await prisma.guardianStudentLink.findMany({
-        where: { guardianId },
+        where: { guardianId, student: NOT_DELETED },
         include: {
             student: {
                 select: {
@@ -70,11 +75,16 @@ export default async function GuardianPaymentsPage() {
                     name: true,
                     creditBalance: true,
                     fees: {
+                        // La anulada no es deuda ni pago: para la familia no existe
+                        // (FIN-33). Más abajo lo impago se cuenta como "no PAID".
+                        where: { status: { not: "CANCELLED" } },
                         orderBy: [{ year: 'desc' }, { month: 'desc' }],
                         include: {
                             payments: { where: { status: "VALID" } },
-                            // La fecha del examen es el vencimiento del derecho de examen.
-                            enrollment: { select: { course: { select: { examDate: true } } } }
+                            // La fecha del examen es el vencimiento del derecho de examen, y el
+                            // nombre va en la etiqueta (FIN-19).
+                            enrollment: { select: { course: { select: { examDate: true, name: true, level: true } } } },
+                            outing: { select: { name: true } }
                         }
                     }
                 }
@@ -177,7 +187,8 @@ export default async function GuardianPaymentsPage() {
                         studentName: f.studentName,
                         originalAmount: f.originalAmount,
                         paidAmount: f.paidAmount,
-                        dueDate: f.enrollment?.course?.examDate ?? null,
+                        // El examen vence con el examen; la salida, el día de la salida.
+                        dueDate: f.dueDate ?? f.enrollment?.course?.examDate ?? null,
                     }))}
                 />
 

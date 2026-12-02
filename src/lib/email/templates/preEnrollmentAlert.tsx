@@ -7,10 +7,11 @@ import PreEnrollmentAlertEmail from "./PreEnrollmentAlertEmail";
  * `nueva` es una preinscripción y nada más. Las otras tres son alguien que **ya
  * está en la base** volviendo a anotarse, y el instituto necesita saber cuál es
  * porque las tres piden cosas distintas: el activo probablemente quiere otra
- * cosa, el dado de baja quiere volver, y el que ya estaba preinscripto está
- * esperando una respuesta que no llegó.
+ * cosa, el archivado quiere volver, y el que ya estaba preinscripto está
+ * esperando una respuesta que no llegó. El eliminado no cuenta: liberó su DNI
+ * y su correo (ARQ-20), así que su formulario entra como `nueva`.
  */
-export type SituacionDePreinscripcion = "nueva" | "ya-activo" | "ya-de-baja" | "ya-preinscripto";
+export type SituacionDePreinscripcion = "nueva" | "ya-activo" | "ya-archivado" | "ya-preinscripto";
 
 export type PreEnrollmentAlertEmailParams = {
     instituteName: string;
@@ -51,7 +52,7 @@ export async function preEnrollmentAlertEmail(
 
     const yaEstaba: Record<Exclude<SituacionDePreinscripcion, "nueva">, string> = {
         "ya-activo": "Ya figura como alumno activo del instituto.",
-        "ya-de-baja": "Ya tiene una ficha, dada de baja.",
+        "ya-archivado": "Ya tiene una ficha, archivada.",
         "ya-preinscripto": "Ya tenía una preinscripción sin atender.",
     };
 

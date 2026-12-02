@@ -301,10 +301,14 @@ export default async function HelpCenterPage() {
                         </div>
 
                         <Card className="p-6 border-border/50 shadow-sm space-y-4 bg-card/60">
-                            <h3 className="text-lg font-bold text-foreground">¿Qué ocurre comercialmente al dar de baja a un alumno?</h3>
+                            <h3 className="text-lg font-bold text-foreground">¿Qué pasa al archivar a un alumno?</h3>
                             <p className="text-muted-foreground text-sm leading-relaxed">
-                                Cuando marcas a un estudiante como inactivo o eliminado, su perfil financiero y académico se archiva. <br /><br />
-                                <b>Importante:</b> La cuenta del padre/madre (Tutor) <b>NO se elimina</b>. Hemos diseñado esta regla para que el tutor pueda seguir iniciando sesión y saldar deudas pendientes (o consultar recibos viejos) mediante un panel de lectura histórico, protegiendo las finanzas de tu instituto.
+                                Archivar es lo que se hace cuando un alumno se va y no se sabe si va a volver. Deja de entrar al campus y pasa a la pestaña <b>Archivados</b>; sus pagos, notas y asistencia se conservan, y desde ahí se lo restaura. <br /><br />
+                                <b>Importante:</b> la cuenta del tutor <b>no se toca</b>. Puede seguir entrando a consultar los recibos y pagar lo que quede pendiente.
+                            </p>
+                            <h3 className="text-lg font-bold text-foreground pt-2">¿Y eliminar?</h3>
+                            <p className="text-muted-foreground text-sm leading-relaxed">
+                                Eliminar es sacarlo del sistema, y se hace sólo desde <b>Archivados</b>: por ejemplo, con una preinscripción falsa o repetida. El eliminado no aparece en ninguna lista y su DNI y su correo quedan libres para una inscripción nueva. Sus cobros siguen en la caja. No se puede deshacer.
                             </p>
                         </Card>
                     </section>

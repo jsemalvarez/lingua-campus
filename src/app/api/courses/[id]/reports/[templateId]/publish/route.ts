@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
@@ -7,6 +8,9 @@ import {
     resolveSigners,
     templateRequiresSignature
 } from "@/lib/reports/signatures";
+import { reportError, userMessageFor } from "@/lib/errors/report";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
+import { familyCourseName } from "@/lib/courseLabel";
 
 export async function PATCH(
     req: NextRequest,
@@ -21,7 +25,7 @@ export async function PATCH(
 
         const course = await prisma.course.findUnique({
             where: { id: courseId },
-            select: { id: true, name: true, instituteId: true, teacherId: true }
+            select: { id: true, name: true, level: true, instituteId: true, teacherId: true }
         });
 
         if (!course || course.instituteId !== user.instituteId) {
@@ -52,9 +56,9 @@ export async function PATCH(
             return NextResponse.json({ error: "Template not found" }, { status: 404 });
         }
 
-        // Get all active student enrollments for this course
+        // Los mismos que la planilla: también los del curso ya finalizado (FIN-37).
         const enrollments = await prisma.enrollment.findMany({
-            where: { courseId, status: "ACTIVE" },
+            where: { courseId, status: { in: [...COURSE_MEMBER_STATUSES] }, student: NOT_DELETED },
             select: { studentId: true }
         });
 
@@ -253,13 +257,14 @@ export async function PATCH(
             if (recienPublicados.length > 0) {
                 try {
                     const { createNotificationForStudents, createNotificationForUsers } =
-                        await import("@/app/actions/notifications");
+                        await import("@/lib/notifications");
 
                     const periodLabel =
                         (template.periodLabels as string[])[periodIndex] ??
                         `Período ${periodIndex + 1}`;
                     const title = "Se publicaron las notas del informe";
-                    const body = `Ya podés ver el ${periodLabel} de ${course.name}.`;
+                    // Va al alumno y a sus tutores: el curso, por su nivel.
+                    const body = `Ya podés ver el ${periodLabel} de ${familyCourseName(course)}.`;
 
                     await createNotificationForStudents({
                         instituteId: user.instituteId,
@@ -284,13 +289,13 @@ export async function PATCH(
                         type: "REPORT_PUBLISHED",
                         title,
                         body: needsSignature
-                            ? `${body} Al final del informe podés confirmar que lo leíste.`
+                            ? `${body} Al final del informe podés confirmar con tu firma.`
                             : body,
                         link: "/guardian/academics"
                     });
                 } catch (notifErr) {
                     // El aviso no puede tumbar una publicación que ya se hizo.
-                    console.error("Error creating report publication notification:", notifErr);
+                    await reportError(notifErr, { action: "informes.avisar-publicacion", shownToUser: false });
                 }
             }
         }
@@ -298,7 +303,9 @@ export async function PATCH(
         return NextResponse.json({ success: true, count: updated.length, publishedAt: pubDate });
 
     } catch (error: any) {
-        console.error("PATCH Course Report Publish Error:", error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json(
+            { error: await userMessageFor(error, "No se pudo publicar el informe. Probá de nuevo en un momento.", { action: "informes.publicar" }) },
+            { status: 500 }
+        );
     }
 }

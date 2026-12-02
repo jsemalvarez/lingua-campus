@@ -54,8 +54,10 @@ export default async function FeeDeletionsPage({ searchParams }: { searchParams:
         deletedAt: d.deletedAt.toISOString(),
         studentId: d.studentId,
         studentName: d.studentName,
-        feeLabel: formatFeeLabel(d.type, d.month, d.year),
-        courseName: d.courseName,
+        // La cuota de una salida guarda en `courseName` el nombre de la salida, que es
+        // como se nombra: la salida no tiene curso (FEAT-36).
+        feeLabel: formatFeeLabel(d.type, d.month, d.year, d.type === "OUTING" ? d.courseName : null),
+        courseName: d.type === "OUTING" ? null : d.courseName,
         amount: d.amount,
         reason: d.reason,
         operatorName: operatorMap[d.deletedById] ?? "Usuario desconocido",
@@ -79,8 +81,8 @@ export default async function FeeDeletionsPage({ searchParams }: { searchParams:
                         Cuotas Eliminadas
                     </h1>
                     <p className="text-muted-foreground mt-1">
-                        Las deudas que se dieron de baja, con quién las eliminó y por qué. La cuota ya no
-                        existe: esto es la copia que quedó.
+                        Las deudas que se dieron de baja, con quién las eliminó y por qué. Ya no se le
+                        cobran al alumno.
                     </p>
                 </header>
 

@@ -6,7 +6,10 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/authz";
 import { ENROLLMENT_FEE_MONTH } from "@/lib/utils";
 import { excludeNotYetDueFees } from "@/lib/feeDue";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { instituteMonth } from "@/lib/dates";
+import { monthlyFeesToIssue } from "@/lib/monthlyFees";
+import { reportError } from "@/lib/errors/report";
 
 /** Copia textual del helper de `actions.ts`. Ver el comentario de allá. */
 async function getAuthAndInstitute() {
@@ -16,12 +19,16 @@ async function getAuthAndInstitute() {
 }
 
 /**
- * Genera las cuotas mensuales para todos los alumnos inscriptos en cursos activos.
- * Evita duplicados para el mismo mes/año/inscripción.
- * Optimizado para ejecuciones en masa de alto rendimiento (1 single SQL bulk insert).
+ * Genera las cuotas mensuales del período para todo el instituto.
  *
- * Devuelve además `skipped`: los alumnos que quedaron afuera por tener una cuota
- * suelta del período (ver FIN-22, abajo).
+ * A quién le corresponde lo decide `monthlyFeesToIssue`, la misma regla que usa
+ * el alta de una inscripción (FIN-29). Acá queda sólo lo propio de la corrida:
+ * el período elegido y el insert en una sola sentencia.
+ *
+ * Devuelve, además de cuántas emitió, cuántos alumnos quedaron afuera y por qué:
+ * `skipped` los que tienen una cuota suelta del período (FIN-22), que hay que
+ * revisar a mano, y `skippedDeleted` aquellos a los que el instituto ya les
+ * borró la cuota de ese período, que no se vuelve a emitir.
  */
 export async function generateMonthlyFeesAction(month?: number, year?: number) {
     const user = await getAuthAndInstitute();
@@ -32,120 +39,19 @@ export async function generateMonthlyFeesAction(month?: number, year?: number) {
     const targetYear = year ?? now.year;
 
     try {
-        // 1. Obtener todas las inscripciones activas del instituto (solo modalidad cuotas mensuales)
-        //
-        // El filtro por `student.status` es de FIN-16: un alumno dado de baja cuya
-        // inscripción quedó activa seguía generando cuotas. El generador anual ya lo
-        // filtraba desde FIN-12; este se había quedado atrás.
-        const enrollments = await prisma.enrollment.findMany({
-            where: {
-                status: "ACTIVE",
-                billingMode: "MONTHLY",
-                student: {
-                    status: "ACTIVE"
-                },
-                course: {
-                    instituteId: user.instituteId as string,
-                    status: "ACTIVE"
-                }
-            },
-            include: {
-                course: true
-            }
+        const { fees, skippedLoose, skippedDeleted, outOfPeriod } = await monthlyFeesToIssue(prisma, {
+            instituteId: user.instituteId as string,
+            month: targetMonth,
+            year: targetYear,
         });
 
-        if (enrollments.length === 0) {
-            return { success: true, count: 0, skipped: 0 };
-        }
-
-        // 2. Traer en 1 sola query todas las cuotas ya existentes para este periodo
-        const existingFees = await prisma.fee.findMany({
-            where: {
-                instituteId: user.instituteId as string,
-                month: targetMonth,
-                year: targetYear,
-                type: "MONTHLY",
-                enrollmentId: {
-                    in: enrollments.map(e => e.id)
-                }
-            },
-            select: { enrollmentId: true }
-        });
-
-        const existingEnrollmentIds = new Set(
-            existingFees.map(f => f.enrollmentId).filter((id): id is string => id !== null)
-        );
-
-        // 2b. Las cuotas **sueltas** del período: mismo alumno, mismo mes, sin
-        // inscripción. La consulta de arriba no las trae —no están en el `in` de
-        // `enrollmentId`— y el índice único de FIN-06 tampoco las alcanza, porque
-        // Postgres no considera iguales dos NULL. Sin esto, cada corrida le crea al
-        // alumno una segunda cuota del mismo mes: es FIN-22, y es lo que le pasó a
-        // los dos alumnos que reportó el instituto.
-        //
-        // Las hay sobre todo porque **desinscribir a un alumno borra la fila de
-        // `Enrollment`** y la clave foránea de `Fee` es ON DELETE SET NULL: le suelta
-        // todas las cuotas de golpe, incluidas las pagas (FIN-23, sin arreglar). Mover
-        // a alguien de curso por desinscribir + inscribir pasa por ahí. La otra fuente,
-        // menor, es la carga inicial de datos por script.
-        const looseFees = await prisma.fee.findMany({
-            where: {
-                instituteId: user.instituteId as string,
-                month: targetMonth,
-                year: targetYear,
-                type: "MONTHLY",
-                enrollmentId: null,
-                studentId: {
-                    in: enrollments.map(e => e.studentId)
-                }
-            },
-            select: { studentId: true }
-        });
-
-        const studentsWithLooseFee = new Set(looseFees.map(f => f.studentId));
-
-        // 3. Filtrar en memoria las inscripciones que necesitan nueva cuota
-        const feesToCreate = enrollments
-            .filter(enrollment => {
-                if (existingEnrollmentIds.has(enrollment.id)) return false;
-                // El alumno ya tiene la cuota del mes, suelta. No se la generamos de
-                // nuevo y **tampoco la vinculamos acá**: si tuviera dos inscripciones
-                // activas no hay forma de saber de cuál es, y una corrida masiva no es
-                // lugar para reescribir el historial. Queda para normalizar aparte, y
-                // el operador se entera por el conteo que devolvemos (FIN-22).
-                if (studentsWithLooseFee.has(enrollment.studentId)) return false;
-                const finalPrice = enrollment.customMonthlyPrice !== null 
-                    ? enrollment.customMonthlyPrice 
-                    : enrollment.course.monthlyPrice;
-                return finalPrice > 0;
-            })
-            .map(enrollment => {
-                const finalPrice = enrollment.customMonthlyPrice !== null 
-                    ? enrollment.customMonthlyPrice 
-                    : enrollment.course.monthlyPrice;
-                return {
-                    studentId: enrollment.studentId,
-                    enrollmentId: enrollment.id,
-                    type: "MONTHLY" as const,
-                    originalAmount: finalPrice,
-                    paidAmount: 0,
-                    status: "PENDING" as const,
-                    month: targetMonth,
-                    year: targetYear,
-                    instituteId: user.instituteId as string
-                };
-            });
-
-        // 4. Crear masivamente en 1 sola query SQL
-        // El filtro en memoria de arriba se queda porque es lo que hace honesto al
-        // contador, pero ya no es lo único que evita duplicados: entre esa consulta y
-        // este insert se puede colar otra generación. `skipDuplicates` se apoya en la
-        // restricción única de `Fee` para que la segunda no explote ni duplique, y
-        // sigue siendo una sola query — que es la razón por la que esto no va dentro
-        // de una transacción (ver FIN-06).
-        if (feesToCreate.length > 0) {
+        // Una sola sentencia, y por eso fuera de una transacción (ver FIN-06).
+        // `monthlyFeesToIssue` ya descartó lo emitido, y es lo que hace honesto al
+        // contador; `skipDuplicates` se apoya en la restricción única de `Fee` para
+        // que otra generación que se cuele en el medio no explote ni duplique.
+        if (fees.length > 0) {
             await prisma.fee.createMany({
-                data: feesToCreate,
+                data: fees,
                 skipDuplicates: true
             });
         }
@@ -153,15 +59,50 @@ export async function generateMonthlyFeesAction(month?: number, year?: number) {
         revalidatePath("/payments");
         return {
             success: true,
-            count: feesToCreate.length,
-            // Alumnos, no inscripciones: es el número que el operador tiene que ir a
-            // mirar. Si un alumno con cuota suelta tuviera dos inscripciones, las dos
-            // quedaron afuera y sigue siendo un solo caso para revisar.
-            skipped: studentsWithLooseFee.size
+            count: fees.length,
+            skipped: skippedLoose,
+            skippedDeleted,
+            outOfPeriod
         };
     } catch (e: any) {
-        console.error("Error al generar cuotas masivas:", e);
+        await reportError(e, { action: "cuotas.generar-masivas" });
         return { success: false, error: "Error al generar cuotas" };
+    }
+}
+
+/**
+ * Lo que la corrida de un mes va a hacer, para que la pantalla lo diga **antes**
+ * de apretar (FIN-16): cuántas cuotas emite, y a quiénes deja afuera y por qué.
+ * Hasta ahora se apretaba a ciegas y el número llegaba cuando ya estaban
+ * emitidas.
+ *
+ * Es la misma función que usa la corrida, sin el insert: si contaran distinto,
+ * la pantalla prometería un número y el botón haría otro.
+ */
+export async function previewMonthlyFeesAction(month: number, year: number) {
+    const user = await getAuthAndInstitute();
+    if (!user) return { success: false as const, error: "No autorizado" };
+
+    if (!Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(year)) {
+        return { success: false as const, error: "Período inválido" };
+    }
+
+    try {
+        const { fees, skippedLoose, skippedDeleted, outOfPeriod } = await monthlyFeesToIssue(prisma, {
+            instituteId: user.instituteId as string,
+            month,
+            year,
+        });
+        return {
+            success: true as const,
+            count: fees.length,
+            skipped: skippedLoose,
+            skippedDeleted,
+            outOfPeriod
+        };
+    } catch (e) {
+        await reportError(e, { action: "cuotas.contar-del-mes" });
+        return { success: false as const, error: "Error al contar las cuotas" };
     }
 }
 
@@ -224,7 +165,7 @@ export async function countYearlyEnrollmentTargetsAction(year: number) {
         });
         return { success: true, reached };
     } catch (e: any) {
-        console.error("Error al contar inscripciones del año lectivo:", e);
+        await reportError(e, { action: "matriculas.contar-del-ano" });
         return { success: false, error: "Error al contar inscripciones" };
     }
 }
@@ -341,7 +282,7 @@ export async function generateYearlyEnrollmentFeesAction(year: number, amount: n
         revalidatePath("/payments");
         return { success: true, count: feesToCreate.length };
     } catch (e: any) {
-        console.error("Error al generar matrículas masivas:", e);
+        await reportError(e, { action: "matriculas.generar-masivas" });
         return { success: false, error: "Error al generar matrículas masivas" };
     }
 }
@@ -368,15 +309,34 @@ export async function getDebtorsReportAction() {
                     }
                 ],
                 // El derecho de examen vence con el examen, no con el mes 0.
-                ...excludeNotYetDueFees()
+                ...excludeNotYetDueFees(),
+                // La deuda del eliminado no aparece en Deudores ni suma en
+                // Finanzas; sus pagos sí (ARQ-20). La cuota no se toca: si
+                // soporte lo devuelve a archivado, su deuda vuelve tal cual.
+                student: NOT_DELETED,
             },
+            // Sin filtrar más por el estado del alumno, de la inscripción ni del
+            // curso: eso lo decide la pantalla con su selector, que abre en «alumnos
+            // activos» y sólo deja afuera a los archivados. Filtrar acá haría
+            // desaparecer la deuda del que se fue o la de un curso que terminó, que
+            // es justo la que hay que ir a cobrar. Ver FIN-09.
             include: {
                 student: {
-                    select: { name: true, phone: true }
+                    select: {
+                        name: true,
+                        phone: true,
+                        status: true,
+                        // Para decir su situación: cursando, terminó o dejó el curso.
+                        enrollments: {
+                            select: { status: true, enrolledAt: true, course: { select: { startDate: true, endDate: true } } },
+                        },
+                    }
                 },
                 enrollment: {
-                    include: { course: { select: { name: true } } }
-                }
+                    include: { course: { select: { name: true, status: true } } }
+                },
+                // La cuota de una salida se nombra con la salida (FEAT-36).
+                outing: { select: { name: true } }
             },
             orderBy: [
                 { year: "asc" },
@@ -394,7 +354,14 @@ export async function getDebtorsReportAction() {
 const DELETION_REASON_MAX = 200;
 
 /**
- * Elimina fisicamente una cuota PENDIENTE. Sólo si no tiene pagos asociados.
+ * Saca una cuota impaga. Sólo si no tiene pagos válidos.
+ *
+ * **Si nunca tuvo pagos, la borra.** Si tuvo y se anularon todos —el cobro que se
+ * hizo por error, FIN-33—, **la anula**: queda con estado `CANCELLED`, porque los
+ * pagos anulados y sus contra-asientos la nombran y son la historia de la caja.
+ * Antes ese caso no tenía salida: la cuota volvía a pendiente al anular el pago y
+ * esta acción se negaba —«Anule los pagos primero»— aunque ya estuvieran
+ * anulados. Para quien opera es la misma acción, con el mismo motivo.
  *
  * **Deja la foto de lo que borró, con motivo.** Es la única acción de plata que
  * no dejaba rastro: anular un pago, un gasto o un ingreso escribe su
@@ -441,13 +408,25 @@ export async function deleteFeeAction(feeId: string, reason: string) {
             return { success: false, error: "Cuota no encontrada" };
         }
 
-        if (fee.paidAmount > 0 || fee.payments.length > 0) {
-            return { success: false, error: "No se puede eliminar una cuota que ya tiene pagos. Anule los pagos primero." };
+        if (fee.status === "CANCELLED") {
+            return { success: false, error: "La cuota ya está anulada." };
         }
+
+        if (fee.paidAmount > 0 || fee.payments.some(p => p.status === "VALID")) {
+            return { success: false, error: "No se puede eliminar una cuota que tiene pagos. Anulá los pagos primero." };
+        }
+
+        // Con pagos anulados no se puede borrar —la clave foránea de `Payment` lo
+        // impide, y está bien que lo impida—: se anula.
+        const removal = fee.payments.length > 0
+            ? prisma.fee.update({ where: { id: feeId }, data: { status: "CANCELLED" } })
+            : prisma.fee.delete({ where: { id: feeId } });
 
         // El registro y el borrado van juntos: si falla el borrado no queremos el
         // registro de una cuota que sigue existiendo, ni al revés — una cuota
-        // borrada sin su motivo es exactamente el agujero que esto cierra.
+        // borrada sin su motivo es exactamente el agujero que esto cierra. La
+        // anulada también deja su foto: así figura en `/payments/deletions` con su
+        // motivo, y la regla de emisión de FIN-29 tampoco la repone.
         await prisma.$transaction([
             prisma.feeDeletion.create({
                 data: {
@@ -463,7 +442,7 @@ export async function deleteFeeAction(feeId: string, reason: string) {
                     deletedById: user.id,
                 }
             }),
-            prisma.fee.delete({ where: { id: feeId } }),
+            removal,
         ]);
 
         revalidatePath("/payments/debtors");
@@ -471,7 +450,7 @@ export async function deleteFeeAction(feeId: string, reason: string) {
         revalidatePath("/students");
         return { success: true };
     } catch (e: any) {
-        console.error(e);
+        await reportError(e, { action: "cuotas.eliminar" });
         return { success: false, error: "Error al eliminar la cuota" };
     }
 }
@@ -496,6 +475,10 @@ export async function editFeeAmountAction(feeId: string, newAmount: number) {
             return { success: false, error: "Cuota no encontrada" };
         }
 
+        if (fee.status === "CANCELLED") {
+            return { success: false, error: "La cuota está anulada." };
+        }
+
         if (fee.paidAmount > 0) {
             return { success: false, error: "No se puede editar el monto si la cuota ya tiene pagos parciales." };
         }
@@ -510,7 +493,7 @@ export async function editFeeAmountAction(feeId: string, newAmount: number) {
         revalidatePath("/payments/debtors");
         return { success: true };
     } catch (e: any) {
-        console.error(e);
+        await reportError(e, { action: "cuotas.actualizar" });
         return { success: false, error: "Error al actualizar la cuota" };
     }
 }

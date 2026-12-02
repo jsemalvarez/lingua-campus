@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
 import { getActiveRole } from "@/lib/roles";
 import { StudentAdministrationView } from "../dashboard/components/StudentAdministrationView";
-import { ageOn, instituteToday } from "@/lib/dates";
+import { instituteToday, isMinorStudent } from "@/lib/dates";
 import { feeStanding } from "@/lib/feeDue";
 
 export default async function StudentAdministrationPage() {
@@ -26,11 +26,17 @@ export default async function StudentAdministrationPage() {
         where: { id: session.user.id },
         include: {
             fees: {
+                // La anulada no es deuda ni pago (FIN-33): la vista cuenta como
+                // impago todo lo que no sea PAID.
+                where: { status: { not: "CANCELLED" } },
                 orderBy: [{ year: 'desc' }, { month: 'desc' }],
                 include: {
                     payments: { where: { status: "VALID" } },
-                    // La fecha del examen es el vencimiento del derecho de examen.
-                    enrollment: { select: { course: { select: { examDate: true } } } }
+                    // La fecha del examen es el vencimiento del derecho de examen, y el
+                    // nombre va en la etiqueta: la matrícula es por curso (FIN-19).
+                    enrollment: { select: { course: { select: { examDate: true, name: true, level: true } } } },
+                    // La cuota de una salida se nombra con la salida (FEAT-36).
+                    outing: { select: { name: true } }
                 }
             }
         }
@@ -39,7 +45,8 @@ export default async function StudentAdministrationPage() {
     if (!student) redirect("/login");
 
     // Doble verificación de edad (Seguridad)
-    const isMinor = student.birthDate ? ageOn(student.birthDate) < 18 : false;
+    // Sin fecha de nacimiento cuenta como menor: escribir la dirección no saltea el menú.
+    const isMinor = isMinorStudent(student.birthDate);
 
     if (isMinor) {
         redirect("/dashboard");

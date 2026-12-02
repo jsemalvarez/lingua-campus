@@ -1,6 +1,7 @@
 "use client";
 
 import { Card } from "@/components/ui/Card";
+import { familyCourseName } from "@/lib/courseLabel";
 import {
     Clock,
     Wallet,
@@ -10,20 +11,121 @@ import {
     AlertCircle,
     History,
     GraduationCap,
-    PenTool
+    PenTool,
+    PenLine
 } from "lucide-react";
 import { cn, getMonthName } from "@/lib/utils";
 import Link from "next/link";
 import { formatDate } from "@/lib/dates";
 
-import { GuardianAttendanceChart } from "./GuardianAttendanceChart";
+interface StudentAttendanceData {
+    studentId: string;
+    studentName: string;
+    /** Las últimas 10 marcas, de la más reciente a la más vieja. */
+    attendances: { id: string; status: string; date: Date | string; topic: string | null }[];
+}
+
+const SEGMENT_COLOR: Record<string, string> = {
+    PRESENT: "bg-emerald-500",
+    LATE: "bg-amber-400",
+    JUSTIFIED: "bg-blue-400",
+    ABSENT: "bg-rose-500",
+};
+
+const STATUS_LABEL: Record<string, string> = {
+    PRESENT: "Presente",
+    LATE: "Tarde",
+    JUSTIFIED: "Ausente, justificado",
+    ABSENT: "Ausente",
+};
+
+/**
+ * La asistencia de un hijo: el porcentaje, una raya por clase —de la más vieja,
+ * a la izquierda, a la más reciente— y las clases a las que faltó. Reemplaza al
+ * anillo, que ocupaba 200 px para un número y mostraba 3 de las 10 clases que
+ * anunciaba. Diseño elegido en el lienzo «Asistencia del tutor», variante B.
+ * Ver BUG-21.
+ *
+ * «Tarde» cuenta como presente, como contaba el anillo.
+ */
+function StudentAttendance({ data, showName, divided }: { data: StudentAttendanceData; showName: boolean; divided: boolean }) {
+    const total = data.attendances.length;
+    const present = data.attendances.filter((a) => a.status === "PRESENT" || a.status === "LATE").length;
+    const missed = data.attendances.filter((a) => a.status === "ABSENT" || a.status === "JUSTIFIED");
+    const oldestFirst = [...data.attendances].reverse();
+
+    return (
+        <div className={cn(divided && "border-t border-slate-800 pt-6")}>
+            {showName && <p className="font-bold text-sm text-slate-100">{data.studentName}</p>}
+            <p className="text-[11px] text-slate-400 font-medium uppercase tracking-widest mt-1">
+                {total === 0 ? "Todavía sin asistencia tomada" : total === 1 ? "Última clase" : `Últimas ${total} clases`}
+            </p>
+
+            {total > 0 && (
+                <>
+                    <div className="flex items-baseline gap-2.5 mt-3">
+                        <span className="text-2xl font-black tracking-tight">{Math.round((present / total) * 100)}%</span>
+                        <span className="text-xs font-medium text-slate-400">
+                            {present} de {total} {present === 1 ? "presente" : "presentes"}
+                        </span>
+                    </div>
+
+                    <div
+                        role="img"
+                        aria-label={`Asistencia: ${present} de ${total} clases, de la más vieja a la más reciente`}
+                        className="flex gap-1 mt-3"
+                    >
+                        {oldestFirst.map((att) => (
+                            <span
+                                key={att.id}
+                                title={`${formatDate(att.date, "day", "dayMonth")} · ${att.topic || "Clase"} · ${STATUS_LABEL[att.status] ?? "Ausente"}`}
+                                className={cn("flex-1 h-3.5 rounded", SEGMENT_COLOR[att.status] ?? "bg-rose-500")}
+                            />
+                        ))}
+                    </div>
+                    <div className="flex justify-between text-[11px] font-medium text-slate-400 mt-1.5">
+                        <span>{formatDate(oldestFirst[0].date, "day", "dayMonth")}</span>
+                        <span>{formatDate(data.attendances[0].date, "day", "dayMonth")}</span>
+                    </div>
+
+                    {missed.length === 0 ? (
+                        <p className="mt-4 text-xs font-semibold text-emerald-400">No faltó a ninguna de estas clases.</p>
+                    ) : (
+                        <div className="mt-4 space-y-2.5">
+                            <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Faltó a</p>
+                            {missed.map((att) => (
+                                <div key={att.id} className="flex items-center gap-2 text-xs font-semibold min-w-0">
+                                    <span className={cn("w-2 h-2 rounded-full shrink-0", att.status === "JUSTIFIED" ? "bg-blue-400" : "bg-rose-500")} />
+                                    {/* La fecha delante del tema: «Culture» sólo se leía como una
+                                        categoría, no como el tema de una clase. */}
+                                    <span className="text-slate-400 shrink-0 w-11">{formatDate(att.date, "day", "dayMonth")}</span>
+                                    <span className="text-slate-300 truncate">{att.topic || "Clase"}</span>
+                                    {att.status === "JUSTIFIED" && <span className="text-blue-300 shrink-0">justificada</span>}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </>
+            )}
+        </div>
+    );
+}
+
+interface PendingReportsData {
+    studentId: string;
+    studentName: string;
+    courseLabel: string;
+    /** Del primer período al último. */
+    reports: { id: string; label: string }[];
+}
 
 interface GuardianDashboardViewProps {
     guardianName: string;
     instituteName: string;
     students: any[];
     upcomingLessons: any[];
-    recentAttendances: any[];
+    attendanceByStudent: StudentAttendanceData[];
+    pendingReports: PendingReportsData[];
     recentGrades: any[];
     totalDebt: number;
 }
@@ -33,17 +135,19 @@ export function GuardianDashboardView({
     instituteName,
     students,
     upcomingLessons,
-    recentAttendances,
+    attendanceByStudent,
+    pendingReports,
     recentGrades,
     totalDebt
 }: GuardianDashboardViewProps) {
     const firstName = guardianName.split(" ")[0];
+    const pendingCount = pendingReports.reduce((acc, kid) => acc + kid.reports.length, 0);
 
     // Lógica del Saludo Narrativo
     let narrativeGreeting = "Con gusto te presentamos el desempeño académico de los estudiantes.";
     if (students.length === 1) {
         const s = students[0];
-        const courseName = s.enrollments?.[0]?.course?.level || s.enrollments?.[0]?.course?.name || "sus estudios";
+        const courseName = s.enrollments?.[0]?.course ? familyCourseName(s.enrollments[0].course) : "sus estudios";
         narrativeGreeting = `Con gusto te presentamos el desempeño académico de ${s.name.split(" ")[0]} en el curso ${courseName}.`;
     } else if (students.length === 2) {
         narrativeGreeting = `Con gusto te presentamos el desempeño académico de ${students[0].name.split(" ")[0]} y ${students[1].name.split(" ")[0]}.`;
@@ -90,16 +194,74 @@ export function GuardianDashboardView({
                 <div className="grid lg:grid-cols-3 gap-8 items-start">
                     
                     {/* LEFT COLUMN (Span 2): Recent Performance */}
-                    <div className="lg:col-span-2 space-y-6">
+                    <div className="min-w-0 lg:col-span-2 space-y-6">
                         <Card className="p-6 md:p-8 border-none shadow-xl bg-card rounded-3xl relative overflow-hidden">
                             <div className="mb-6">
                                 <h3 className="font-extrabold text-2xl flex items-center gap-3 tracking-tight">
                                     Rendimiento Reciente
                                 </h3>
                                 <p className="text-sm text-muted-foreground font-medium mt-1">
-                                    Resumen de los últimos componentes evaluados.
+                                    {pendingCount > 0
+                                        ? "Los informes que faltan firmar y las últimas notas."
+                                        : "Resumen de los últimos componentes evaluados."}
                                 </p>
                             </div>
+
+                            {/* Los informes para firmar, arriba de las notas (FEAT-32, B).
+                                Un renglón por hijo y un botón por período, que abre
+                                Progreso en ese informe. Diseño elegido en el lienzo
+                                «Informes para firmar en el panel del tutor», variante B.
+                                El texto no apura ni nombra al instituto: cuenta qué hay
+                                y dónde se firma. */}
+                            {pendingCount > 0 && (
+                                <div className="mb-6 p-4 sm:p-6 rounded-2xl bg-primary/5 border border-primary/30 space-y-4">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <span className="flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest">
+                                            <PenLine size={16} /> Para firmar
+                                        </span>
+                                        <span className="text-xs font-semibold text-muted-foreground">
+                                            {pendingCount === 1 ? "1 informe" : `${pendingCount} informes`}
+                                        </span>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground leading-relaxed">
+                                        Ya están para leer. Al final de cada uno podés confirmar con tu firma.
+                                    </p>
+                                    <div className="space-y-3">
+                                        {pendingReports.map((kid) => (
+                                            <div key={kid.studentId} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 p-3.5 sm:px-4 bg-background border border-border/40 rounded-2xl">
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-black shrink-0">
+                                                        {kid.studentName.charAt(0)}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <p className="font-bold text-sm truncate">{kid.studentName}</p>
+                                                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground truncate">{kid.courseLabel}</p>
+                                                    </div>
+                                                </div>
+                                                <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end gap-2">
+                                                    {kid.reports.map((report) => (
+                                                        <Link
+                                                            key={report.id}
+                                                            href={`/guardian/academics?informe=${report.id}`}
+                                                            aria-label={`Leer y firmar el informe del ${report.label} de ${kid.studentName.split(" ")[0]}`}
+                                                            className="flex items-center justify-center gap-1.5 h-11 px-3 sm:px-3.5 min-w-0 rounded-xl bg-primary/10 border border-primary/40 text-primary text-[13px] font-bold hover:bg-primary/20 transition-colors"
+                                                        >
+                                                            <span className="truncate">{report.label}</span>
+                                                            {/* En el celular la flecha no entra: con ella, «1° Trimestre»
+                                                                se cortaba en dos columnas de 108 px. */}
+                                                            <ChevronRight size={14} className="shrink-0 hidden sm:block" />
+                                                        </Link>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {pendingCount > 0 && (
+                                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-4">Últimas notas</p>
+                            )}
 
                             <div className="space-y-4">
                                 {recentGrades.length === 0 ? (
@@ -135,49 +297,28 @@ export function GuardianDashboardView({
                         </Card>
                     </div>
 
-                    {/* RIGHT COLUMN (Span 1): Sidebar components */}
-                    <div className="space-y-6">
+                    {/* RIGHT COLUMN (Span 1): Sidebar components.
+                        `min-w-0`: sin él, el tema más largo de una clase —que va en
+                        una línea y se corta con «…»— ensanchaba la columna y la
+                        página se corría de costado en el celular. */}
+                    <div className="min-w-0 space-y-6">
                         
-                        {/* Attendance Card (Dark Mode Style) */}
+                        {/* Attendance Card (Dark Mode Style).
+                            Un bloque por hijo, titulado por lo que mide: las últimas
+                            clases con asistencia tomada. Antes decía «Período
+                            Académico Actual» y eran las últimas 10 marcas, de los
+                            hijos mezclados. Ver BUG-21. */}
                         <Card className="p-6 border-none shadow-xl bg-slate-900 text-slate-50 dark:bg-slate-950 rounded-3xl relative overflow-hidden">
-                            <div className="flex items-center justify-between mb-4">
-                                <div>
-                                    <h3 className="font-extrabold text-xl tracking-tight">Asistencia</h3>
-                                    <p className="text-[11px] text-slate-400 font-medium uppercase tracking-widest mt-1">
-                                        Período Académico Actual
-                                    </p>
-                                </div>
-                            </div>
-                            
-                            {/* Graphic Space or Text */}
-                            <div className="h-32 mb-4 -mx-2">
-                                {/* Modificamos el gráfico para que pase los estilos o usamos solo texto si el gráfico es difícil de oscurecer */}
-                                <GuardianAttendanceChart recentAttendances={recentAttendances || []} />
-                            </div>
+                            <h3 className="font-extrabold text-xl tracking-tight mb-4">Asistencia</h3>
 
-                            <div className="space-y-2.5">
-                                {recentAttendances.slice(0,3).map((att) => (
-                                    <div key={att.id} className="flex items-center justify-between text-xs font-semibold">
-                                        <div className="flex items-center gap-2">
-                                            <div className={cn(
-                                                "w-2 h-2 rounded-full",
-                                                att.status === "PRESENT" ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]" :
-                                                att.status === "LATE" ? "bg-amber-400" :
-                                                att.status === "JUSTIFIED" ? "bg-blue-400" :
-                                                "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]"
-                                            )} />
-                                            <span className="text-slate-300 truncate max-w-[140px] relative top-[1px]">{att.topic || "Clase pasada"}</span>
-                                        </div>
-                                        <div className={cn(
-                                            "text-right",
-                                            att.status === "PRESENT" ? "text-emerald-400" :
-                                            att.status === "LATE" ? "text-amber-400" :
-                                            att.status === "JUSTIFIED" ? "text-blue-400" :
-                                            "text-rose-400"
-                                        )}>
-                                            {att.status === "PRESENT" ? "Presente" : att.status === "LATE" ? "Tarde" : att.status === "JUSTIFIED" ? "Justifi." : "Ausente"}
-                                        </div>
-                                    </div>
+                            <div className="space-y-6">
+                                {attendanceByStudent.map((s, i) => (
+                                    <StudentAttendance
+                                        key={s.studentId}
+                                        data={s}
+                                        showName={attendanceByStudent.length > 1}
+                                        divided={i > 0}
+                                    />
                                 ))}
                             </div>
                         </Card>
@@ -224,7 +365,7 @@ export function GuardianDashboardView({
                             </h3>
                             
                             <h2 className={cn("text-2xl font-black tracking-tight", totalDebt > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400")}>
-                                {totalDebt > 0 ? `$${totalDebt.toLocaleString()}` : "Pagado"}
+                                {totalDebt > 0 ? `$${totalDebt.toLocaleString("es-AR")}` : "Pagado"}
                             </h2>
                             
                             <p className="text-[11px] text-muted-foreground font-medium mt-1 mb-4">

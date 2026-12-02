@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { familyCourseName } from "@/lib/courseLabel";
 import { Card } from "@/components/ui/Card";
 import {
     GraduationCap,
@@ -27,23 +28,33 @@ interface GuardianAcademicsViewProps {
     /** Id del tutor que está mirando, para saber si le toca firmar (FEAT-09). */
     viewerId: string;
     signatureReference: any;
+    /** El informe con el que abre, si se llegó desde «Para firmar» de la portada (FEAT-32). */
+    initialReportId?: string;
 }
 
 export function GuardianAcademicsView({
     students,
     viewerId,
-    signatureReference
+    signatureReference,
+    initialReportId
 }: GuardianAcademicsViewProps) {
-    const [selectedStudentId, setSelectedStudentId] = useState(students[0]?.id || "");
+    // Abre en el hijo del informe pedido; si no es de ninguno, en el primero.
+    const [selectedStudentId, setSelectedStudentId] = useState(
+        students.find(s => (s.studentReports || []).some((r: { id: string }) => r.id === initialReportId))?.id
+            || students[0]?.id
+            || ""
+    );
 
     const currentStudent = students.find(s => s.id === selectedStudentId);
 
     if (!currentStudent) return null;
 
     // Computed Properties para el estudiante actual
+    // Vienen el que se cursa y el que terminó, primero el que se cursa (FIN-37).
     const enrollments = currentStudent.enrollments || [];
     const activeCourse = enrollments[0]?.course;
     const hasEnrollment = enrollments.length > 0;
+    const courseFinished = enrollments[0]?.status === "FINISHED";
 
     const attendances = currentStudent.attendances || [];
     const grades = currentStudent.grades || [];
@@ -104,10 +115,11 @@ export function GuardianAcademicsView({
                 instituteName={currentStudent.institute?.name}
                 viewer={{ id: viewerId, isStudent: false }}
                 signatureReference={signatureReference}
+                initialReportId={initialReportId}
             />
 
             {/* ROW 1: Proficiency & Course Summary Layer */}
-            <div className="grid lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <Card className="lg:col-span-2 p-6 border-y-0 border-r-0 border-l-4 border-l-primary shadow-lg bg-gradient-to-r from-card to-card/50 relative overflow-hidden rounded-[2rem]">
                     <div className="absolute top-0 right-0 p-8 opacity-5">
                         <GraduationCap size={150} />
@@ -115,8 +127,11 @@ export function GuardianAcademicsView({
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         {hasEnrollment ? (
                             <div>
-                                <span className="text-xs font-black uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full mb-3 inline-block">
-                                    Curso Activo
+                                <span className={cn(
+                                    "text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full mb-3 inline-block",
+                                    courseFinished ? "text-muted-foreground bg-muted" : "text-primary bg-primary/10"
+                                )}>
+                                    {courseFinished ? "Curso terminado" : "Curso Activo"}
                                 </span>
                                 <h2 className="text-3xl font-black mb-1">{activeCourse?.level || activeCourse?.name}</h2>
                                 <p className="text-muted-foreground font-medium flex items-center gap-2">
@@ -176,7 +191,9 @@ export function GuardianAcademicsView({
             </div>
 
             {/* ROW 2 & 3: GRID TETRIS LAYOUT */}
-            <div className={cn("grid lg:grid-cols-2 gap-8 items-stretch", !hasEnrollment && "opacity-60")}>
+            {/* `grid-cols-1` y no sólo `grid`: la columna implícita crece con el tema más
+                largo, que va en un renglón, y en el celular corría la página (BUG-37). */}
+            <div className={cn("grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch", !hasEnrollment && "opacity-60")}>
                 
                 {/* COLUMN LEFT: Próximas Clases (Tall) */}
                 <Card className="p-8 border-y-0 border-r-0 border-l-4 border-l-primary shadow-lg bg-card rounded-[2rem] flex flex-col h-full min-h-[680px]">
@@ -249,7 +266,7 @@ export function GuardianAcademicsView({
                                                 </div>
                                             </div>
                                             <span className={cn(
-                                                "text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full",
+                                                "shrink-0 ml-3 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full",
                                                 att.status === "ABSENT" ? "bg-rose-500/10 text-rose-600" : "bg-amber-500/10 text-amber-600"
                                             )}>
                                                 {att.status === "LATE" ? "Tarde" : "Falta"}
@@ -281,7 +298,7 @@ export function GuardianAcademicsView({
                                             <div className="min-w-0 pr-4">
                                                 <p className="font-black text-sm truncate">{grade.lesson.topic}</p>
                                                 <p className="text-[10px] font-bold text-muted-foreground/80 uppercase tracking-widest mt-1">
-                                                    {formatDate(grade.createdAt, "moment", "numericDayMonth")} • {grade.lesson.course.level || grade.lesson.course.name}
+                                                    {formatDate(grade.createdAt, "moment", "numericDayMonth")} • {familyCourseName(grade.lesson.course)}
                                                 </p>
                                             </div>
                                             <div className="shrink-0 text-right">

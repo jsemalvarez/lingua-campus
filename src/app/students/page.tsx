@@ -44,7 +44,8 @@ export default async function StudentsPage(props: PageProps) {
     // Build the query where clause
     const whereClause: import("@prisma/client").Prisma.StudentWhereInput = { 
         instituteId: user.instituteId, 
-        status: isPreEnrolledTab ? "PRE_INSCRIBED" : (isInactiveTab ? "DELETED" : "ACTIVE")
+        // El eliminado no aparece en ninguna pestaña (ARQ-20).
+        status: isPreEnrolledTab ? "PRE_INSCRIBED" : (isInactiveTab ? "ARCHIVED" : "ACTIVE")
     };
 
     // If teacher, restrict to students enrolled in their active courses
@@ -232,14 +233,16 @@ export default async function StudentsPage(props: PageProps) {
                             <UserPlus size={32} />
                         </div>
                         <h3 className="text-xl font-bold mb-2">
-                            {query ? "Sin resultados" : "Sin estudiantes"}
+                            {query ? "Sin resultados" : isInactiveTab ? "Sin archivados" : "Sin estudiantes"}
                         </h3>
                         <p className="text-muted-foreground text-sm max-w-sm mx-auto mb-6">
                             {query
                                 ? "No se encontraron estudiantes que coincidan con la búsqueda."
-                                : "Aún no has registrado ningún estudiante en tu instituto."}
+                                : isInactiveTab
+                                    ? "Cuando archives a un alumno desde su ficha, aparece acá."
+                                    : "Aún no has registrado ningún estudiante en tu instituto."}
                         </p>
-                        {!query && (
+                        {!query && !isInactiveTab && (
                             <Link href="/students/new">
                                 <Button className="premium-gradient">Registrar el primero</Button>
                             </Link>
@@ -254,7 +257,7 @@ export default async function StudentsPage(props: PageProps) {
                                         <tr className="bg-muted/30 border-b border-border/50">
                                             <th className="px-3 sm:px-6 py-4 text-xs font-bold text-muted-foreground uppercase tracking-wider">Nombre del Alumno</th>
                                             <th className="px-3 sm:px-6 py-4 text-xs font-bold text-muted-foreground uppercase tracking-wider">Contacto</th>
-                                            <th className="hidden lg:table-cell px-3 sm:px-6 py-4 text-xs font-bold text-muted-foreground uppercase tracking-wider">{isActiveTab ? "Ingreso" : "Baja"}</th>
+                                            <th className="hidden lg:table-cell px-3 sm:px-6 py-4 text-xs font-bold text-muted-foreground uppercase tracking-wider">Ingreso</th>
                                             <th className="hidden lg:table-cell px-3 sm:px-6 py-4 text-xs font-bold text-muted-foreground uppercase tracking-wider text-right">Acciones</th>
                                         </tr>
                                     </thead>
@@ -334,6 +337,22 @@ export default async function StudentsPage(props: PageProps) {
                                                                     </div>
                                                                 );
                                                             })()}
+
+                                                            {/* Debajo de 1024 px la columna de acciones no se ve, y en
+                                                                Archivados es el único lugar para restaurar y eliminar:
+                                                                en pantallas angostas van acá, siempre a la vista. */}
+                                                            {!isActiveTab && (
+                                                                <div className="lg:hidden mt-2">
+                                                                    <StudentListActions
+                                                                        studentId={student.id}
+                                                                        studentName={student.name}
+                                                                        isActive={false}
+                                                                        status={student.status}
+                                                                        statusBeforeArchive={student.statusBeforeArchive}
+                                                                        layout="inline"
+                                                                    />
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </td>
@@ -384,6 +403,7 @@ export default async function StudentsPage(props: PageProps) {
                                                         studentName={student.name} 
                                                         isActive={isActiveTab} 
                                                         status={student.status}
+                                                        statusBeforeArchive={student.statusBeforeArchive}
                                                     />
                                                 </td>
                                             </tr>

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { CheckCircle, AlertCircle, Wallet } from "lucide-react";
 import { EntitySearch } from "./EntitySearch";
 import { formatCurrency, getMonthName } from "@/lib/utils";
+import { feeAfterPayment, paymentProblem } from "@/lib/feePayment";
 
 interface StudentListOption {
     id: string;
@@ -19,14 +20,16 @@ interface PendingFeeOption {
     year: number;
     month: number;
     enrollment?: { course?: { name?: string | null } | null } | null;
+    outing?: { name: string } | null;
 }
 
 /**
  * Cómo se nombra una cuota en esta pantalla. La matrícula lleva el curso al lado
  * porque es por curso: un alumno con dos cursos tiene dos matrículas del mismo
- * año y sin eso son indistinguibles al cobrar.
+ * año y sin eso son indistinguibles al cobrar. La salida, con su nombre (FEAT-36).
  */
 function feeLabel(f: PendingFeeOption): string {
+    if (f.type === "OUTING") return f.outing?.name ?? `Salida ${f.year}`;
     if (f.type === "ENROLLMENT") {
         return `Matrícula ${f.year}${f.enrollment?.course?.name ? ` - ${f.enrollment.course.name}` : ""}`;
     }
@@ -34,14 +37,39 @@ function feeLabel(f: PendingFeeOption): string {
     return `Cuota ${getMonthName(f.month)} ${f.year} - ${f.enrollment?.course?.name || "Sin curso"}`;
 }
 
-export function RegisterFeeForm({ students }: { students: StudentListOption[] }) {
+const DISCOUNT_OVER_AMOUNT = "El descuento no puede ser mayor que el importe de la cuota que se paga.";
+const FULL_DISCOUNT = "La cuota queda saldada con un descuento del 100%. No entra plata a la caja.";
+
+/**
+ * En qué estado queda la cuota. Antes la pantalla decía "Se cancela parte de la
+ * deuda" tanto si la saldaba como si la dejaba debiendo, y así pasó el cobro del
+ * 03/08 que dejó julio a medio pagar sin que nadie lo notara. Ver FIN-32.
+ */
+function feeStateText(remaining: number, surplus: number): string {
+    if (surplus > 0) return `La cuota queda saldada, y $${formatCurrency(surplus)} van al saldo a favor del alumno.`;
+    if (remaining > 0) return `Quedan $${formatCurrency(remaining)} pendientes de la cuota.`;
+    return "La cuota queda saldada.";
+}
+
+/**
+ * El cobro de siempre. Desde una salida (FEAT-36) se abre con el alumno y la cuota
+ * ya elegidos (`initialStudent`, `initialFeeId`), y avisa cuando grabó (`onPaid`)
+ * para que la salida se actualice.
+ */
+export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid }: {
+    students: StudentListOption[];
+    initialStudent?: StudentListOption;
+    initialFeeId?: string;
+    onPaid?: () => void;
+}) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const [status, setStatus] = useState<"idle" | "success" | "error" | "credit">("idle");
     const [errorMsg, setErrorMsg] = useState("");
     const [creditMsg, setCreditMsg] = useState("");
+    const [successMsg, setSuccessMsg] = useState("");
 
-    const [selectedStudent, setSelectedStudent] = useState<StudentListOption | null>(null);
+    const [selectedStudent, setSelectedStudent] = useState<StudentListOption | null>(initialStudent ?? null);
     const [pendingFees, setPendingFees] = useState<any[]>([]);
     const [selectedFeeId, setSelectedFeeId] = useState("");
     const [isLoadingFees, setIsLoadingFees] = useState(false);
@@ -53,6 +81,14 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
     const [surcharge, setSurcharge] = useState<number>(0);
     const [discount, setDiscount] = useState<number>(0);
     
+    // Desde un diálogo (`onPaid`): «Pago registrado» queda 2 s y se cierra. Corre
+    // cuando el aviso ya se mostró, que es cuando la pantalla de atrás ya está al día.
+    useEffect(() => {
+        if (status !== "success" || !onPaid) return;
+        const timer = setTimeout(onPaid, 2000);
+        return () => clearTimeout(timer);
+    }, [status, onPaid]);
+
     // Auto-select fee and populate base amount
     useEffect(() => {
         if (selectedFeeId && pendingFees.length > 0) {
@@ -60,6 +96,9 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
             if (fee) {
                 setBaseAmount(fee.originalAmount - fee.paidAmount);
             }
+        } else {
+            // Sin cuota elegida no queda el importe de la anterior.
+            setBaseAmount(0);
         }
     }, [selectedFeeId, pendingFees]);
 
@@ -83,9 +122,12 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
         if (res.success) {
             setPendingFees(res.fees || []);
             setStudentCredit(res.creditBalance || 0);
-            if (res.fees?.[0]) {
-                setSelectedFeeId(res.fees[0].id);
-            }
+            // La deuda más vieja, o ninguna si está al día: lo que todavía no venció
+            // lo elige quien cobra (FIN-35). Salvo que se haya elegido afuera, y
+            // sólo para ese alumno: si se cambia de alumno, se elige como siempre.
+            const preferred = initialStudent && studentId === initialStudent.id ? initialFeeId : undefined;
+            const fees = (res.fees || []) as { id: string }[];
+            setSelectedFeeId(preferred && fees.some(f => f.id === preferred) ? preferred : res.suggestedFeeId ?? "");
         }
         setIsLoadingFees(false);
     }
@@ -130,12 +172,17 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
             return;
         }
 
-        if (totalToCollect < 0) {
+        // Antes se chequeaba `totalToCollect < 0`, que no se cumplía nunca: el total
+        // sale de un `Math.max(0, ...)`. Un descuento que se comía todo terminaba en
+        // el "Datos del pago inválidos" del servidor. Ver FIN-32.
+        if (problem) {
             setStatus("error");
-            setErrorMsg("El monto total a cobrar no puede ser negativo");
+            setErrorMsg(problem);
             return;
         }
 
+        const label = feeLabel(selectedFee);
+        const settledByDiscount = isFullDiscount;
         formData.append("feeId", selectedFeeId);
         // We overwrite 'amount' to be the exact cash collected (Total a Cobrar)
         formData.set("amount", totalToCollect.toString());
@@ -145,6 +192,20 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
         startTransition(async () => {
             const result = await createPaymentAction(formData);
             if (result.success) {
+                const message = `Pago registrado: ${label}. ${settledByDiscount ? FULL_DISCOUNT : feeStateText(result.remaining ?? 0, result.surplus ?? 0)}`;
+                if (onPaid) {
+                    // Desde la salida: el cobro revalida y su respuesta trae la salida
+                    // nueva, pero el resultado llega antes que la página. Dentro de la
+                    // transición, el aviso sale cuando la salida nueva ya está atrás, y
+                    // el diálogo se cierra 2 s después (el efecto de arriba). Con el
+                    // aviso antes, se cerraba mostrando los números viejos.
+                    startTransition(() => {
+                        setSuccessMsg(message);
+                        setStatus("success");
+                    });
+                    return;
+                }
+                setSuccessMsg(message);
                 setStatus("success");
                 setTimeout(() => {
                     setStatus("idle");
@@ -162,7 +223,18 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
         });
     };
 
-    const totalToCollect = Math.max(0, baseAmount + surcharge - discount);
+    const selectedFee = pendingFees.find(f => f.id === selectedFeeId);
+    const rawTotal = baseAmount + surcharge - discount;
+    const totalToCollect = Math.max(0, rawTotal);
+    // Cómo queda la cuota si se confirma, con la misma cuenta y las mismas reglas
+    // que el servidor al grabar: lo que se anuncia acá es lo que pasa.
+    const payment = { amount: totalToCollect, discount, surcharge };
+    const problem = !selectedFee ? null
+        : rawTotal < 0 ? DISCOUNT_OVER_AMOUNT
+        : paymentProblem(selectedFee, payment);
+    const outcome = selectedFee && !problem ? feeAfterPayment(selectedFee, payment) : null;
+    // El único cobro de $0 que pasa las reglas: el descuento del 100%.
+    const isFullDiscount = !!outcome && totalToCollect === 0;
 
     return (
         <form id="fee-form" action={handleSubmit} className="space-y-4">
@@ -194,12 +266,18 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
                                 onChange={(e) => setSelectedFeeId(e.target.value)}
                                 className="w-full px-4 py-2 rounded-lg border border-input bg-background/50 text-sm outline-none shadow-sm focus:ring-2 focus:ring-emerald-500/20"
                             >
+                                {!selectedFeeId && <option value="">Elegí qué se paga…</option>}
                                 {pendingFees.map(f => (
                                     <option key={f.id} value={f.id}>
-                                        {feeLabel(f)} (${(f.originalAmount - f.paidAmount).toLocaleString()} pendientes)
+                                        {feeLabel(f)} (${formatCurrency(f.originalAmount - f.paidAmount)} pendientes)
                                     </option>
                                 ))}
                             </select>
+                        )}
+                        {!isLoadingFees && pendingFees.length > 0 && !selectedFeeId && (
+                            <p className="text-xs text-muted-foreground">
+                                Está al día: lo que figura todavía no venció.
+                            </p>
                         )}
                     </div>
 
@@ -212,7 +290,7 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
                                 </div>
                                 <div>
                                     <p className="text-[10px] font-bold uppercase tracking-wider text-blue-600/70 dark:text-blue-400/70">Saldo a Favor</p>
-                                    <p className="text-sm font-bold text-blue-700 dark:text-blue-300">${studentCredit.toLocaleString()}</p>
+                                    <p className="text-sm font-bold text-blue-700 dark:text-blue-300">${studentCredit.toLocaleString("es-AR")}</p>
                                 </div>
                             </div>
                             <Button 
@@ -231,7 +309,7 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
 
             <div className="space-y-4">
                 <div className="space-y-1.5">
-                    <label className="text-sm font-semibold">Monto a cancelar de la deuda ($)</label>
+                    <label className="text-sm font-semibold">Importe de la cuota que se paga ($)</label>
                     <input 
                         type="number" 
                         min="1" 
@@ -270,20 +348,24 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
 
             <div className="p-4 bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-900/30 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
-                    <span className="font-semibold text-emerald-900 dark:text-emerald-100 italic text-sm">Base + Recargo - Desc:</span>
+                    <span className="font-semibold text-emerald-900 dark:text-emerald-100 text-sm">Total a cobrar</span>
                     <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
-                        ${totalToCollect.toLocaleString()}
+                        ${formatCurrency(totalToCollect)}
                     </span>
                 </div>
-                {selectedFeeId && (
+                {selectedFee && baseAmount > 0 && (
                     <div className="pt-2 border-t border-emerald-200/30">
-                        {totalToCollect > (pendingFees.find(f => f.id === selectedFeeId)?.originalAmount - pendingFees.find(f => f.id === selectedFeeId)?.paidAmount) ? (
-                            <p className="text-[10px] text-amber-600 font-bold flex items-center gap-1.5">
-                                <AlertCircle size={12} /> El excedente de ${(totalToCollect - (pendingFees.find(f => f.id === selectedFeeId).originalAmount - pendingFees.find(f => f.id === selectedFeeId).paidAmount)).toLocaleString()} se guardará como Saldo a Favor.
+                        {!outcome ? (
+                            <p className="text-sm text-red-600 dark:text-red-400 font-semibold flex items-start gap-1.5">
+                                <AlertCircle size={16} className="mt-0.5 shrink-0" /> {problem}
+                            </p>
+                        ) : outcome.settled && outcome.surplus === 0 ? (
+                            <p className="text-sm text-emerald-700 dark:text-emerald-300 font-semibold flex items-start gap-1.5">
+                                <CheckCircle size={16} className="mt-0.5 shrink-0" /> {isFullDiscount ? FULL_DISCOUNT : feeStateText(outcome.remaining, outcome.surplus)}
                             </p>
                         ) : (
-                            <p className="text-[10px] text-muted-foreground flex items-center gap-1.5 font-medium">
-                                <CheckCircle size={12} /> Se cancela parte de la deuda.
+                            <p className="text-sm text-amber-700 dark:text-amber-400 font-semibold flex items-start gap-1.5">
+                                <AlertCircle size={16} className="mt-0.5 shrink-0" /> {feeStateText(outcome.remaining, outcome.surplus)}
                             </p>
                         )}
                     </div>
@@ -308,7 +390,7 @@ export function RegisterFeeForm({ students }: { students: StudentListOption[] })
 
             {status === "success" && (
                 <div className="flex items-center gap-2 p-3 mt-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-sm font-medium animate-in">
-                    <CheckCircle size={16} /> Pago registrado exitosamente
+                    <CheckCircle size={16} className="shrink-0" /> {successMsg}
                 </div>
             )}
 

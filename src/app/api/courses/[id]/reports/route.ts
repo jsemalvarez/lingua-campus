@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import prisma from "@/lib/prisma";
 import { instituteMonth } from "@/lib/dates";
 import { INSTITUTE_ADMINS, INSTITUTE_STAFF, requireRole } from "@/lib/authz";
+import { userMessageFor } from "@/lib/errors/report";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
 
 export async function GET(
     req: NextRequest,
@@ -36,9 +39,9 @@ export async function GET(
             ? parseInt(searchParams.get("year")!) 
             : instituteMonth().year;
 
-        // Count active enrolled students
+        // Los que cursaron, como la planilla: el curso finalizado no queda en 0 (FIN-37).
         const totalStudents = await prisma.enrollment.count({
-            where: { courseId, status: "ACTIVE" }
+            where: { courseId, status: { in: [...COURSE_MEMBER_STATUSES] }, student: NOT_DELETED }
         });
 
         // Find linked report templates
@@ -123,8 +126,10 @@ export async function GET(
         });
 
     } catch (error: any) {
-        console.error("GET Course Reports Error:", error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json(
+            { error: await userMessageFor(error, "No se pudieron cargar los informes del curso. Probá de nuevo en un momento.", { action: "informes.listar-del-curso" }) },
+            { status: 500 }
+        );
     }
 }
 
@@ -194,7 +199,9 @@ export async function POST(
         return NextResponse.json(linked, { status: 201 });
 
     } catch (error: any) {
-        console.error("POST Course Reports Error:", error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json(
+            { error: await userMessageFor(error, "No se pudo agregar el informe al curso. Probá de nuevo en un momento.", { action: "informes.vincular-al-curso" }) },
+            { status: 500 }
+        );
     }
 }

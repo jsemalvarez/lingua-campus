@@ -1,10 +1,12 @@
 "use server";
 
 import prisma from "@/lib/prisma";
+import { familyCourseName } from "@/lib/courseLabel";
 import { Prisma, UserRole } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { getAuthContext } from "@/lib/authz";
 import { supabaseClient } from "@/lib/supabase-client";
+import { UserError } from "@/lib/errors/userError";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CONTEXTO DE SESIÓN
@@ -29,7 +31,9 @@ type MessagingContext = {
  */
 async function getMessagingContext(): Promise<MessagingContext> {
     const ctx = await getAuthContext();
-    if (!ctx) throw new Error("No autorizado.");
+    // `UserError` y no `Error`: la campana de mensajes consulta sola, y una cuenta dada
+    // de baja o una sesión vencida con la pestaña abierta no es una falla (BUG-36).
+    if (!ctx) throw new UserError("No autorizado.");
 
     return {
         userId: ctx.userId,
@@ -52,6 +56,11 @@ async function getMessagingContext(): Promise<MessagingContext> {
  */
 function isFamily(ctx: MessagingContext): boolean {
     return ctx.isStudent || ctx.activeRole === "GUARDIAN";
+}
+
+/** La familia ve el curso por su nivel; el personal, por su nombre (`familyCourseName`). */
+function courseLabelFor(ctx: MessagingContext) {
+    return (course: { name: string; level: string | null }) => (isFamily(ctx) ? familyCourseName(course) : course.name);
 }
 
 /**
@@ -250,7 +259,9 @@ function previewOf(msg: {
  * sobre, que sí se consulta seguido, ya está escrito así.
  */
 export async function getThreadsForUser(query: InboxQuery = {}): Promise<InboxPage> {
-    const { userId, isStudent, instituteId, isAdmin } = await getMessagingContext();
+    const ctx = await getMessagingContext();
+    const { userId, isStudent, instituteId, isAdmin } = ctx;
+    const courseLabel = courseLabelFor(ctx);
 
     const participantWhere = isStudent ? { studentId: userId } : { userId };
 
@@ -272,7 +283,7 @@ export async function getThreadsForUser(query: InboxQuery = {}): Promise<InboxPa
         },
         orderBy: { updatedAt: "desc" },
         include: {
-            course: { select: { name: true } },
+            course: { select: { name: true, level: true } },
             student: { select: { id: true, name: true } },
             participants: {
                 include: {
@@ -326,7 +337,7 @@ export async function getThreadsForUser(query: InboxQuery = {}): Promise<InboxPa
             subject: thread.subject,
             type: thread.type,
             courseId: thread.courseId,
-            courseName: thread.course?.name ?? null,
+            courseName: thread.course ? courseLabel(thread.course) : null,
             studentId: thread.studentId,
             studentName: thread.student?.name ?? null,
             createdAt: thread.createdAt,
@@ -356,7 +367,7 @@ export async function getThreadsForUser(query: InboxQuery = {}): Promise<InboxPa
     const [courseRows, studentRows] = await Promise.all([
         prisma.messageThread.findMany({
             where: { ...scopeWhere, courseId: { not: null } },
-            select: { courseId: true, course: { select: { name: true } } },
+            select: { courseId: true, course: { select: { name: true, level: true } } },
             distinct: ["courseId"],
         }),
         prisma.messageThread.findMany({
@@ -372,7 +383,7 @@ export async function getThreadsForUser(query: InboxQuery = {}): Promise<InboxPa
         page,
         pageSize: INBOX_PAGE_SIZE,
         courses: courseRows
-            .map((r) => ({ id: r.courseId!, name: r.course?.name ?? "—" }))
+            .map((r) => ({ id: r.courseId!, name: r.course ? courseLabel(r.course) : "—" }))
             .sort((a, b) => a.name.localeCompare(b.name, "es")),
         students: studentRows
             .map((r) => ({ id: r.studentId!, name: r.student?.name ?? "—" }))
@@ -390,18 +401,19 @@ export async function getThread({
 }: {
     threadId: string;
 }): Promise<ThreadDetail | null> {
+    const ctx = await getMessagingContext();
     const {
         userId: currentUserId,
         isStudent,
         activeRole,
         instituteId,
         isAdmin,
-    } = await getMessagingContext();
+    } = ctx;
 
     const thread = await prisma.messageThread.findUnique({
         where: { id: threadId },
         include: {
-            course: { select: { name: true } },
+            course: { select: { name: true, level: true } },
             student: { select: { id: true, name: true } },
             participants: {
                 include: {
@@ -449,7 +461,7 @@ export async function getThread({
         subject: thread.subject,
         type: thread.type,
         courseId: thread.courseId,
-        courseName: thread.course?.name ?? null,
+        courseName: thread.course ? courseLabelFor(ctx)(thread.course) : null,
         studentId: thread.studentId,
         studentName: thread.student?.name ?? null,
         viewerIsStaff: !isStudent && activeRole !== "GUARDIAN",
@@ -616,6 +628,7 @@ export async function getFamilyRecipients(): Promise<FamilySubject[]> {
                 select: {
                     id: true,
                     name: true,
+                    level: true,
                     teacher: { select: { id: true, name: true, status: true, roles: true } },
                 },
             },
@@ -643,7 +656,7 @@ export async function getFamilyRecipients(): Promise<FamilySubject[]> {
 
         entry.courses.push({
             courseId: course.id,
-            courseName: course.name,
+            courseName: familyCourseName(course),
             teacherId: teacherActive ? teacher!.id : null,
             teacherName: teacherActive ? teacher!.name : null,
         });
@@ -685,7 +698,7 @@ export async function createFamilyThread({
     body: string;
 }): Promise<{ threadId: string }> {
     const ctx = await getMessagingContext();
-    if (!isFamily(ctx)) throw new Error("No tenés permiso para iniciar conversaciones.");
+    if (!isFamily(ctx)) throw new UserError("No tenés permiso para iniciar conversaciones.");
     if (!ctx.instituteId) throw new Error("Tu usuario no está asociado a un instituto.");
 
     const { userId, isStudent, activeRole, instituteId } = ctx;
@@ -737,6 +750,11 @@ export async function createFamilyThread({
         ? { studentId: userId, isAuthor: true, lastReadAt: new Date(), actingRole: "STUDENT" }
         : { userId, isAuthor: true, lastReadAt: new Date(), actingRole: activeRole };
 
+    // Al docente del curso se le escribe como docente: sin el rol, quien además
+    // es secretaria figuraba en el hilo como «Secretaría» (BUG-32). Del lado de
+    // administración no se sabe quién va a contestar, y el rol queda sin poner.
+    const recipientRole = destination === "TEACHER" ? "TEACHER" : null;
+
     const thread = await prisma.messageThread.create({
         data: {
             instituteId,
@@ -748,7 +766,10 @@ export async function createFamilyThread({
             studentId,
             updatedAt: new Date(),
             participants: {
-                create: [author, ...finalUserIds.map((id) => ({ userId: id, isAuthor: false }))],
+                create: [
+                    author,
+                    ...finalUserIds.map((id) => ({ userId: id, isAuthor: false, actingRole: recipientRole })),
+                ],
             },
             messages: {
                 create: {
@@ -808,7 +829,7 @@ export async function createThread({
     // `createFamilyThread`, que recalcula su alcance en vez de confiar en los
     // ids que le manden.
     if (isStudent || (!isAdmin && senderRole !== "TEACHER")) {
-        throw new Error("No tenés permiso para iniciar conversaciones.");
+        throw new UserError("No tenés permiso para iniciar conversaciones.");
     }
 
     if (!instituteId) {
@@ -949,7 +970,7 @@ export async function sendMessage({
         const canJoin =
             isAdmin && !!instituteId && thread?.instituteId === instituteId;
 
-        if (!canJoin) throw new Error("No tenés acceso a este hilo.");
+        if (!canJoin) throw new UserError("No tenés acceso a este hilo.");
 
         participant = await prisma.threadParticipant.create({
             data: {

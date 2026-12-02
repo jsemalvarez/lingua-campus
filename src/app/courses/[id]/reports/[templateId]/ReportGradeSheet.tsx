@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { instituteMonth } from "@/lib/dates";
+import { dayStartFromKey, formatDate, instituteMonth } from "@/lib/dates";
 import { useState, useEffect, useTransition } from "react";
 import { 
     Save, Send, Calendar, Clock, AlertTriangle, 
@@ -223,7 +223,7 @@ export function ReportGradeSheet({
                             toast.error("Por favor selecciona una fecha de programación.");
                             return;
                         }
-                        pubAtValue = new Date(publishDate).toISOString();
+                        pubAtValue = dayStartFromKey(publishDate).toISOString();
                     }
                 }
 
@@ -247,7 +247,7 @@ export function ReportGradeSheet({
                 } else if (publishType === "now") {
                     toast.success("¡Boletines publicados correctamente!");
                 } else {
-                    toast.success(`Boletines programados para el ${new Date(publishDate).toLocaleDateString()}`);
+                    toast.success(`Boletines programados para el ${formatDate(publishDate, "day", "numericFull")}`);
                 }
 
                 setIsPublishOpen(false);
@@ -278,7 +278,7 @@ export function ReportGradeSheet({
         if (isCurrentlyScheduled) {
             return (
                 <span className="px-3 py-1 bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400 font-bold rounded-xl text-xs uppercase flex items-center gap-1">
-                    <Clock size={14} /> Programado ({new Date(publishedAt!).toLocaleDateString()})
+                    <Clock size={14} /> Programado ({formatDate(publishedAt!, "moment", "numericFull")})
                 </span>
             );
         }

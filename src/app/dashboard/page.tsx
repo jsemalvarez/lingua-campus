@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { familyCourseName } from "@/lib/courseLabel";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import { headers } from "next/headers";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -21,7 +23,7 @@ import prisma from "@/lib/prisma";
 import Link from "next/link";
 import { formatFeeLabel } from "@/lib/utils";
 import { excludeNotYetDueFees } from "@/lib/feeDue";
-import { ageOn, instituteMonth, instituteToday } from "@/lib/dates";
+import { formatDate, formatTime, instituteMonth, instituteToday, isMinorStudent, periodProgress } from "@/lib/dates";
 import { StudentsChart } from "./components/StudentsChart";
 import { AnnualFinanceChartServer } from "./components/AnnualFinanceChartServer";
 import { PlaygroundChartServer } from "./components/PlaygroundChartServer";
@@ -63,7 +65,7 @@ export default async function DashboardPage() {
         });
 
         const guardianLinks = await prisma.guardianStudentLink.findMany({
-            where: { guardianId },
+            where: { guardianId, student: NOT_DELETED },
             include: {
                 student: {
                     select: {
@@ -89,7 +91,10 @@ export default async function DashboardPage() {
                                 }
                             }
                         },
+                        // Las últimas 10 marcas de cada hijo, sin las de clases borradas,
+                        // como en el inicio del alumno y en el hub del tutor (BUG-21).
                         attendances: {
+                            where: { lesson: { status: "ACTIVE" } },
                             orderBy: { lesson: { date: 'desc' } },
                             take: 10,
                             include: {
@@ -104,9 +109,28 @@ export default async function DashboardPage() {
                             }
                         },
                         // Lo que todavía no venció —examen antes del examen, meses que no llegaron— no es deuda (`feeDue.ts`).
+                        // La anulada tampoco (FIN-33).
                         fees: {
-                            where: { status: { not: "PAID" }, ...excludeNotYetDueFees() },
+                            where: { status: { notIn: ["PAID", "CANCELLED"] }, ...excludeNotYetDueFees() },
                             select: { originalAmount: true, paidAmount: true }
+                        },
+                        // Los informes que le toca firmar a este tutor y que todavía
+                        // nadie firmó: alcanza con una firma (FEAT-09). Van en la
+                        // portada para el que nunca abre Progreso (FEAT-32, B).
+                        studentReports: {
+                            where: {
+                                publishedAt: { lte: new Date() },
+                                signers: { some: { userId: guardianId } },
+                                signatures: { none: {} }
+                            },
+                            select: {
+                                id: true,
+                                year: true,
+                                periodIndex: true,
+                                publishedAt: true,
+                                course: { select: { name: true, level: true } },
+                                template: { select: { periodLabels: true } }
+                            }
                         }
                     }
                 }
@@ -142,27 +166,26 @@ export default async function DashboardPage() {
                 e.course.lessons.map(lesson => ({
                     ...lesson,
                     color: e.course.color,
-                    course: { name: e.course.level || e.course.name },
+                    course: { name: familyCourseName(e.course) },
                     studentName: l.student.name
                 }))
             )
         ).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
             .slice(0, 6);
 
-        // Flatten attendances
-        const recentAttendances = guardianLinks.flatMap(l =>
-            l.student.attendances.map((att: any) => ({
+        // La asistencia va por hijo. Antes se aplanaban las marcas de todos y se
+        // tomaban las últimas 10: dos hermanos compartían un solo porcentaje y los
+        // renglones no decían de quién era cada clase (BUG-21).
+        const attendanceByStudent = guardianLinks.map(l => ({
+            studentId: l.student.id,
+            studentName: l.student.name,
+            attendances: l.student.attendances.map((att: any) => ({
                 id: att.id,
                 status: att.status,
-                notes: att.notes,
                 date: att.lesson.date,
                 topic: att.lesson.topic,
-                courseName: att.lesson.course.level || att.lesson.course.name,
-                courseColor: att.lesson.course.color,
-                studentName: l.student.name
             }))
-        ).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-            .slice(0, 10);
+        }));
 
         // Flatten grades
         const recentGrades = guardianLinks.flatMap(l =>
@@ -172,12 +195,39 @@ export default async function DashboardPage() {
                 feedback: g.feedback,
                 createdAt: g.createdAt,
                 topic: g.lesson.topic,
-                courseName: g.lesson.course.level || g.lesson.course.name,
+                courseName: familyCourseName(g.lesson.course),
                 courseColor: g.lesson.course.color,
                 studentName: l.student.name
             }))
         ).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
             .slice(0, 5);
+
+        // Un renglón por hijo, primero el del informe publicado más tarde; sus
+        // períodos, del primero al último. El rótulo del período va sin el
+        // paréntesis de meses —«1° Trimestre (Marzo/Abril/Mayo)»—, que en el
+        // celular no entra en un botón.
+        const currentYear = instituteMonth().year;
+        const pendingReports = guardianLinks
+            .filter(l => l.student.studentReports.length > 0)
+            .map(l => {
+                const reports = [...l.student.studentReports]
+                    .sort((a, b) => a.year - b.year || a.periodIndex - b.periodIndex);
+                const courses = [...new Set(reports.map(r => familyCourseName(r.course)))];
+                return {
+                    studentId: l.student.id,
+                    studentName: l.student.name.trim(),
+                    courseLabel: courses.join(" · "),
+                    lastPublishedAt: Math.max(...reports.map(r => r.publishedAt!.getTime())),
+                    reports: reports.map(r => {
+                        const period = (r.template.periodLabels[r.periodIndex] ?? `Período ${r.periodIndex + 1}`)
+                            .replace(/\s*\(.*\)\s*$/, "");
+                        const course = courses.length > 1 ? `${familyCourseName(r.course)} · ` : "";
+                        const year = r.year !== currentYear ? ` ${r.year}` : "";
+                        return { id: r.id, label: `${course}${period}${year}` };
+                    })
+                };
+            })
+            .sort((a, b) => b.lastPublishedAt - a.lastPublishedAt);
 
         // Total Debt
         const totalDebt = students.flatMap(s => s.fees)
@@ -191,7 +241,8 @@ export default async function DashboardPage() {
                     instituteName={instituteName}
                     students={students}
                     upcomingLessons={allLessons}
-                    recentAttendances={recentAttendances}
+                    attendanceByStudent={attendanceByStudent}
+                    pendingReports={pendingReports}
                     recentGrades={recentGrades}
                     totalDebt={totalDebt}
                 />
@@ -246,14 +297,14 @@ export default async function DashboardPage() {
 
         // Próximas clases de sus cursos
         const today = instituteToday();
-        const upcomingLessons = await prisma.lesson.findMany({
+        const lessonsFromToday = await prisma.lesson.findMany({
             where: {
                 courseId: { in: courseIds },
                 status: "ACTIVE",
                 date: { gte: today }
             },
             orderBy: { date: 'asc' },
-            take: 5,
+            take: 6,
             include: {
                 course: {
                     include: {
@@ -263,6 +314,11 @@ export default async function DashboardPage() {
                 schedule: true
             }
         });
+        // La de hoy que ya terminó no es «próxima» (BUG-40).
+        const nowTime = formatTime(new Date());
+        const upcomingLessons = lessonsFromToday.filter(
+            l => l.date > today || !l.schedule || l.schedule.endTime > nowTime
+        );
 
         // Estadísticas de asistencia
         const totalAttendances = await prisma.attendance.count({
@@ -271,7 +327,6 @@ export default async function DashboardPage() {
         const presentCount = await prisma.attendance.count({
             where: { studentId: student.id, lesson: { status: "ACTIVE" }, status: { in: ["PRESENT", "LATE"] } }
         });
-        const attendanceRate = totalAttendances > 0 ? Math.round((presentCount / totalAttendances) * 100) : 0;
 
         // Horas totales (clases asistidas)
         let totalMinutes = 0;
@@ -301,23 +356,27 @@ export default async function DashboardPage() {
                 id: l.id,
                 title: `Examen: ${l.topic}`,
                 type: 'ACADEMIC',
-                dueDate: l.date.toLocaleDateString()
+                dueDate: formatDate(l.date, "day", "numericFull")
             }))
         ];
 
         // Calcular edad
-        const isMinor = student.birthDate ? ageOn(student.birthDate) < 18 : false;
+        const isMinor = isMinorStudent(student.birthDate);
 
 
-        // Calcular progreso del curso principal (Maestría)
-        let courseProgress = 0;
-        let lessonStats = { current: 0, total: 0 };
-        if (student.enrollments.length > 0) {
-            const mainCourseId = student.enrollments[0].courseId;
-            const total = await prisma.lesson.count({ where: { courseId: mainCourseId, status: "ACTIVE" } });
-            const passed = await prisma.lesson.count({ where: { courseId: mainCourseId, status: "ACTIVE", date: { lt: instituteToday() } } });
-            courseProgress = total > 0 ? Math.round((passed / total) * 100) : 0;
-            lessonStats = { current: passed, total };
+        // Avance del curso principal: los días que pasaron entre su inicio y su
+        // fin. No se mide con las clases: muchas docentes las cargan cuando las
+        // dan, así que las dictadas son todas las cargadas y daba 100% (BUG-29).
+        const mainCourse = student.enrollments[0]?.course;
+        const coursePercent = periodProgress(mainCourse?.startDate, mainCourse?.endDate);
+        let courseTimeline: { percent: number; text: string } | null = null;
+        if (coursePercent !== null && mainCourse?.startDate && mainCourse.endDate) {
+            const start = formatDate(mainCourse.startDate, "day", "dayMonthLong");
+            const end = formatDate(mainCourse.endDate, "day", "dayMonthLong");
+            const text = today < mainCourse.startDate ? `Empieza el ${start}`
+                : today > mainCourse.endDate ? `Terminó el ${end}`
+                : `Termina el ${end}`;
+            courseTimeline = { percent: coursePercent, text };
         }
 
         // Calcular promedio general (GPA)
@@ -339,13 +398,12 @@ export default async function DashboardPage() {
                 <Navbar currentActiveRole={activeRole} />
                 <StudentDashboardV2View
                     student={student}
-                    attendanceRate={attendanceRate}
+                    attendance={{ present: presentCount, total: totalAttendances }}
                     practiceHours={practiceHours}
                     upcomingLessons={upcomingLessons}
                     pendingTasks={pendingTasks}
                     isMinor={isMinor}
-                    courseProgress={courseProgress}
-                    lessonStats={lessonStats}
+                    courseTimeline={courseTimeline}
                     averageGrade={averageGrade}
                 />
             </div>
@@ -544,7 +602,7 @@ export default async function DashboardPage() {
                                                 <span className="flex items-baseline justify-between gap-2">
                                                     <span className="font-bold text-sm text-foreground/90 truncate">{lesson.course.level || lesson.course.name}</span>
                                                     <span className="text-[11px] font-semibold tabular-nums text-muted-foreground whitespace-nowrap">
-                                                        {new Date(lesson.date).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })}
+                                                        {formatDate(lesson.date, "day", "numericDayMonth")}
                                                         {lesson.schedule?.startTime ? ` · ${lesson.schedule.startTime}` : ""}
                                                         {lesson.schedule?.room ? ` · ${lesson.schedule.room}` : ""}
                                                     </span>
@@ -608,13 +666,14 @@ export default async function DashboardPage() {
 
     // 2. Total active courses
     const totalCourses = await prisma.course.count({
-        where: { instituteId: user.instituteId }
+        where: { instituteId: user.instituteId, status: "ACTIVE" }
     });
 
     // 3. Teachers count
     const totalTeachers = await prisma.user.count({
         where: {
             instituteId: user.instituteId,
+            status: "ACTIVE",
             roles: { has: "TEACHER" }
         }
     });
@@ -676,16 +735,32 @@ export default async function DashboardPage() {
     });
 
     // 6. Fetch recent payments
-    const recentPayments = await prisma.fee.findMany({
+    // Los pagos, no las cuotas: ordenaba las cuotas por `datePaid`, que las pagadas a
+    // medias no tienen, y Postgres pone los vacíos primero. Mostraba siempre las mismas
+    // tres cuotas a medio pagar (BUG-35). Los de saldo a favor y los del descuento del
+    // 100% quedan afuera: no entró plata.
+    const recentPayments = await prisma.payment.findMany({
         where: {
-            instituteId: user.instituteId,
-            status: { in: ["PAID", "PARTIAL"] },
-            paidAmount: { gt: 0 }
+            status: "VALID",
+            amount: { gt: 0 },
+            method: { not: "SALDO" },
+            fee: { instituteId: user.instituteId }
         },
-        orderBy: { datePaid: 'desc' },
+        orderBy: { date: 'desc' },
         take: 3,
-        include: {
-            student: { select: { name: true } }
+        select: {
+            id: true,
+            amount: true,
+            fee: {
+                select: {
+                    type: true, month: true, year: true,
+                    student: { select: { name: true } },
+                    // El curso va en la etiqueta: la matrícula es por curso (FIN-19).
+                    enrollment: { select: { course: { select: { name: true } } } },
+                    // La cuota de una salida se nombra con la salida (FEAT-36).
+                    outing: { select: { name: true } }
+                }
+            }
         }
     });
 
@@ -809,7 +884,7 @@ export default async function DashboardPage() {
                                         <span className="text-xs text-muted-foreground">Prof. {lesson.course.teacher?.name || 'N/A'} • {lesson.topic}</span>
                                     </div>
                                     <div className="text-sm font-semibold tabular-nums">
-                                        {new Date(lesson.date).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })}
+                                        {formatDate(lesson.date, "day", "numericDayMonth")}
                                     </div>
                                 </div>
                             ))}
@@ -829,11 +904,11 @@ export default async function DashboardPage() {
                             ) : recentPayments.map((payment) => (
                                 <div key={payment.id} className="flex items-center justify-between p-3 rounded-lg border border-border/50 hover:bg-muted/50 transition-colors">
                                     <div className="flex flex-col">
-                                        <span className="font-medium text-sm">{payment.student.name || 'Sin nombre'}</span>
-                                        <span className="text-xs text-muted-foreground">{formatFeeLabel(payment.type, payment.month, payment.year)}</span>
+                                        <span className="font-medium text-sm">{payment.fee.student.name || 'Sin nombre'}</span>
+                                        <span className="text-xs text-muted-foreground">{formatFeeLabel(payment.fee.type, payment.fee.month, payment.fee.year, payment.fee.outing?.name ?? payment.fee.enrollment?.course.name)}</span>
                                     </div>
                                     <div className="text-sm font-bold text-green-600">
-                                        +{new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(payment.paidAmount)}
+                                        +{new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(payment.amount)}
                                     </div>
                                 </div>
                             ))}

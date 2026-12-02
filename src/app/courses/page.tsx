@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
+import { NOT_DELETED } from "@/lib/studentStatus";
 import prisma from "@/lib/prisma";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { Navbar } from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
-import { Plus, BookOpen, Layers, MapPin, Archive, CheckCircle2, FileSpreadsheet } from "lucide-react";
+import { Plus, BookOpen, Layers, MapPin, Archive, CheckCircle2, FileSpreadsheet, Bus } from "lucide-react";
 import { CourseListClientRenderer } from "./components/CourseListClientRenderer";
 
 const DAYS_OF_WEEK = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -51,14 +52,16 @@ export default async function CoursesPage(props: PageProps) {
             teacher: { select: { name: true } },
             classroom: { select: { name: true } },
             schedules: { orderBy: { dayOfWeek: 'asc' } },
+            // Los que cursan o terminaron, como el parte, las notas y el listado del
+            // curso: con sólo `ACTIVE` un curso terminado decía cero alumnos, y la
+            // tarjeta y la pantalla del curso contaban distinto. Ver FEAT-18.
             enrollments: {
-                // For finished courses, we might want to see who WAS active, but for cards we show summary
-                where: { status: "ACTIVE" },
+                where: { status: { in: ["ACTIVE", "FINISHED"] }, student: NOT_DELETED },
                 select: { id: true, student: { select: { id: true, name: true } } },
                 orderBy: { student: { name: 'asc' } }
             },
             _count: {
-                select: { enrollments: { where: { status: "ACTIVE" } } }
+                select: { enrollments: { where: { status: { in: ["ACTIVE", "FINISHED"] }, student: NOT_DELETED } } }
             }
         },
         orderBy: isActiveTab ? { createdAt: "desc" } : { updatedAt: "desc" }
@@ -108,6 +111,15 @@ export default async function CoursesPage(props: PageProps) {
                                     <span className="xs:hidden">Planilla</span>
                                 </Button>
                             </Link>
+                            {/* Las salidas mezclan cursos y son plata: Dirección y secretaría (FEAT-36). */}
+                            {(activeRole === "ADMIN" || activeRole === "SECRETARY") && (
+                                <Link href="/courses/outings">
+                                    <Button variant="outline" className="flex items-center gap-2 h-11 px-4 border-border/60">
+                                        <Bus size={18} className="text-primary" />
+                                        Salidas
+                                    </Button>
+                                </Link>
+                            )}
                             {(activeRole === "ADMIN" || activeRole === "SECRETARY") && (
                                 <Link href="/courses/new">
                                     <Button className="h-11 px-6 shadow-lg shadow-primary/20 premium-gradient border-none hover:opacity-90 font-bold transition-all hover:scale-[1.02]">

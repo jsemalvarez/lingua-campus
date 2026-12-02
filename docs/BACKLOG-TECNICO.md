@@ -195,6 +195,13 @@ en curso.
 El resto de la familia no depende de la fecha y puede entrar cuando haya lugar:
 [FIN-15](#fin-15), [FIN-16](#fin-16), [FIN-17](#fin-17) y [FIN-19](#fin-19).
 
+**Retomada el 2026-11-26 con el lote del cambio de año**
+([`tareas/lote-2026-11-26.md`](../tareas/lote-2026-11-26.md), local): [FIN-37](#fin-37) (cerrar los
+cursos), [ARQ-20](#arq-20) (archivar y eliminar), [FIN-09](#fin-09) (la deuda del curso terminado),
+[FIN-16](#fin-16), [FIN-18](#fin-18), [FIN-19](#fin-19), la parte 2 de [BUG-08](#bug-08) y
+[FEAT-36](#feat-36) (las salidas). [FIN-15](#fin-15) queda afuera hasta decidir si dos señas del mismo
+alumno pueden ser a propósito.
+
 ### Sobre intercalar features del cliente
 
 Este orden asume que no aparece nada nuevo, cosa que no va a pasar. La regla práctica: los pedidos
@@ -219,8 +226,9 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [SEC-09](#sec-09) | P2 | `middleware.ts` de protección de rutas | [ ] |
 | [SEC-10](#sec-10) | P2 | Validación de entrada en server actions | [ ] |
 | [SEC-11](#sec-11) | P1 | 🗣️ Obligar a cambiar la contraseña por defecto en el primer ingreso | [ ] |
-| [SEC-12](#sec-12) | P1 | El login del alumno no mira el estado: el preinscripto y el dado de baja entran igual | [ ] |
+| [SEC-12](#sec-12) | P1 | El login del alumno no mira el estado: el preinscripto y el dado de baja entran igual | [x] |
 | [SEC-13](#sec-13) | P2 · hoy inofensivo | El login del alumno no ata la búsqueda al instituto | [ ] |
+| [SEC-14](#sec-14) | P2 | Las acciones de la campana no miran quién las llama | [x] |
 | [FIN-01](#fin-01) | P0 | Anular un pago no devuelve el saldo a favor | [x] |
 | [FIN-02](#fin-02) | P0 | Anular un pago con saldo saca plata inexistente | [x] |
 | [FIN-03](#fin-03) | P1 | `datePaid` se borra siempre al anular (código muerto) | [x] |
@@ -229,8 +237,8 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FIN-06](#fin-06) | P1 | Cuotas duplicadas: falta restricción única | [x] |
 | [FIN-07](#fin-07) | P1 | Pasar a curso completo no limpia las cuotas mensuales | [x] |
 | [FIN-08](#fin-08) | P2 | `OVERDUE` nunca se asigna / falta `dueDate` | [ ] |
-| [FIN-09](#fin-09) | P2 | 🗣️ Deudores incluye alumnos dados de baja y cursos terminados | [ ] |
-| [FIN-10](#fin-10) | P3 | Formato de moneda con locale del servidor | [ ] |
+| [FIN-09](#fin-09) | P2 | 🗣️ Deudores incluye alumnos dados de baja y cursos terminados | [x] |
+| [FIN-10](#fin-10) | P3 | Formato de moneda con locale del servidor | [x] |
 | [FIN-11](#fin-11) | P1 | No hay forma de anular una aplicación de saldo a favor | [x] |
 | [FIN-12](#fin-12) | P1 | Los generadores de matrícula asumen una por alumno y año | [x] |
 | [FIN-13](#fin-13) | P2 | 🗣️ No se ve quién aplicó un descuento o recargo, ni por qué | [ ] |
@@ -247,14 +255,17 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FIN-24](#fin-24) | P2 | Cambiar de curso no define qué pasa con las cuotas | [ ] |
 | [FIN-25](#fin-25) | P2 | 🗣️ Las condiciones especiales de una inscripción no se ven | [ ] |
 | [FIN-26](#fin-26) | P2 | 🗣️ No hay dónde conciliar una diferencia de plata a favor del alumno | [ ] |
-| [FIN-27](#fin-27) | P1 | «Usar Saldo» deja el formulario armado para un cobro que nadie hizo | [x] |
-| [FIN-28](#fin-28) | P3 hoy · **P1 en noviembre** | La fecha de inicio del curso es opcional, y sin ella el curso no tiene año | [ ] |
-| [FIN-29](#fin-29) | P1 | 🗣️ Inscribir a un alumno no le emite la cuota del mes | [ ] |
+| [FIN-27](#fin-27) | P1 | «Usar Saldo» deja el formulario armado para un cobro que nadie hizo | [~] |
+| [FIN-28](#fin-28) | P3 hoy · **P1 en noviembre** | La fecha de inicio del curso es opcional, y sin ella el curso no tiene año | [x] |
+| [FIN-29](#fin-29) | P1 | 🗣️ Inscribir a un alumno no le emite la cuota del mes | [x] |
 | [FIN-30](#fin-30) | P2 | Volver a un curso que se dejó no tiene camino propio ni deja rastro | [ ] |
-| [FIN-31](#fin-31) | P1 | 🗣️ El recibo no dice cuánto vale la cuota ni cuánto queda debiendo | [ ] |
-| [FIN-32](#fin-32) | P1 | 🗣️ El cobro no avisa si la cuota queda saldada, y el excedente que anuncia está mal | [ ] |
-| [FIN-33](#fin-33) | P1 | Anular un cobro hecho por error deja una deuda que no se puede borrar | [ ] |
+| [FIN-31](#fin-31) | P1 | 🗣️ El recibo no dice cuánto vale la cuota ni cuánto queda debiendo | [x] |
+| [FIN-32](#fin-32) | P1 | 🗣️ El cobro no avisa si la cuota queda saldada, y el excedente que anuncia está mal | [x] |
+| [FIN-33](#fin-33) | P1 | Anular un cobro hecho por error deja una deuda que no se puede borrar | [x] |
 | [FIN-34](#fin-34) | P2 | Un cobro de después de las 21 aparece al día siguiente en los movimientos | [x] |
+| [FIN-35](#fin-35) | P1 | El cobro elige sola la cuota más nueva | [x] |
+| [FIN-36](#fin-36) | P2 | Anular un adelanto no le saca el saldo a favor al alumno | [x] |
+| [FIN-37](#fin-37) | P2 · antes de cerrar los cursos | «Finalizar curso» nunca se usó con alumnos, y en diciembre se usa en casi todos | [ ] |
 | [BUG-01](#bug-01) | P1 | El alumno que entra con DNI no puede guardar prácticas | [x] |
 | [BUG-02](#bug-02) | P1 | Borrar una clase con prácticas hechas falla | [x] |
 | [BUG-03](#bug-03) | P1 | Vaciar las frases de una clase ya practicada falla | [x] |
@@ -262,44 +273,61 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [BUG-05](#bug-05) | P1 | 🗣️ El admin ve el hilo en la bandeja pero recibe 404 al abrirlo | [x] |
 | [BUG-06](#bug-06) | P2 | El admin ve todos los hilos del instituto como no leídos | [x] |
 | [BUG-07](#bug-07) | P1 | 🗣️ No se pueden guardar las asistencias de la clase | [x] |
-| [BUG-08](#bug-08) | P1 | 🗣️ La preinscripción duplica alumnos y se la puede inscribir a un curso | [ ] |
-| [BUG-09](#bug-09) | P3 | Los meses salen en inglés en todo lo que no es del alumno, empezando por la liquidación | [ ] |
+| [BUG-08](#bug-08) | P1 | 🗣️ La preinscripción duplica alumnos y se la puede inscribir a un curso | [~] |
+| [BUG-09](#bug-09) | P3 | Los meses salen en inglés en todo lo que no es del alumno, empezando por la liquidación | [x] |
 | [BUG-10](#bug-10) | P2 | 🗣️ Un concepto largo empuja el importe fuera de la pantalla | [x] |
 | [BUG-11](#bug-11) | P3 | El saldo a favor del formulario queda viejo si se anula desde la tabla | [ ] |
 | [BUG-12](#bug-12) | P3 | El escáner de QR pisa la observación que escribió la docente | [x] |
 | [BUG-13](#bug-13) | P2 | 🗣️ La secretaria no encuentra cómo cambiar de curso a un alumno | [ ] |
 | [BUG-14](#bug-14) | P2 | Los filtros del calendario no avisan que están filtrando | [ ] |
 | [BUG-15](#bug-15) | P2 | En el celular el listado de alumnos no tiene ninguna acción | [ ] |
-| [BUG-16](#bug-16) | P1 | 🗣️ El alumno y el tutor no pueden descargar el recibo de un pago | [ ] |
+| [BUG-16](#bug-16) | P1 | 🗣️ El alumno y el tutor no pueden descargar el recibo de un pago | [x] |
 | [BUG-17](#bug-17) | P1 | 🗣️ Las clases que cargan las docentes no aparecen en el calendario | [x] |
 | [BUG-18](#bug-18) | P2 | La vista Día del calendario no ofrece tomar asistencia | [ ] |
 | [BUG-19](#bug-19) | P2 | El panel de uso declara en producción una fecha desde la que nunca midió | [ ] |
 | [BUG-20](#bug-20) | P3 | La ficha dice «Sin datos registrados» teniendo el teléfono del tutor | [ ] |
-| [BUG-21](#bug-21) | P2 | 🗣️ La tarjeta de asistencia del tutor no mide el período que anuncia | [ ] |
+| [BUG-21](#bug-21) | P2 | 🗣️ La tarjeta de asistencia del tutor no mide el período que anuncia | [x] |
 | [BUG-22](#bug-22) | P3 | Los cuatro contadores del Hub del alumno no comparten universo | [ ] |
 | [BUG-23](#bug-23) | P1 | 🗣️ Publicar boletines falla en los cursos más grandes | [x] |
 | [BUG-24](#bug-24) | P1 | El cartel de confirmación se dibuja fuera de la pantalla | [x] |
 | [BUG-25](#bug-25) | P1 | 🗣️ Cargar el examen final falla en el curso más grande | [x] |
+| [BUG-26](#bug-26) | P3 | Finanzas se corre de costado en una tablet o una ventana angosta | [ ] |
+| [BUG-27](#bug-27) | P3 | El boletín programado se publica la noche anterior y dice un día menos | [x] |
+| [BUG-28](#bug-28) | P3 | En el celular, la barra de arriba de quien tiene dos roles no entra en la pantalla | [ ] |
+| [BUG-29](#bug-29) | P1 | El inicio del alumno cuenta como asistidas todas las clases dictadas | [x] |
+| [BUG-30](#bug-30) | P2 | La hora de los mensajes sale en UTC y el navegador la corrige | [x] |
+| [BUG-31](#bug-31) | P3 | «Cursos Activos» y «Profesores» del panel cuentan de más | [x] |
+| [BUG-32](#bug-32) | P3 | Quien es docente y secretaria figura como «Secretaría» en el hilo que le escriben como docente | [x] |
+| [BUG-33](#bug-33) | P2 | La tarjeta de asistencia del alumno dice 0% a quien no tiene marcas, y «Al día» a todos | [x] |
+| [BUG-34](#bug-34) | P3 | Un archivo de la página que no llega a cargar deja a la persona en la pantalla de error | [ ] |
+| [BUG-35](#bug-35) | P3 | «Pagos Recientes» del inicio muestra siempre las mismas cuotas a medio pagar | [x] |
+| [BUG-36](#bug-36) | P2 | Una sesión cortada queda en el panel como una falla | [x] |
+| [BUG-37](#bug-37) | P3 | En el celular, el boletín de la familia se corre de costado | [x] |
+| [BUG-38](#bug-38) | P3 | El aviso de pre-inscripción muestra un código en vez del nivel | [x] |
+| [BUG-39](#bug-39) | P3 | Progreso le muestra al alumno jerga de fonética en inglés | [x] |
+| [BUG-40](#bug-40) | P3 | Textos viejos: categorías en clave, «Próxima Sesión» que ya pasó, «La cuota ya no existe» | [x] |
+| [BUG-41](#bug-41) | P3 · decisión del instituto | Publicar el boletín alcanza a los alumnos sin notas | [ ] |
+| [BUG-42](#bug-42) | P3 | Al alumno sin fecha de nacimiento el menú le escondía «Administración», pero la página lo dejaba entrar | [x] |
 | [FEAT-01](#feat-01) | P2 | 🗣️ Adjuntar archivos en el primer mensaje de un hilo | [ ] |
 | [FEAT-02](#feat-02) | P2 | 🗣️ Paginar las clases del curso por mes | [x] |
 | [FEAT-03](#feat-03) | P3 | Saltar al mes de la clase recién creada o movida | [ ] |
-| [FEAT-04](#feat-04) | P2 | 🗣️ Saber quiénes entraron a la plataforma, sobre todo los tutores | [ ] |
-| [FEAT-05](#feat-05) | P1 | 🗣️ Recuperar la contraseña por correo | [ ] |
-| [FEAT-06](#feat-06) | P2 | 🗣️ Que alumnos, tutores y docentes puedan escribirle al docente del curso | [~] |
+| [FEAT-04](#feat-04) | P2 | 🗣️ Saber quiénes entraron a la plataforma, sobre todo los tutores | [x] |
+| [FEAT-05](#feat-05) | P1 | 🗣️ Recuperar la contraseña por correo | [x] |
+| [FEAT-06](#feat-06) | P2 | 🗣️ Que alumnos, tutores y docentes puedan escribirle al docente del curso | [x] |
 | [FEAT-07](#feat-07) | P2 | 🗣️ Ver en el calendario las clases de los pares del mismo nivel | [x] |
 | [FEAT-08](#feat-08) | P2 | 🗣️ Columna de novedades: plataforma, instituto y curso | [ ] |
-| [FEAT-09](#feat-09) | P2 | 🗣️ Firma de conformidad de informes y novedades | [ ] |
+| [FEAT-09](#feat-09) | P2 | 🗣️ Firma de conformidad de informes y novedades | [~] |
 | [FEAT-10](#feat-10) | P2 | Seguimiento visual de las cuotas eliminadas | [x] |
-| [FEAT-11](#feat-11) | P3 | 🗣️ Métricas de uso de la plataforma para el administrador | [ ] |
-| [FEAT-12](#feat-12) | P3 | 🗣️ Aviso por correo cuando llega un formulario de inscripción | [ ] |
+| [FEAT-11](#feat-11) | P3 | 🗣️ Métricas de uso de la plataforma para el administrador | [x] |
+| [FEAT-12](#feat-12) | P3 | 🗣️ Aviso por correo cuando llega un formulario de inscripción | [~] |
 | [FEAT-13](#feat-13) | P3 | Guardar la asistencia sola, sin botón de guardar | [ ] |
 | [FEAT-14](#feat-14) | P2 | 🗣️ Carrito de pagos: cobrar varias cuotas en una sola operación | [ ] |
 | [FEAT-15](#feat-15) | P2 | 🗣️ Filtrar los deudores por mes | [x] |
-| [FEAT-16](#feat-16) | P3 | Mudar la actividad del Playground al panel de uso | [ ] |
+| [FEAT-16](#feat-16) | P3 | Mudar la actividad del Playground al panel de uso | [x] |
 | [FEAT-17](#feat-17) | P2 | 🗣️ Borrador de la clase, y publicarla cuando el docente quiera | [ ] |
-| [FEAT-18](#feat-18) | P3 | 🗣️ Que el listado del curso no muestre a los que dejaron | [ ] |
+| [FEAT-18](#feat-18) | P3 | 🗣️ Que el listado del curso no muestre a los que dejaron | [x] |
 | [FEAT-19](#feat-19) | P2 | 🗣️ Sumar un concepto de nota al boletín sin tocar lo ya publicado | [ ] |
-| [FEAT-20](#feat-20) | P2 | Acusar por correo la preinscripción, para que el que se anota no quede sin respuesta | [ ] |
+| [FEAT-20](#feat-20) | P2 | Acusar por correo la preinscripción, para que el que se anota no quede sin respuesta | [x] |
 | [FEAT-21](#feat-21) | P2 | 🗣️ Firma de la dirección y del profesor en el boletín | [~] |
 | [FEAT-22](#feat-22) | P2 · sube a P1 con FEAT-06 | Notificaciones push: el sobre solo no alcanza | [ ] |
 | [FEAT-23](#feat-23) | P3 | Los hilos de mensajes no se cierran nunca | [ ] |
@@ -311,8 +339,12 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FEAT-29](#feat-29) | P3 | Desvincular a un tutor de un alumno | [ ] |
 | [FEAT-30](#feat-30) | P3 | Que la familia vea todas las clases del curso y en cuáles estuvo | [ ] |
 | [FEAT-31](#feat-31) | P2 | 🗣️ Ver los gastos cargados, filtrados por mes | [x] |
-| [FEAT-32](#feat-32) | P1 | 🗣️ El boletín del tutor está al final de la página y abre en el primer período | [~] |
-| [FEAT-33](#feat-33) | P3 | 🗣️ Incorporar las clases particulares al sistema | [ ] |
+| [FEAT-32](#feat-32) | P1 | 🗣️ El boletín del tutor está al final de la página y abre en el primer período | [x] |
+| [FEAT-33](#feat-33) | P3 · en el radar para 2027 | 🗣️ Incorporar las clases particulares al sistema, y los alumnos de apoyo | [ ] |
+| [FEAT-34](#feat-34) | P3 | Que cada instituto conecte su Mercado Pago y la familia pague la cuota desde el campus | [ ] |
+| [FEAT-35](#feat-35) | P3 | Preguntarle al campus por el instituto y que conteste con los datos de las pantallas | [ ] |
+| [FEAT-36](#feat-36) | P2 | Salidas: armarlas como un curso, cargar quiénes van y saber quién pagó | [ ] |
+| [FEAT-37](#feat-37) | P2 | Alumnos y tutores ven el nivel del curso, no su nombre interno | [ ] |
 | [ARQ-01](#arq-01) | P2 | Multi-tenancy manual: FK e índices faltantes | [ ] |
 | [ARQ-02](#arq-02) | P2 | Pooling de conexiones Prisma/Supabase | [ ] |
 | [ARQ-03](#arq-03) | P2 | Dominios hardcodeados en `tenant.ts` | [ ] |
@@ -329,6 +361,10 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [ARQ-14](#arq-14) | P3 | La purga de un alumno no puede borrar a ningún alumno real | [ ] |
 | [ARQ-15](#arq-15) | P2 | 🗣️ La identidad está partida en dos tablas: `User` y `Student` | [ ] |
 | [ARQ-16](#arq-16) | P3 · sube con el número | Qué cuesta cada filtro del calendario | [ ] |
+| [ARQ-17](#arq-17) | P1 · antes de fin de 2026 | Supabase retira las claves heredadas y prod puede estar usándolas | [ ] |
+| [ARQ-18](#arq-18) | P2 | Mostrar una fecha, sólo con `dates.ts`: faltan ocho archivos | [ ] |
+| [ARQ-19](#arq-19) | P2 | Finanzas lee la caja entera para mostrar veinte renglones | [ ] |
+| [ARQ-20](#arq-20) | P2 | Archivar y eliminar: cada uno con su nombre, y eliminar sólo desde Archivados | [ ] |
 | [PED-01](#ped-01) | P1 | Generar la práctica desde `topic`/`content` con un botón | [x] |
 | [PED-02](#ped-02) | P1 | Devolver el `weakArea` agregado al docente | [ ] |
 | [PED-03](#ped-03) | P1 | Validez de la evaluación de pronunciación | [ ] |
@@ -337,9 +373,13 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [PED-06](#ped-06) | P3 | `isCorrect` debe derivarse de `score` | [x] |
 | [PED-07](#ped-07) | P2 | Límites de consumo de IA por plan | [ ] |
 | [PED-08](#ped-08) | P3 | El caché de TTS no está funcionando | [ ] |
-| [PED-09](#ped-09) | P2 | 🗣️ Generar recursos extra de la clase para el docente | [ ] |
+| [PED-09](#ped-09) | P2 | 🗣️ Generar recursos extra de la clase para el docente | [~] |
 | [PED-10](#ped-10) | P2 | Consumo de IA por instituto, visible para el superadmin | [ ] |
+| [PED-11](#ped-11) | P2 | 🗣️ El listening va al revés: primero el audio y después las preguntas | [x] |
+| [PED-12](#ped-12) | P3 | El cuestionario del texto generado se contamina con el texto del profesor | [ ] |
 | [PED-13](#ped-13) | P3 | Práctica de escritura con devolución que marca sin corregir | [ ] |
+| [PED-14](#ped-14) | P3 | Un cuento corto de la clase para leer en voz alta | [ ] |
+| [PED-15](#ped-15) | P3 | Ejercicios cerrados con las palabras de la clase, corregidos sin IA | [ ] |
 
 ---
 
@@ -783,6 +823,34 @@ Menos de lo que parece, y en un punto la mejora:
   pasa a depender del instituto, así que `isDefaultForUser` necesita saber cuál. Vuelve a tocar las
   diez escrituras. Es mecánico, pero hay que contarlo.
 
+### Decidido — 2026-11-26 · los adultos arman su contraseña desde un correo; los chicos siguen con el DNI
+
+**Cambia la modalidad, y reemplaza el orden recomendado de arriba para los adultos.** Tutores,
+docentes y alumnos mayores de edad dejan de recibir una contraseña: al darlos de alta les llega un
+correo con un enlace para que elijan la suya. No hay contraseña por defecto, ni una aleatoria que
+dictar, ni un secreto compartido. Los alumnos chicos siguen como hoy, con el DNI.
+
+**Lo que ya existe para hacerlo.** La recuperación de [FEAT-05](#feat-05) ya manda por Resend un enlace
+de un solo uso (`PasswordResetToken`, que distingue `USER` de `STUDENT`). El alta sería el mismo enlace
+con otro texto y otro vencimiento. «Mayor» ya tiene corte en el campus: 18 años con `ageOn`, el mismo
+que usa el formulario de inscripción.
+
+**Lo que cambia en las otras fichas.**
+
+- [SEC-11](#sec-11) deja de hacer falta para las cuentas nuevas de adultos, porque no hay contraseña
+  por defecto que cambiar. Sigue sirviendo para las que ya existen con alguna de las ocho de la tabla:
+  la métrica 6 de [FEAT-11](#feat-11) dice cuántas son.
+- La contraseña aleatoria mostrada una sola vez queda descartada para los adultos.
+- Para los chicos sigue valiendo lo de arriba: el DNI es un secreto flojo, asumido a sabiendas.
+
+**Lo que queda por charlar**, antes de diseñar:
+
+- El adulto sin correo cargado, o con uno que rebota.
+- Las cuentas que ya existen: si a todas les llega el correo de una vez, o al próximo ingreso.
+- El alumno que cumple 18 durante la cursada, y el que entra por la preinscripción pública
+  (`inscripcion123`).
+- El personal —dirección y secretaría— no estaba en la lista; por la misma lógica entraría.
+
 ---
 
 <a id="sec-07"></a>
@@ -983,6 +1051,10 @@ Sin proveedor de correo, sin SPF ni DKIM, sin esperar a nada.
 número: cuántas cuentas siguen con la contraseña por defecto, partido en alumnos, tutores y
 profesores, que es la barra de avance de este despliegue y termina en cero.
 
+> **2026-11-26 · Achicada por la decisión de [SEC-06](#sec-06).** Los adultos nuevos van a elegir su
+> contraseña desde un correo, así que para ellos esta compuerta no hace falta. Queda para las cuentas
+> que ya existen con una contraseña por defecto, y los chicos siguen con el DNI.
+
 ---
 
 <a id="sec-12"></a>
@@ -1042,6 +1114,61 @@ adivinable el acceso del aspirante), [ARQ-05](#arq-05) (la política de borrado 
 incumple), [BUG-08](#bug-08) (qué es un preinscripto y por qué no es un alumno),
 [SEC-09](#sec-09) (el `middleware.ts` que no existe y que sería la otra capa).
 
+### Resuelto — 2026-10-22 · `66a1880` · verificado por pantalla en local y en stage (2026-10-23)
+
+**Medido en producción antes de tocar código:** tenían contraseña, y por lo tanto podían entrar,
+**11 preinscriptos, 2 alumnos dados de baja y 1 usuario del personal dado de baja**. **Ninguno tiene
+actividad registrada** desde que se mide (FEAT-11): el agujero estaba abierto y nadie lo había usado.
+Y ningún camino le pide al preinscripto que entre: ni la pantalla de éxito del formulario, ni el correo
+de acuse de [FEAT-20](#feat-20), ni `complete-profile`, que entra con un enlace de un solo uso.
+
+**Los tres puntos de arriba, en `auth.ts`:**
+
+1. `authorize` busca al alumno con `status: "ACTIVE"`, y al `User` le compara la contraseña sólo si
+   está activo. El que no lo está recibe el mismo `null` que una contraseña mal.
+2. La relectura del token cada cinco minutos ya no saltea a los alumnos: relee su fila y, si no está
+   activa o ya no existe, **corta la sesión**.
+3. **Al personal dado de baja también se le corta**, en vez de vaciarle los roles como se hacía. Vaciar
+   no alcanzaba, por lo mismo que esta ficha dice de los alumnos: las pantallas que leen la sesión
+   directo sólo miran que haya usuario.
+
+**Cómo se corta.** next-auth 4 no tiene cómo devolver "sin sesión" desde el callback `jwt`. Lo que sí
+hace es atrapar lo que se tire ahí, borrar la cookie y devolver una sesión vacía
+(`next-auth/core/routes/session.js`); con eso `getServerSession` da `null` y cada pantalla manda al
+login. Queda en el registro como `JWT_SESSION_ERROR` con el texto *«Sesión cortada: la cuenta ya no
+está activa (SEC-12)»*, una vez por pedido hasta que la cookie se borra.
+
+**Verificado por pantalla contra la base local**, con lo esperado anotado antes de abrir el navegador:
+
+| Caso | Dio |
+|---|---|
+| Preinscripta (DNI 30111222) con su contraseña correcta, `inscripcion123` | *«Credenciales inválidas. Verificá tu email, DNI o contraseña.»* — el mismo cartel que una contraseña mal |
+| Alumno activo (DNI 99000001) | Entra y llega a su inicio |
+| La misma sesión, con el alumno pasado a baja en la base | A los 5 minutos del login la sesión vuelve vacía, y al recargar `/dashboard` termina en `/login`. El corte quedó dos veces en el registro: desde la campana de mensajes y desde `/api/auth/session` |
+| Volver a entrar con ese alumno dado de baja | El mismo cartel |
+
+El alumno de prueba volvió a activo después; 285 activos y 2 preinscriptos antes y después.
+
+**Lo que quedó sin ejercitar en local.** La rama del **personal**: el login y el corte de sesión de un
+`User` dado de baja. La base local no tiene ninguno; se vio en stage, abajo.
+
+**Aparte, y no es de esta ficha:** en producción hay **136 alumnos activos sin contraseña**, que no
+pueden entrar de ninguna forma.
+
+### Verificado en stage — 2026-10-23 · deploy `a80d5e4`
+
+Contra la base de stage —el clon de producción del 19/10, anonimizado: todas las cuentas con la misma
+contraseña de prueba—, con los casos reales que la base local no tenía:
+
+| Caso | Dio |
+|---|---|
+| Docente dado de baja (el único `User` no activo que vino de producción) | Mismo cartel que una contraseña mal |
+| Alumno dado de baja | Ídem |
+| Preinscripta | Ídem |
+| Secretaria con la sesión abierta, pasada a baja en la base | Había entrado a las 14:19:11; a las 14:24:41, primera consulta después de la ventana, la sesión volvió vacía, y al recargar Finanzas el servidor la mandó a `/login`. Después se la devolvió a activa |
+
+Con esto la rama del personal, que en local había quedado sin ejercitar, está vista.
+
 ---
 
 <a id="sec-13"></a>
@@ -1079,6 +1206,30 @@ aislamiento entre institutos se hace a mano ([ARQ-01](#arq-01)).
 ---
 
 # Lógica financiera
+
+<a id="sec-14"></a>
+## SEC-14 · Las acciones de la campana no miran quién las llama · **P2**
+
+**De dónde sale.** Del **2026-11-24**, probando en stage todo lo que va a `main` (40 pruebas). Se leyó en el código buscando otra cosa; ya estaba en producción. No se vio en datos.
+
+**Lo que pasa.** `src/app/actions/notifications.ts` es `"use server"`: cada función exportada es un endpoint que el
+navegador puede invocar con los argumentos que quiera. Ninguna miraba la sesión, y la persona llegaba **por
+parámetro**: con el id de otro se leían sus avisos o se marcaban como leídos. En el mismo archivo estaban las que
+**crean** avisos, que son para el servidor. Los ids no se adivinan (son `cuid`), y por eso es P2 y no P1.
+
+### Resuelto — 2026-11-24 · `f556afb` · verificado en stage el 25/11
+
+- **La identidad sale de la sesión**, como en `messages.ts`. La campana pide todo con una sola acción,
+  `getMyNotifications`, que sin sesión devuelve vacío.
+- **Crear avisos se fue a [`lib/notifications.ts`](../src/lib/notifications.ts)**, que no es `"use server"`.
+- **El aviso en vivo lleva su `id`.** Llegaba sin él, y marcarlo como leído fallaba hasta recargar.
+
+**Lo que queda abierto.** El aviso en vivo viaja por un canal de Realtime cuyo nombre es `user:<id>`: quien tenga el
+id de otro puede escucharlo. Cerrarlo pide autorización de Realtime en Supabase.
+
+**En stage.** La campana pasó de 21 a 22 en vivo, y el aviso se marcó sin recargar, sólo para Leticia. Llamando a la acción a mano con la sesión de Leticia y el id del aviso de Patricia, quedó sin leer; un id vacío no marcó nada.
+
+---
 
 <a id="fin-01"></a>
 ## FIN-01 · Anular un pago no devuelve el saldo a favor · **P0**
@@ -1556,6 +1707,10 @@ vuelve. Está en [FIN-26](#fin-26), junto con las otras formas de conciliar una 
 
 ### 🗣️ Ampliado por el cliente — 2026-09-02 · activos, y en cursos activos
 
+> **Corregido el 2026-11-26: el criterio «en cursos activos» no lo pidió el instituto.** Lo puso el
+> dueño o salió de una charla con otra sesión: Patricia no pide en esos términos. Se deja el texto
+> como estaba para que se entienda de dónde salió el filtro. La regla nueva está al final de esta ficha.
+
 **Pedido.** Que los deudores que muestra la pantalla sean los de **alumnos activos en cursos
 activos**.
 
@@ -1599,6 +1754,118 @@ los alumnos marcados como incompletos ([FEAT-18](#feat-18)). Las dos cosas junta
 al que dejó el curso debiendo, que es el caso que la decisión del 16/08 quería conservar: hay que
 escribirlas mirando la otra.
 
+### Medido — 2026-10-25 · en producción, hoy no se esconde nada
+
+De las **89 cuotas** que muestra Deudores ($ 4.761.700), **todas son de alumnos activos en cursos
+activos**: 83 con la inscripción activa, 4 de 3 alumnos que dejaron el curso ($ 193.000) y 2 sueltas
+($ 111.000). Ninguna es de un alumno en la papelera ni de un curso terminado. La vista que pidió el
+instituto muestra hoy lo mismo que antes. El filtro empieza a contar en diciembre, cuando se cierren
+los cursos con cuotas impagas.
+
+### Resuelto — 2026-10-25 · `816d772` · verificado por pantalla en stage
+
+**Un selector «Mostrar», al lado del de período**, con cinco vistas y cuántos alumnos entran en cada
+una:
+
+| Vista | Qué cuotas |
+|---|---|
+| **Activos en cursos activos** (abre acá) | Alumno activo, y curso activo o cuota suelta |
+| Dejaron el curso | Inscripción `INCOMPLETE` |
+| Alumnos dados de baja | Alumno en la papelera |
+| Cursos que no están activos | Curso terminado o dado de baja |
+| Todos | Sin recorte |
+
+**Filtro, no exclusión, como se decidió el 16/08:**
+
+- La consulta trae todo, y la pantalla recorta cuota por cuota. Un alumno que debe en un curso
+  activo y en uno terminado aparece en las dos vistas, cada una con lo suyo.
+- **Si la vista por defecto deja deuda afuera, lo dice** debajo del selector, con un enlace a
+  «Todos».
+- **El que dejó el curso sigue en la vista por defecto**, y su cuota dice *«(curso · dejó el
+  curso)»*. Es el cruce con FEAT-18: el listado del curso ya no lo muestra, y si también se fuera de
+  acá su deuda quedaría sólo en la ficha.
+- **La cuota suelta** cuenta como de curso activo, para no perderla en silencio.
+- **El PDF** dice la vista cuando no es la de siempre, y una vista vacía tiene su propio mensaje, no
+  el de *«ningún deudor con ese nombre»*.
+
+**Verificado en stage**, sobre el backup de producción del 24/10, con lo esperado anotado antes:
+
+| Vista | Dio |
+|---|---|
+| Por defecto | 67 deudores, $ 4.761.700, sin aviso. El selector: *Activos en cursos activos (67) · Dejaron el curso (3) · Alumnos dados de baja (0) · Cursos que no están activos (0) · Todos (67)* |
+| Dejaron el curso | 3 deudores, $ 193.000; las cuatro cuotas dicen *«dejó el curso»* |
+| Alumnos dados de baja | *«Sin deudas en «Alumnos dados de baja»»* |
+| Con Ámbar Pastor en la papelera un momento ($ 49.000) | Por defecto 66 deudores y $ 4.712.700, con *«1 cuota de un alumno dado de baja o de un curso que no está activo no se ve en esta vista. Ver todos»*; *Alumnos dados de baja (1)*; el enlace lleva a *Todos (67)*, $ 4.761.700 |
+
+Ámbar volvió a activa después de la prueba.
+
+### Decidido — 2026-11-26 · terminar el curso no esconde la deuda: la esconde archivar al alumno
+
+**De dónde sale.** De [FIN-37](#fin-37): en diciembre se cierran 29 de los 30 cursos, y con el filtro de
+arriba la deuda de todos ellos sale de la vista por defecto, justo cuando hay que ir a cobrarla.
+
+**Las tres situaciones reales, contadas por el dueño ese día:**
+
+1. **Cursa y debe**, porque los padres se colgaron o por otra situación particular.
+2. **Terminó el curso debiendo**, y al año siguiente vuelve a cursar y paga sin problema.
+3. **Debe y no vuelve más.**
+
+**Por qué el filtro de arriba no sirve para ninguna de las tres.** Mira el curso **de cada cuota**, no
+la situación del alumno ([`debtors/page.tsx`](../src/app/payments/debtors/page.tsx)). En enero esconde
+las tres. Y la 2 queda escondida **aunque el alumno vuelva**: cursa en un curso activo de 2027, pero
+la cuota es del curso de 2026, que está terminado. El cobro sí la ofrece —el formulario trae toda la
+deuda del alumno, de cualquier curso, y elige primero la más vieja ([FIN-35](#fin-35))—, pero en Deudores
+no está.
+
+**La regla nueva.** Lo único que saca una deuda de la vista por defecto es **una decisión del instituto
+sobre el alumno: archivarlo** ([ARQ-20](#arq-20)). Terminar el curso no esconde nada. Cada alumno se
+muestra con su situación al lado:
+
+- **1** figura como «cursando», como hoy.
+- **2** figura como «terminó el curso». Cuando se inscribe en 2027 pasa a «cursando», con la deuda vieja a
+  la vista.
+- **3** figura igual que la 2 hasta que empieza el año siguiente y no se inscribe. Ahí el sistema dice lo
+  que sabe —«terminó el curso y no tiene curso este año»—, no que no vuelve, porque eso no lo sabe. Cuando
+  el instituto da la deuda por perdida, archiva al alumno y la deuda pasa a la vista de archivados, donde
+  sigue a mano. Perdonarla todavía no existe: es [FIN-26](#fin-26).
+
+«Dejaron el curso» y «Cursos que no están activos» pueden seguir como filtros del selector; ya no
+recortan la vista por defecto.
+
+### Hecho — 2026-11-30 · en `feat/cambio-de-anio` (`651412a`), verificado por pantalla en la copia
+
+**Estado: resuelto en la rama y verificado en la copia local con datos de prod; falta mezclarlo a `stage`.**
+
+**La vista por defecto es «Alumnos activos»** y deja afuera sólo a los archivados; el aviso de abajo dice
+cuántas cuotas de archivados no se ven. El resto del selector queda como filtro: Dejaron el curso, Cursos
+que no están activos, Alumnos archivados y Todos. El eliminado no aparece en ninguna ([ARQ-20](#arq-20)).
+
+**Cada deudor dice su situación** al lado del nombre, y también en el PDF, debajo del nombre. La regla está
+en [`debtorSituation.ts`](../src/lib/debtorSituation.ts) y mira al alumno, no el curso de cada cuota:
+
+| Situación | Cuándo |
+|---|---|
+| Cursando | Tiene una inscripción activa, en cualquier curso |
+| Terminó el curso | Su última inscripción se cerró con el curso |
+| Dejó el curso | Su última inscripción quedó incompleta |
+| … y no tiene curso este año | Lo anterior, cuando el curso era de un año anterior al actual (en ámbar) |
+| Sin curso | Nunca tuvo inscripción (cuotas sueltas) |
+| Archivado | El instituto lo archivó |
+
+El año del curso es el de su fin, y si no lo tiene, el de su inicio.
+
+**Verificación**, con los números calculados contra la base antes de mirar (copia del 26/11 con los cursos
+de T1 finalizados, el 30/11):
+
+| | Predicho | |
+|---|---|---|
+| Por defecto | «Alumnos activos (51)», $ 4.595.700, sin aviso | Coincidió |
+| Situaciones | Cursando 39 · Dejó el curso 8 · Terminó el curso 3 · Sin curso 1 | Coincidió |
+| Renatta Sapia archivada | Por defecto 50, $ 4.458.700, «3 cuotas de alumnos archivados no se ven»; en Archivados, «Archivado» | Coincidió |
+| Su curso corrido a 2025 un momento | Los tres que terminaron pasan a «Terminó el curso y no tiene curso este año» | Coincidió |
+
+Con la regla vieja, esa misma base mostraba 48 por defecto: los 3 del curso terminado quedaban afuera.
+
 ---
 
 <a id="fin-10"></a>
@@ -1627,6 +1894,15 @@ la tabla del libro mayor imprime `$30.000` bien mientras los KPI de la misma pan
 components— imprimen `$30,000`. Eso explica los dos formatos conviviendo en `/payments`, que el lote
 había anotado como misterio. Lo que falta barrer es el subconjunto que corre en el servidor, bastante
 menor que 57, y **no se puede detectar mirando la pantalla en un navegador argentino**.
+
+### Los que faltaban — 2026-11-24 · `00af7b2` · verificado en stage el 25/11
+
+Se vio de nuevo al probar en stage, en un navegador en inglés: *«$49,000 pendientes»* arriba de *«$46.000»*, en el
+mismo formulario. Los 52 `toLocaleString()` que quedaban, en 12 archivos, pasaron a `toLocaleString("es-AR")`: no
+sólo los del servidor, porque en uno del navegador el HTML del servidor y el del navegador no coinciden. Y
+`lint:fechas`, que corre en el build, frena un `toLocaleString()` sin idioma.
+
+**En stage.** En un navegador en inglés, 103 importes de Finanzas y Deudores, ninguno con coma de miles, y los totales del mes iguales a la base.
 
 ---
 
@@ -1965,6 +2241,52 @@ son gratis o un error). La contrapartida es que no se puede bonificar el 100% po
 hay que borrar la cuota. La política de repartir los descuentos entre los cursos existe justamente
 para no necesitar el cero.
 
+### El descuento a la vista en Movimientos — 2026-11-28 · rama `feat/descuento-en-movimientos` · verificado por pantalla en local
+
+**El caso (26/11/2026).** Un derecho de examen de $60.000: $3.000 en efectivo el 10/11 y, el 24/11,
+$27.000 por transferencia con $30.000 de descuento, que lo dejó saldado. Patricia preguntó por qué el
+sistema mostraba $27.000 si el examen valía $60.000, y nadie pudo reconstruirlo: buscando al alumno
+en Movimientos se veían los dos cobros y nada más. El descuento estaba sólo en el recibo del 24/11.
+Lo que hizo la persona: cargó la diferencia como descuento para que el total diera lo transferido, y
+la pantalla de prod le confirmó «Se cancela parte de la deuda» (eso es [FIN-32](#fin-32), ya resuelto
+en `stage`). Lo que no permitía el sistema: ver después que hubo un descuento.
+
+**Lo que se hizo**, con el lienzo aprobado (https://claude.ai/artifact/Rn5FjqQGN6LN77eVXKTQiG), en
+[`TransactionTable.tsx`](../src/app/payments/components/TransactionTable.tsx) y
+[`payments/page.tsx`](../src/app/payments/page.tsx):
+
+- El descuento de un cobro que trajo plata va debajo del monto, más chico, en el índigo de
+  «Descuentos Otorgados»: el 700 en claro y el 300 en oscuro (#a5b4fc, el del lienzo, un tono más
+  claro que la fila «DESCUENTO 100%»). Al pasar el mouse o al tocarlo, el globo dice «Descuento».
+  El del 100% ya tenía su propia fila.
+- Al lado de «INGRESO», un ícono por forma de pago, con los mismos grupos que Cobros
+  (`collectionGroup` y `collectionMethodLabel` de [`collections.ts`](../src/lib/collections.ts)):
+  billete, banco, tarjeta (tarjeta, Mercado Pago u otra) y círculo punteado (la carga inicial, sin
+  operador). En gris: la transferencia es índigo en Cobros y acá se confundiría con el descuento. El
+  globo dice sólo cuál —«Transferencia»—, como en el lienzo; el lector de pantalla recibe «Forma de
+  pago: Transferencia». Las anulaciones y los gastos no lo llevan.
+- Nada más. El operador sigue siendo un ícono que se consulta. Decisión del dueño: «información
+  visual acotada, que nutre y no contamina»; quedaron afuera el estado de la cuota en el renglón y
+  abrir la cuota desde la fila.
+- `Hint` acepta un globo sin texto y abierto hacia la izquierda, para no tapar el importe.
+
+**Verificado** en local, con la rama sobre una copia del backup de prod del 26/11 01:54 migrada a
+`stage`, con la cuenta de Patricia y buscando el apellido. Lo esperado se anotó antes de mirar:
+
+| Cobro | Esperado | Se vio |
+|---|---|---|
+| 24/11, examen | banco, +$27.000 y 30.000 debajo | igual |
+| 10/11, examen | billete, +$3.000, sin descuento | igual |
+| 01/09, cuota de septiembre | billete, +$49.000 y 3.000 | igual |
+| 10/08, cuota de julio de otro alumno de la familia | banco, +$65.000 y 7.000 | igual |
+| 15/06, cuotas de la carga inicial | círculo punteado, «Sin registro»; 3.000 en una | igual |
+| Anulaciones | sin ícono de forma de pago | igual |
+
+En oscuro y en claro. A 375 de ancho, el globo se abre al tocar y la página no se ensancha.
+
+**Lo que sigue abierto de FIN-13:** el motivo del descuento, que no se guarda, y el operador en el
+pago mismo (hoy se lee del asiento).
+
 ---
 
 <a id="fin-14"></a>
@@ -2174,6 +2496,72 @@ Sin período lectivo cargado no hay forma de saber cuándo empezó a cursar el a
 se puede aproximar, pero la respuesta buena depende de la decisión pendiente sobre **qué se espera de
 un curso sin fechas**.
 
+### Lo que cambió con FIN-29 — 2026-10-22
+
+**La regla vive en un solo lugar**: [`monthlyFeesToIssue`](../src/lib/monthlyFees.ts), que usan la
+corrida y el alta. Cualquier límite de período que se agregue va ahí, y alcanza a los dos.
+
+**Y regenerar un mes cerrado ya no repone las cuotas borradas** (`6b92e9c`). Era la mitad del agujero
+de arriba: volver a correr un mes le emitía la cuota a todo el que no la tuviera, también al que se la
+habían borrado con motivo. La otra mitad —emitirle marzo al que entró en julio— sigue abierta.
+
+**Un dato que complica la regla del período, medido en producción:** hay 26 cuotas mensuales pagas de
+meses **anteriores** a la fecha de inicio de su curso, en dos cursos creados el 29/03 que hoy dicen
+empezar el 03/08 y el 06/08. El instituto reutiliza los cursos y les cambia la fecha a mitad de año,
+así que hoy `startDate` no dice cuándo empezó a dictarse el curso. Antes de acotar por fechas hay que
+resolver eso —es lo que [FIN-28](#fin-28) empieza a ordenar—, o el filtro deja sin cobrar meses que se
+dictaron.
+
+### Decidido — 2026-11-30 · cursos nuevos cada año, y cuotas sólo dentro del período del curso
+
+El dueño contestó las dos preguntas que lo frenaban:
+
+- **2027 se arma con cursos nuevos.** La continuidad es el nivel (Children 2 en 2026, Children 3 en
+  2027), no el curso: el de 2027 puede tener otro horario y otros alumnos. Patricia los arma en marzo.
+  Cada período es un curso con sus fechas reales, así que la fecha de inicio vuelve a decir cuándo
+  empieza. Los dos cursos de las 26 cuotas son, según él, de adultos: duran cuatro meses y se reusaron.
+- **Las cuotas se cobran sólo en el período que dura el curso.** Si termina en diciembre, no hay enero.
+  Puede haber cursos de verano, que cobran enero y febrero porque esas son sus fechas.
+
+### Hecho — 2026-11-30 · en `feat/cambio-de-anio` (`bd58e3c`), verificado por pantalla en la copia
+
+**Estado: resuelto en la rama; falta mezclarlo a `stage`.**
+
+[`monthlyFeesToIssue`](../src/lib/monthlyFees.ts) emite sólo si **el curso se dicta ese mes**: el mes
+toca el período que va del inicio al fin del curso (`courseRunsInMonth`). Sin fecha de fin, ese lado no
+limita. Como la regla vive ahí, alcanza a los tres caminos: la corrida, el alta de una inscripción y
+reabrir un curso. Sin esto, inscribir en diciembre a un alumno en un curso que empieza en marzo le
+emitía la cuota de diciembre de ese curso, además de la de su curso de 2026.
+
+**No limita por la fecha de alta de la inscripción**, que era la otra forma de leer «el que entró en
+julio no recibe marzo». Medido en la copia de producción: **91 cuotas pagas de meses anteriores al alta
+de su inscripción**. El alta no dice cuándo empezó a cursar el alumno, y limitar por ella dejaría sin
+cobrar meses que se dictaron. Las 26 de los cursos de adultos no se tocan: la regla decide qué se emite
+de acá en más.
+
+**«Generar Cuotas» dice antes de apretar** qué va a hacer el mes elegido, con la misma función que la
+corrida: cuántas emite, cuántos alumnos y de cuántos cursos quedan afuera porque el curso no se dicta,
+cuántos tienen la cuota eliminada y cuántos una suelta. Avisa si el mes ya pasó o todavía no empezó, y
+con cero el botón se deshabilita. La confirmación lleva el número. Reabrir un curso aclara que la cuota
+del mes sale sólo si el curso se dicta ese mes.
+
+**Verificación** como Dirección sobre la copia, con lo esperado calculado por SQL antes de mirar:
+
+| | Predicho | |
+|---|---|---|
+| Enero 2027 | 0 cuotas; 186 alumnos de 28 cursos afuera; botón deshabilitado (sin esto, 186 cuotas) | Coincidió |
+| Diciembre 2026 | 1 cuota (isabella ortalli); al apretar, 201 → 202 en la base | Coincidió |
+| Mayo 2026 | «ya pasó»; 7 cuotas; 3 alumnos de 2 cursos afuera, los de adultos que empiezan en agosto | Coincidió |
+| Noviembre 2026 | 0 cuotas; 3 alumnos con la cuota eliminada; botón deshabilitado | Coincidió |
+| Curso de prueba 08/03/2027 al 17/12/2027, inscribir a isabella | Sólo la matrícula 2027 de $ 40.000; ninguna cuota mensual (sin esto, noviembre) | Coincidió |
+| Marzo 2027 | 1 cuota, la del curso de prueba; 186 alumnos de 28 cursos afuera | Coincidió |
+
+El curso de prueba se borró de la copia después.
+
+**Visto de paso, en producción:** diciembre ya está generado desde el 02/11 (201 cuotas), también a los
+tres alumnos de First Certificate Examinations, que termina el 30/11. Las tres están impagas. O el
+curso sigue en diciembre y hay que correrle la fecha, o esas cuotas sobran: es de Patricia.
+
 ---
 
 <a id="fin-17"></a>
@@ -2257,6 +2645,49 @@ que sirve para el caso real.
 **Relacionado con [FIN-14](#fin-14):** los dos salen de que la inscripción no tiene año lectivo
 propio. Si alguna vez se le agrega uno, los dos se simplifican.
 
+### Decidido — 2026-11-30 · con cursos nuevos cada año, la inscripción nueva la ata sola
+
+El dueño decidió que 2027 se arma con cursos nuevos (ver [FIN-16](#fin-16)). Entonces el que sigue
+tiene una inscripción nueva, y `createEnrollmentAction` le ata la seña al inscribirlo. El caso de
+esta ficha deja de existir.
+
+**De dónde salían las 8 matrículas sueltas de 2026.** Todas son de la carga inicial por script del
+04/02: de 209 matrículas, 201 quedaron atadas. Las otras 8 se soltaron porque el viejo «desinscribir»
+borraba la inscripción ([FIN-23](#fin-23)). Cinco son de alumnos que se dieron de baja y siguen
+activos sin archivar. Las otras tres son de cambios de curso hechos a mano:
+
+- **Benjamin Rivero.** La suya sigue suelta, porque la inscripción del 06/08 le emitió otra
+  matrícula. Para sacarle esa deuda, el instituto le cargó un pago de $ 35.000 en efectivo el 04/09,
+  así que la caja de septiembre tiene $ 35.000 que no entraron. Lo tiene que ver Patricia.
+- **Joaquín Fidalgo y Aylen Zunda.** Quedaron sueltas por un hueco del código, y se ataron por
+  soporte (ver [FIN-22](#fin-22)).
+
+**El hueco.** La inscripción buscaba la seña sólo si el curso cobraba matrícula. Los cursos de adultos
+de la segunda mitad del año tienen matrícula $ 0, así que ahí nunca se ataba.
+
+### Hecho — 2026-11-30 · en `feat/cambio-de-anio` (`6ad83ca`)
+
+La inscripción busca siempre la matrícula suelta del alumno y la ata. Emite una nueva sólo si no hay
+una suelta y el curso cobra matrícula. Sin migración.
+
+**Verificado por pantalla en la copia local de prod**, con las predicciones escritas antes:
+
+| Caso | Qué se predijo | Qué pasó |
+|---|---|---|
+| Alma Tapia, activa, sin curso y con su matrícula 2026 suelta, se inscribe en MA-JUE (matrícula $ 0) | La matrícula se ata, no se emite otra, sale noviembre a $ 72.000; sueltas 6 → 5; cuotas 2378 → 2379 | Igual. Aviso *«Se le emitió la cuota de noviembre de 2026: $72.000»*; Cobros de febrero la muestra como *«Adults Level A2 (MA-JUE 19 hs) · Matrícula 2026»* |
+| Control: isabella ortalli, con su matrícula atada a Adolescents 2, se inscribe también en MA-JUE | No se crea matrícula; sale noviembre de MA-JUE ([FIN-33](#fin-33)); 2379 → 2380 | Igual |
+
+La copia quedó como estaba: 2378 cuotas y 6 matrículas sueltas.
+
+**El botón para atarla desde la ficha no se hizo.** Con cursos nuevos ya no hace falta para lo que
+viene. De las 6 sueltas que quedan, 5 son de bajas, que no tienen curso al que atarla, y la otra es la
+de Benjamin.
+
+**Un caso que queda abierto.** La seña la aprovecha la primera inscripción del alumno, aunque esa
+inscripción no cobre matrícula. Si alguien con seña entra primero a un curso de matrícula $ 0 y
+después a uno que cobra, en el segundo se le emite una matrícula nueva. En prod, al 30/11, ningún
+alumno tiene un curso de cada tipo, ni de 2026 ni de antes.
+
 ---
 
 <a id="fin-19"></a>
@@ -2274,6 +2705,38 @@ selector de cobro ([`RegisterFeeForm`](../src/app/payments/components/RegisterFe
 
 **Cambio.** Que `formatFeeLabel` acepte el nombre del curso como parámetro opcional y lo agregue
 cuando esté. Es el único lugar donde se decide; los llamadores le pasan lo que ya tienen a mano.
+
+> **2026-10-24 · Movimientos Recientes ya nombra el curso** (`ffe6388`, ver [FIN-33](#fin-33)). Lo
+> pone en un renglón propio y no pasa por `formatFeeLabel`. La ficha del alumno, el dashboard y los
+> recibos siguen como dice arriba, así que esto no cierra la ficha.
+
+### Hecho — 2026-11-30 · en `feat/cambio-de-anio` (`a234950`), verificado por pantalla en la copia
+
+**Estado: resuelto en la rama; falta mezclarlo a `stage`.**
+
+`formatFeeLabel` recibe el curso opcional y lo agrega con un guion, como ya hacían el recibo y el cobro:
+*«Matrícula 2026 - Children 3 L-M TT»*. Vale para todos los tipos de cuota, porque con dos cursos o dos
+hijos también hay cuotas del mismo mes que se veían iguales. La cuota suelta se nombra sin curso.
+
+| Dónde | |
+|---|---|
+| Ficha del alumno (últimos pagos y saldo aplicado) | Nuevo |
+| «Pagos recientes» del inicio | Nuevo |
+| Administración del alumno adulto | Nuevo, no estaba en la ficha |
+| Pagos del tutor | Nuevo, no estaba en la ficha: armaba su propia etiqueta sin curso, y es lo que más mira una familia |
+| Recibo | Ya lo nombraba; ahora usa la misma función, con el mismo texto |
+
+Quedan como estaban, a propósito: Deudores y Movimientos, que ponen el curso aparte; Cobros, que lo tiene
+en su columna; y la descripción del saldo a favor, que es texto guardado en la base.
+
+**Verificación** sobre la copia:
+
+| | Predicho | |
+|---|---|---|
+| Ficha de Paz Isabella Calderón | Las dos «Cuota Octubre 2026», una por curso, ahora distintas | Coincidió |
+| Inicio de Dirección | «Cuota Noviembre 2026 - Adolescents 2» y dos derechos de examen con su curso | Coincidió |
+| Pagos del tutor (Naiquén) | Las cuotas de Emma con «Children 3 L-M TT» | Coincidió; además aparecieron las de su otra hija, Ámbar, con su curso, que la predicción no había contemplado |
+| Recibo | El mismo texto | No se miró por pantalla (es descargar el PDF); sale igual por construcción |
 
 ---
 
@@ -2550,6 +3013,21 @@ automatización del navegador hasta que una persona lo acepta a mano.
 trabajo de datos, no de código — ver «Aparecido durante el lote» en
 [`tareas/lote-finde-2026-08-15.md`](../tareas/lote-finde-2026-08-15.md).
 
+> **2026-11-30 · Joaquín Fidalgo y Aylen Zunda, atados por soporte**, en producción y en la copia del
+> lote del cambio de año. Primero sus matrículas, a su inscripción de hoy en Adults Level A2 (MA-JUE
+> 19 hs) (ver [FIN-18](#fin-18)). Después, por decisión del dueño, sus 9 cuotas sueltas: de marzo a
+> junio de los dos, y la de agosto de Joaquín, impaga. Se ataron a esa misma inscripción, porque la
+> inscripción de esos meses se borró antes de [FIN-23](#fin-23) y la base no dice en qué curso
+> estaban. Ningún monto ni estado cambió. Quedan sueltas 24 cuotas mensuales y 6 matrículas.
+>
+> **De paso apareció un problema de los cursos reusados.** Los tres Adults Level A2 vienen de los
+> cursos de adultos de marzo a julio: en agosto se los reusó con otro nombre, otro nivel y otra fecha
+> de inicio. Por eso 10 de sus 12 alumnos se anotaron en «Adults Level 1». El curso guarda sólo su
+> nivel de hoy, y desde [FEAT-37](#feat-37) el recibo lo imprime. Así, el recibo de una cuota de
+> marzo dice «Adults Level 2» aunque en marzo cursaban Level 1. Pasa con todas las cuotas de marzo a
+> julio de esos cursos, no sólo con las de estos dos. Para 2027 lo evita la decisión de armar cursos
+> nuevos (ver [FIN-16](#fin-16)); lo de 2026 queda sin resolver.
+
 ---
 
 <a id="fin-23"></a>
@@ -2786,6 +3264,26 @@ que buscaba dos inscripciones donde en realidad había una borrada), [ARQ-05](#a
 restaurar lo borrado), [FIN-18](#fin-18) (matrículas sin curso, el mismo desprendimiento),
 [FIN-24](#fin-24) (qué pasa con las cuotas al mover de curso, que es la decisión que el sistema
 todavía no toma).
+
+### «Cambiar curso» al lado del tacho — 2026-10-25 · `9470247`, `247f6bb` · verificado en stage
+
+Lo pidió el usuario: que mover a un alumno se pueda hacer también desde la lista del curso, al lado
+de «Marcar incompleto» y «Eliminar inscripción», y no sólo desde la ficha del alumno. Va con texto y
+siempre a la vista, porque es el camino que se lleva las cuotas. Abre la misma ventana de la ficha y
+ofrece los cursos activos del instituto. El mensaje del tacho, cuando hay pagos, ya no manda a la
+ficha: dice *«usá «Cambiar curso», al lado»*.
+
+**Verificado en stage** con la cuenta de la secretaria, en *Children 4 L-M*:
+
+- Los 12 alumnos activos tienen «Cambiar curso».
+- La ventana ofrece los 30 cursos activos, con el actual marcado, y no deja guardar sin elegir
+  otro. Se cerró con «Cancelar»: no se movió a nadie.
+- En el celular la fila no entraba —372 píxeles en una lista de 293— y las acciones pasaron a un
+  segundo renglón (`247f6bb`).
+- En escritorio, 10 de las 12 filas van en un renglón. Las de los dos nombres más largos bajan
+  las acciones al segundo.
+
+**Al pasar** apareció [BUG-28](#bug-28): en el celular, la barra de arriba de la secretaria no entra.
 
 ---
 
@@ -3076,6 +3574,39 @@ es el corriente, y es exactamente cuando olvidarse la fecha hace daño.
 [FIN-16](#fin-16) (comparte la decisión sobre los cursos sin fechas), [FIN-18](#fin-18) (la inscripción
 tampoco tiene año propio, que es el otro lado de esta carencia).
 
+### Resuelto — 2026-10-24 · `d914462` · verificado por pantalla en stage
+
+**La pregunta que lo frenaba no hizo falta contestarla.** Medido en producción ese día: **31 cursos,
+ninguno sin fecha de inicio**, igual que el 17/08. No hay cursos viejos que resolver, así que entró
+como validación.
+
+- **La pantalla la pide:** `required` en el alta y en la edición. El navegador no envía el formulario
+  y lleva el foco al campo.
+- **El servidor decide:** `parseStartDate`, en [`courses/actions.ts`](../src/app/courses/actions.ts),
+  la exige en las dos acciones. Tiene que ser un día que exista: un 31 de febrero no da error en
+  JavaScript, lo corre al 3 de marzo, y por eso la fecha se lee y se vuelve a escribir para
+  compararla. Se guarda con `dayFromKey`, la medianoche UTC de un `@db.Date`. Si falta, contesta
+  *«La fecha de inicio es obligatoria: es la que dice de qué año es el curso»*.
+
+**Verificado en stage** sobre el backup de producción del 24/10, con la cuenta de Patricia y lo
+esperado anotado antes:
+
+| Caso | Dio |
+|---|---|
+| Alta sin fecha | No se envía; foco en la fecha, *«Completa este campo»*. 31 cursos |
+| Alta sin fecha, salteando la pantalla | El mensaje del servidor. 31 cursos |
+| Editar *Children 3 L-M TT* y vaciar la fecha | No se envía |
+| Lo mismo, salteando la pantalla | El mensaje del servidor; el curso sigue en 09/03/2026, sin tocar desde el 20/10 |
+| Alta con 08/03/2027 | *«¡Curso creado con éxito!»*; 32 cursos, inicio `2027-03-08`, sin correrse un día |
+
+El curso de prueba se borró después: 31 cursos, ninguno sin fecha.
+
+**Lo que no se probó:** que el curso de 2027 aparezca en la generación de matrículas de 2027. Esa
+pantalla cuenta inscripciones, no cursos, así que un curso sin alumnos sigue diciendo *«Todavía no
+hay cursos que empiecen en 2027»*, con o sin este cambio. Probarlo pedía inscribir a alguien, y desde
+[FIN-29](#fin-29) inscribir emite cuotas. Lo que esta ficha cambia, que el curso nazca con su año, se
+vio en la base.
+
 ---
 
 <a id="fin-29"></a>
@@ -3153,6 +3684,100 @@ a mano para no perder el mes.
 hace repetible la corrida), [FIN-28](#fin-28) (el año del curso), [FIN-09](#fin-09) (la pantalla donde
 esto tendría que haberse visto), [BUG-08](#bug-08) (el alta por preinscripción, el otro camino por el
 que un alumno llega a un curso).
+
+### Decidido con el instituto — 2026-10-22 · la cuota va entera
+
+**El que se inscribe a mitad de mes paga el mes entero**, sin importar el día. Si el instituto hace
+un descuento —puede ser grande— por anotarse tarde, lo carga a mano al cobrar. No hay prorrateo.
+
+### Medido en producción — 2026-10-22 · cuatro alumnos sin septiembre, y regenerar no era seguro
+
+**Octubre está completo.** Septiembre tiene ocho inscripciones activas sin cuota, y sólo cuatro son
+este defecto: **Joaquín Fidalgo, Jair David Gimenez Escalante, Tobías Ali y Magdalena Sánchez**,
+inscriptos entre el 1 y el 4/09, después de la corrida — **$261.000 sin emitir**. Las otras cuatro no:
+
+- **Ariana Muñiz y Nicolas Duarte**: el instituto les borró septiembre el 11/09, con los motivos
+  «becada 100%» y «baja».
+- **Paz Calderón**: tiene septiembre pago en su otra inscripción; la que no lo tiene es la duplicada de
+  [FIN-33](#fin-33).
+- **Abril Dukard**: curso con precio 0.
+
+**Y lo que esta ficha decía arriba —que repetir la corrida es seguro— había dejado de ser cierto.**
+La corrida no miraba las cuotas borradas ([FEAT-10](#feat-10)): regenerar septiembre habría repuesto,
+al precio de hoy, las de Ariana y Nicolas, además de crearle a Paz una deuda falsa. En producción hay
+**45 cuotas mensuales borradas, todas con motivo de no cobrarlas** —28 «baja», 9 «receso» (7 de ellas
+«receso invernal»), 7 becas y 1 «deja el curso»—; regenerar julio habría vuelto a cobrar el receso.
+
+**De paso, para el instituto:** a Nicolas Duarte le borraron septiembre por «baja», pero sigue activo
+y tiene octubre pendiente, $65.000. Puede ser una deuda que no corresponde.
+
+### Resuelto — 2026-10-22 · `6b92e9c` · verificado por pantalla en local y en stage (2026-10-23)
+
+**Una sola regla para los dos caminos.**
+[`monthlyFeesToIssue`](../src/lib/monthlyFees.ts) decide a quién le corresponde la cuota de un
+período, y la usan la corrida (`generateMonthlyFeesAction`, para todo el instituto) y el alta
+(`createEnrollmentAction`, para una inscripción). Son las reglas que la corrida ya tenía —inscripción
+activa y mensual, alumno y curso activos, precio mayor que cero, sin la cuota del período, sin cuota
+suelta— **más una nueva: no se emite la cuota que el instituto le borró a ese alumno en ese período.**
+Borrar es una decisión, y apretar el botón no la puede deshacer. Si se borró por error, el camino es
+reponerla ([FEAT-26](#feat-26)), que sigue pendiente.
+
+**Lo que hace el alta:** emite la cuota entera del mes en curso —el del instituto, `instituteMonth()`,
+no el reloj del servidor—, y la pantalla de inscripción dice cuál emitió y por cuánto. La matrícula
+pasa a respetar `customEnrollmentPrice`, como la corrida anual. **Lo que hace el botón:** además de
+cuántas emitió y del aviso de la cuota suelta, avisa cuántos alumnos no la recibieron porque se les
+había borrado.
+
+**El borrado se mira por alumno y período, no por inscripción**, porque `FeeDeletion` no guarda
+`enrollmentId`: al que cursa dos cursos y le borraron la cuota de uno, tampoco se le emite la del otro
+ese mes. Es raro, y queda contado en el aviso.
+
+**Lo que no mira, a propósito: las fechas del curso.** La regla «nadie paga un mes anterior al inicio
+de su curso» no entró: en producción hay **26 cuotas pagas de meses anteriores al inicio**, en dos
+cursos creados en marzo que hoy dicen empezar en agosto. El instituto reutiliza cursos y les cambia la
+fecha a mitad de año, así que esa regla dejaría sin cobrar meses que se dictaron. Hoy no hay ningún
+curso activo que empiece después de hoy. Queda en [FIN-16](#fin-16).
+
+**Verificado por pantalla contra la base local**, con lo esperado anotado antes de abrir el navegador.
+Curso de prueba con cuota de $10.000 y matrícula de $15.000; 10 cuotas al empezar:
+
+| Caso | Dio | Cuotas |
+|---|---|---|
+| Alumna sin cursos, inscripta | Matrícula y cuota de octubre; el cartel dice *«Se le emitió la cuota de octubre de 2026: $10.000.»* | 12 |
+| Alumna con octubre borrado | Sólo la matrícula; el cartel no menciona cuota | 13 |
+| Alumna con cuota suelta de octubre | Sólo la matrícula | 14 |
+| Reactivar una inscripción de curso completo | Reactiva la misma inscripción —no crea otra— y emite sólo la matrícula | 15 |
+| Curso con precio 0 | Nada | 15 |
+| *Generar Cuotas* de octubre | *«Se generaron 5 cuotas»*, más un aviso por la suelta y otro por la borrada | 20 |
+| *Generar Cuotas* otra vez | *«Se generaron 0 cuotas»* y los mismos dos avisos | 20 |
+
+Lo creado se borró después: 9 cuotas, 145 inscripciones y 2 borrados, antes y después.
+
+### Verificado en stage — 2026-10-23 · deploy `a80d5e4` · el procedimiento de los cuatro, ensayado
+
+Contra el clon de producción del 19/10, como administradora, con lo esperado calculado antes por SQL
+—escrito aparte del código— y anotado antes de apretar:
+
+| Paso | Dio |
+|---|---|
+| *Generar Cuotas* de septiembre | *«Se generaron 5 cuotas»* —Jair, Joaquín, Magdalena, Tobías y la duplicada de Paz— y *«3 alumnos no recibieron la cuota de Septiembre porque ya se les había eliminado»*: Ariana y Nicolas, como en producción, más un alumno de prueba de stage. 1841 → 1846 cuotas |
+| Eliminar desde Deudores la de Paz, con motivo | Se borra y queda en `FeeDeletion` con su motivo. 1846 → 1845 |
+| *Generar Cuotas* de septiembre otra vez | *«Se generaron 0 cuotas»* y *«4 alumnos no recibieron…»*: **la eliminada no volvió**. 1845 |
+| Inscribir a un alumno sin cursos en Adolescents 1 | Matrícula de $35.000 y cuota de octubre de $52.000; el cartel dice *«Se le emitió la cuota de octubre de 2026: $52.000.»*. 1845 → 1847 |
+
+Los datos de prueba quedan en stage; los pisa el próximo restore.
+
+### Lo que queda · los cuatro de septiembre, en producción
+
+Con esto en producción, el procedimiento es el que se ensayó arriba, y **conviene hacerlo antes de
+inscribir a nadie más**: regenerar un mes pasado le emite ese mes a todo el que no lo tenga, también
+al que se inscribió después (la mitad abierta de [FIN-16](#fin-16)).
+
+1. Que el instituto confirme que los cuatro deben septiembre.
+2. *Generar Cuotas* de septiembre. Tiene que decir **5 cuotas** y **2 alumnos** sin la cuota
+   eliminada. Si dice más de 5, alguien inscripto en octubre recibió septiembre, y esa también se
+   elimina.
+3. Eliminar desde Deudores la de Paz Calderón en Children 3 L-M TT, con motivo.
 
 ---
 
@@ -3296,6 +3921,52 @@ tipean de memoria), [FIN-26](#fin-26) (dónde se concilia la plata a favor), [FI
 carrito: si se cobran varias cuotas juntas, el recibo tiene que poder explicarlo),
 [FIN-32](#fin-32) (el mismo incidente, un paso antes: la pantalla donde se cobra).
 
+### Resuelto — 2026-10-24 · `8165c35`, `d5f52d5` · verificado en stage
+
+**Se hizo con la propuesta, sin la respuesta del instituto**, decidido con el dueño para no esperar
+al lunes. Si el instituto pide otros renglones, se ajusta en un solo lugar.
+
+**Un solo lugar.** [`downloadPaymentReceipt`](../src/lib/pdf/paymentReceipt.ts) arma y baja el
+recibo. La caja (`TransactionActions`) y las otras tres pantallas (`ReceiptDownloadButton`: la ficha
+del alumno, la cuenta del tutor y la del alumno adulto) la llaman. Ya no hay copia que pueda quedar
+atrás.
+
+**El dato llega.** `getReceiptDataAction` calcula cómo quedó la cuota **con ese pago**: lo pagado
+antes sale de los pagos válidos anteriores a él, no del `paidAmount` de hoy. Por eso el primer
+recibo de una cuota pagada en tres veces sigue diciendo lo que faltaba entonces. La cuenta es
+`feeAfterPayment`, la misma de la pantalla de cobro ([FIN-32](#fin-32)).
+
+**Qué dice el recibo:**
+
+- **Los renglones suman el total**, que sigue siendo lo que entró a la caja: lo que el pago le
+  descontó a la cuota (con el curso en el nombre), el recargo, el descuento y, si sobró, *«A saldo a
+  favor del alumno»*.
+- **Debajo, el estado de la cuota después de ese pago:** el valor de la cuota, lo pagado antes si
+  hubo, y en negrita *«Queda pendiente $ X»* o *«Cuota saldada»*.
+- Los importes en formato argentino, con el signo antes del peso, y el recuadro crece con lo que
+  lleve.
+
+**Verificado en stage** sobre el backup de producción del 24/10, **sin escribir nada**: con pagos
+reales, interceptando el PDF en la página antes de que se descargue y leyendo su texto. Lo esperado
+se anotó antes:
+
+| Recibo | Renglones | Estado de la cuota |
+|---|---|---|
+| **CMSDPWR4**, Tahiel Perez, julio ($46.000), 03/08: el del incidente | Cuota Julio 2026 - Children 4 L-M $ 43.000 · total 43.000 | Valor $ 46.000 · **Queda pendiente $ 3.000** |
+| **CMSNQ05S**, el cobro del 10/08 | Cuota $ 3.000 · descuento - $ 3.000 · a saldo a favor $ 43.000 · total 43.000 | Valor $ 46.000 · pagado antes $ 43.000 · **Cuota saldada** |
+| Elena Isabella Patané, agosto ($49.000), en tres pagos | $ 20.000 / $ 20.000 / $ 9.000 | Pendiente $ 29.000 → pagado antes 20.000, pendiente $ 9.000 → pagado antes 40.000, saldada |
+| Carolina Rodríguez, julio ($49.000), 2.º pago | Cuota $ 37.000 · recargo $ 5.000 · total 42.000 | Pagado antes $ 12.000 · saldada |
+| Derecho de examen de Tahiel, desde la caja y desde su ficha | Idénticos: $ 16.000 | Valor $ 50.000 · pendiente $ 34.000 |
+
+El primer recibo de Elena se bajó con la cuota ya saldada, y sigue diciendo los $ 29.000 que
+faltaban ese día. Y el del 03/08 es el papel que la familia se llevó con julio a medio pagar: ahora
+diría que faltaban $ 3.000. El diseño se miró dibujando el PDF en la página.
+
+**Lo que no se probó:** la cuenta del tutor y la del alumno adulto, que usan el mismo botón que la
+ficha y no cambiaron de permisos, porque pedían entrar con otra cuenta. **Y lo que queda escrito:**
+si después se anula un pago anterior, el recibo de uno posterior deja de contarlo en «pagado antes».
+Muestra lo que hoy sigue en pie de ese día, no una foto del momento.
+
 ---
 
 <a id="fin-32"></a>
@@ -3361,6 +4032,91 @@ que la deuda da $0 y lo termina rechazando el servidor con *"Datos del pago inv�
 [FIN-13](#fin-13) (el descuento que no deja rastro de quién ni por qué), [FIN-27](#fin-27) (la otra
 vez que esta misma pantalla dijo algo que no había pasado), [FIN-25](#fin-25) (las condiciones
 especiales que se tipean de memoria porque no están en ningún lado).
+
+### Resuelto — 2026-10-24 · `e3625e3` · verificado por pantalla en stage
+
+**Una sola cuenta.** [`feeAfterPayment`](../src/lib/feePayment.ts) dice cómo queda la cuota después
+de un cobro: lo que se le descuenta (lo cobrado más el descuento, menos el recargo), lo pagado, lo
+pendiente, el excedente y si queda saldada. La usan la pantalla, para anunciar, y
+`createPaymentAction`, para grabar. Ya no hay dos fórmulas que puedan separarse. El servidor
+devuelve cómo quedó, y el cartel de éxito lo dice con lo que se grabó.
+
+**La línea de confirmación dice el estado**, en letra legible y no en 10 píxeles:
+
+- en verde, *«La cuota queda saldada.»*;
+- en ámbar, *«Quedan $3.000 pendientes de la cuota.»*;
+- en ámbar, *«La cuota queda saldada, y $7.000 van al saldo a favor del alumno.»*;
+- en rojo, *«Con ese descuento no queda nada que cobrar.»*, que es lo que antes terminaba en *«Datos
+  del pago inválidos»*.
+
+**El campo y el efectivo.** Se mantuvo cómo funciona el formulario: el campo es la parte de la cuota
+que se paga, viene precargado con lo que falta, y el efectivo es el total, que baja solo al cargar
+un descuento. Cambiaron los nombres: el campo dice *«Importe de la cuota que se paga»* y el total,
+*«Total a cobrar»* (antes *«Base + Recargo - Desc:»*). Quien escriba en el campo lo que tiene en la
+mano, como el 03/08, ve en ámbar lo que queda pendiente antes de confirmar.
+
+**Al pasar.** El servidor rechaza un recargo mayor que lo cobrado, que le restaría a la cuota lo ya
+pagado; desde la pantalla no se puede llegar. Y separa el total en cero de los datos rotos, con su
+propio mensaje.
+
+**Verificado en stage** sobre el backup de producción del 24/10, con la cuenta de Patricia, en
+cuotas de octubre de $49.000 sin pagos y lo esperado anotado antes:
+
+| Caso | Se cargó | La pantalla dijo | En la base |
+|---|---|---|---|
+| A · Juan Perez | Importe 46.000, sin descuento | *«Quedan $3.000 pendientes de la cuota.»* | `PARTIAL`, pagado 46.000, caja 46.000 |
+| B · Ámbar Pastor | 49.000 precargado + 3.000 de descuento | Total $46.000; *«La cuota queda saldada.»* | `PAID`, pagado 49.000, caja 46.000 |
+| C · Avril Ailyn Lucero | 56.000 + 3.000 de descuento | Total $53.000; *«…y $7.000 van al saldo a favor del alumno.»* La pantalla vieja decía $4.000 | `PAID`, caja 53.000, saldo a favor 7.000, nota *«(Excedente de $7.000 acreditado a saldo)»* |
+| D · Benjamin Rivero | 49.000 + 49.000 de descuento | En rojo, y al confirmar no grabó | Sin cambios |
+
+Los carteles de éxito repitieron el estado de cada uno, por ejemplo *«Pago registrado: Cuota Octubre
+2026 - Children 2 Ma - Jue. Quedan $3.000 pendientes de la cuota.»* Los totales pasaron de 1803
+pagos, 1936 asientos y $0 de saldo a favor a 1806, 1939 y $7.000, como se había predicho. Después se
+borraron los tres cobros con sus asientos y las cuotas volvieron a pendientes: 1803, 1936 y $0.
+
+**Lo que no se ejercitó:** los dos frenos nuevos del servidor (recargo mayor que lo cobrado, total en
+cero), porque la pantalla no deja llegar.
+
+### Descuento del 100% — 2026-10-24 · `3779b93` · verificado por pantalla en stage
+
+**Decidido con el dueño el mismo día:** una cuota se puede saldar con un descuento del 100%. Hasta
+acá el total en $0 se rechazaba siempre (el caso D de arriba), y perdonar una cuota entera era
+eliminarla desde Deudores, con lo que desaparecía del portal de la familia. Saldada con descuento,
+la familia la ve saldada.
+
+**Es el único cobro de $0.** Las reglas viven en `paymentProblem`, al lado de `feeAfterPayment`, y
+las aplican la pantalla antes de confirmar y el servidor al grabar:
+
+- **Un cobro de $0 tiene que saldar la cuota.** El descuento cubre todo lo que falta, ni más ni
+  menos.
+- **Un descuento no genera saldo a favor**, cobre lo que cobre: el saldo a favor es plata que entró
+  y sobró. Antes, un importe mayor que la deuda con un descuento grande acreditaba saldo que nunca
+  había entrado. Desde la pantalla había que buscarlo, pero se podía.
+- **Un recargo mayor que lo cobrado** se sigue rechazando.
+
+**En la caja se asienta en $0** —no entró plata— con el operador, como cualquier cobro. Movimientos
+Recientes lo muestra igual que el saldo aplicado: *«DESCUENTO 100% · Cuota Octubre 2026 · no mueve
+caja»*, en índigo como *Descuentos Otorgados*, con el importe descontado sin signo. Se anula desde
+ahí: la cuota vuelve a impaga y no sale plata. El contra-asiento, también de $0, no se muestra; la
+fila original queda tachada.
+
+**Verificado en stage**, sobre las mismas cuotas de octubre de $49.000, con lo esperado anotado antes:
+
+| Caso | Se cargó | La pantalla dijo | En la base |
+|---|---|---|---|
+| E · Benjamin Rivero | 49.000 + 49.000 de descuento | En verde, *«La cuota queda saldada con un descuento del 100%. No entra plata a la caja.»* | `PAID`; pago de $0 con descuento 49.000; asiento `PAYMENT` de $0; caja sin cambios |
+| E, en Movimientos | — | *«DESCUENTO 100% · Cuota Octubre 2026 · no mueve caja»*, Benjamin Rivero, Children 3 M-J early shift, $49.000 | — |
+| E, anulado desde ahí | — | El cartel: *«La cuota vuelve a quedar impaga. No sale plata de la caja…»*; la fila, tachada | `PENDING` en 0; contra-asiento `ADJUSTMENT` de $0; caja sin cambios |
+| F · Juan Perez | 30.000 + 30.000 de descuento | En rojo, *«Un cobro de $0 tiene que saldar la cuota…»*; al confirmar no grabó | Sin cambios |
+| G · Juan Perez | 60.000 + 60.000 de descuento | En rojo, *«El descuento no puede ser mayor que lo que falta pagar de la cuota.»*; no grabó | Sin cambios |
+| C de nuevo · Avril | 56.000 + 3.000 de descuento | Sigue ofreciendo los $7.000 a saldo a favor: la regla nueva no lo traba | No se confirmó |
+
+La caja se mantuvo en $33.875.581,40 durante toda la prueba. Después se borraron el pago y sus dos
+asientos: 1803 pagos y 1936 asientos, como antes.
+
+**Lo que conviene saber:** el *Progreso de Cobro* del mes cuenta lo que se saldó de las cuotas, no
+lo que entró a la caja, y eso ya pasaba con cualquier descuento. Una cuota saldada al 100% suma ahí
+como cobrada, y suma en *Descuentos Otorgados*.
 
 ---
 
@@ -3436,6 +4192,127 @@ que eran de dos inscripciones distintas. La lista de deudores sí lo nombra
 de curso), [FIN-23](#fin-23) (por qué eliminar inscripción se niega con pagos), [ARQ-05](#arq-05)
 (borrado lógico).
 
+### Decidido — 2026-10-23 · la cuota se anula, no se borra
+
+De los dos caminos de arriba va el **borrado lógico de la cuota**: un estado más, `CANCELLED`. El otro
+—desenganchar los pagos con `feeId` nulo— también llevaba migración, porque hoy no es nullable, y
+dejaba sin cuota a todo lo que la lee desde el pago, empezando por el recibo.
+
+**Cómo está hoy en producción, medido el mismo día:** lo de Paz sigue sin resolver —el octubre y la
+matrícula de más siguen como pagos **válidos**: el instituto no los anuló, esperando este arreglo—, y
+hay **2 cuotas** impagas con todos sus pagos anulados (Benjamin Sapia Sánchez, junio; Bastian Barrio
+Aostri, octubre). Pueden ser deudas reales: esta ficha no las toca sola.
+
+### Resuelto — 2026-10-23 · `5719df4` · verificado por pantalla en local y en stage (2026-10-24)
+
+**Migración aditiva** (`20261023120000_cuota_anulada`): `CANCELLED` en el enum `PaymentStatus`, sin
+tocar filas.
+
+**`deleteFeeAction` sigue siendo una sola acción** —el botón de Deudores, con motivo obligatorio—:
+
+- sin pagos, **borra** como antes;
+- con pagos y **todos anulados**, **anula**: la cuota queda, con sus pagos anulados y sus
+  contra-asientos, que son la historia de la caja;
+- con algún pago válido, se niega.
+
+En los dos primeros casos deja la foto en `FeeDeletion`, así que la anulada también figura en
+`/payments/deletions` con su motivo.
+
+**La anulada no es deuda en ningún lado.** Deudores, Finanzas y los contadores ya leían sólo
+`PENDING`/`PARTIAL`. Los que no: el portal y el inicio de la familia y el estado de cuenta del alumno
+adulto contaban como impago todo lo que no fuera `PAID` —ahora no la traen—, y el total *a cobrar* del
+mes en Finanzas la sumaba —ahora no—. Tampoco se la puede cobrar, aplicarle saldo a favor ni editarle el
+importe: la pantalla de cobro no la ofrece, y el servidor lo frena igual.
+
+**La corrida no la vuelve a emitir** —sigue ocupando su período en la restricción única— y la cuenta
+en el aviso de las eliminadas, que es lo que es para quien regenera.
+
+**Verificado por pantalla contra la base local**, con lo esperado anotado antes, sobre una cuota de
+octubre de $10.000:
+
+| Paso | Dio |
+|---|---|
+| Cobrarla | Finanzas, progreso de octubre: *$10.000 + $0 = $10.000* |
+| Anular el cobro | La cuota vuelve a pendiente con el pago anulado; *$0 + $10.000 = $10.000* — acá antes no había salida |
+| Eliminarla desde Deudores, con motivo | *«Deuda eliminada»*; la cuota queda `CANCELLED` con su pago anulado, los asientos de caja no cambian, y figura en cuotas eliminadas con curso, operador y motivo. Deudores: la alumna pasa de $25.000 a $15.000. Finanzas: *$0 + $0 = $0* |
+| Pantalla de cobro de la alumna | Sólo se ofrece la otra cuota que debía |
+| *Generar Cuotas* de octubre | *«Se generaron 5 cuotas»* —el resto del curso— y *«1 alumno no recibió la cuota de Octubre porque ya se le había eliminado»* |
+
+Lo creado se borró después: 9 cuotas, 6 pagos, 20 asientos, 2 borrados y 145 inscripciones, antes y
+después.
+
+**Lo que quedó sin ejercitar en local.** Las pantallas de la familia —el cambio es el filtro de la
+consulta—, que se vieron en stage, abajo; y los frenos del servidor al cobro, al saldo y a la edición,
+que la interfaz no deja alcanzar.
+
+### Verificado en stage — 2026-10-24 · deploy `4667376` · el caso de Paz, con los datos de ese día
+
+**Ensayo de la migración sobre producción:** backup de prod del 24/10 (las 39 tablas coinciden en el
+`.dump`, el `.sql` y la base), copia de stage, `restore-stage.sh`, `anonimizar-stage.js`, y recién ahí
+el push. El build aplicó `20261023120000_cuota_anulada` sobre el clon fresco sin error; el mismo push
+quedó `CANCELED` en el proyecto de producción.
+
+**El caso real**, con lo esperado anotado antes. Se tomaron como de más el octubre y la matrícula de la
+inscripción vieja —en producción, cuáles son lo decide el instituto—:
+
+| Paso | Dio |
+|---|---|
+| Antes | Paz sin deuda. Finanzas, octubre: *$7.636.000 + $3.615.000 = $11.251.000* |
+| Anular los dos cobros desde Finanzas | Paz debe **$84.000** —octubre $49.000 y matrícula $35.000—, el agujero que describe esta ficha. Finanzas: *$7.587.000 + $3.664.000 = $11.251.000* |
+| Sacarlas desde Deudores, con motivo | *«Deuda eliminada»* dos veces; las dos quedan `CANCELLED` con su pago `VOIDED`, ninguna cuota se borra (1981 antes y después). Paz sale de Deudores. Finanzas: *$7.587.000 + $3.615.000 = $11.202.000* |
+| Inicio de la tutora | *«No se registran deudas pendientes»* |
+| Estado de cuenta de la tutora | Deuda $0, pendiente $0, *«¡Estás al día!»*; en el historial, sólo los tres cobros válidos. Sin el arreglo, mostraba $84.000 |
+
+**Y se vio de nuevo lo que la ficha anotaba al pasar:** en *Movimientos Recientes* los dos cobros de
+octubre son indistinguibles —mismo texto, importe y fecha, sin el curso—. Para anular el correcto hubo
+que mirar qué pago tenía detrás cada fila. Quien opere el caso real va a tener el mismo problema.
+
+**Dos cosas que deja a la vista.**
+
+- **La anulada ocupa su período.** Si se anula un derecho de examen y el alumno se vuelve a anotar al
+  examen, no se le emite otro. Para volver a cobrarla el camino es reponerla: [FEAT-26](#feat-26).
+- **Ya estaba roto, y no es de esta ficha:** desanotar del examen a un alumno cuyo derecho de examen
+  tiene un pago anulado falla entero. `applyExamRegistration` borra la cuota si está `PENDING` sin
+  mirar los pagos, y la clave foránea de `Payment` lo impide.
+
+**El caso de Paz** se resuelve con la aplicación una vez que esto esté en producción: anular los dos
+cobros de más y sacar las dos cuotas desde Deudores. Si la familia pagó dos veces, qué se hace con esa
+plata —devolverla o dejarla a cuenta— es una decisión del instituto, no del sistema.
+
+### Movimientos Recientes nombra el curso — 2026-10-24 · `ffe6388` · verificado en stage
+
+Lo que el ensayo de arriba dejó a la vista se resolvió antes de promover, porque quien opere el caso
+real en producción va a estar frente a esa misma tabla. Se diseñó primero en un lienzo, y se
+eligió la variante C.
+
+**Cada movimiento se lee en tres renglones:** qué es y de qué —*INGRESO · Cuota Octubre 2026*—, de
+quién —el alumno, o el proveedor en un gasto— y de dónde —el curso, o la categoría del gasto—. El
+tipo va adelante del concepto y no del nombre, porque *«INGRESO · Paz…»* se leía como que había
+ingresado una alumna. La anulación describe el cobro que revierte, con su curso. La nota queda a la
+vista en un ícono gris tenue, y el operador aparece al pasar el mouse. En el celular es una lista
+con el importe a la derecha y los botones siempre visibles, del tamaño de un dedo.
+
+**El mismo texto alimenta la búsqueda y el cartel de anular:** buscar por el nombre de un curso
+encuentra sus cobros, y el cartel dice qué se está por anular con el curso incluido.
+
+**Verificado en stage** con los datos del ensayo de arriba, buscando a Paz:
+
+| Fila | Dice |
+|---|---|
+| El octubre válido | *INGRESO · Cuota Octubre 2026* / Paz isabella calderón / **Children 3 L-M TT** |
+| El octubre anulado | Lo mismo tachado, con *ANULADO*, y **Children 3 M-J late shift** |
+| Su anulación | *ANULACIÓN · Cuota Octubre 2026* / Paz… / **Children 3 M-J late shift** |
+| Las dos matrículas y su anulación | Igual, cada una con su curso |
+| El cartel de anular del octubre válido | *«Cuota Octubre 2026 - Paz isabella calderón - Children 3 L-M TT» por $46.000*. Se cerró con Cancelar, sin anular |
+
+**El límite, escrito.** El curso sale de la inscripción **como está hoy**
+(`fee.enrollment.course`). Una inscripción movida con *Cambiar curso* muestra el curso nuevo también
+en sus cuotas viejas. Para que cada cuota diga el curso por el que se cobró, hace falta el campo en
+`Fee` que [FIN-24](#fin-24) decidió el 16/08. Esto no lo reemplaza.
+
+**Lo que se vio de paso y no es de acá:** entre 640 y 1024 píxeles de ancho, Finanzas se corre de
+costado por la tarjeta de deuda → [BUG-26](#bug-26).
+
 ---
 
 <a id="fin-34"></a>
@@ -3486,6 +4363,209 @@ y su anulación quedaron el 18/10, y un cobro viejo de las 22:20 del 12/04 pasó
 ---
 
 # Bugs funcionales
+
+<a id="fin-35"></a>
+## FIN-35 · El cobro elige sola la cuota más nueva · **P1**
+
+**De dónde sale.** Del **2026-11-24**, probando en stage todo lo que va a `main` (40 pruebas). Ya estaba en producción.
+
+**Lo que pasa.** Al elegir al alumno, el formulario de cobro deja seleccionada la primera cuota pendiente, y
+`getStudentPendingFeesAction` las ordenaba de la más nueva a la más vieja. Con diciembre generado por adelantado
+—el 2/11, 200 cuotas—, abría en **diciembre** aunque debiera noviembre, con el importe ya cargado.
+
+**Pasó de verdad.** Hubo cinco cobros de diciembre entre el 7 y el 19/11. Cuatro se anularon (Catalina 7/11,
+Victoria y Bahiano 10/11, Helena 11/11). El quinto, Joaquín Román el 19/11, quedó: figura con diciembre pago y
+noviembre impago, y sólo el instituto sabe si fue a propósito. **Dos de los cuatro se hicieron a menos de un
+minuto de haber cobrado noviembre**: ordenar al revés no alcanzaba.
+
+### Resuelto — 2026-11-24 · `875824e` · verificado en stage el 25/11
+
+`orderForCollection`, en [`feeDue.ts`](../src/lib/feeDue.ts), al lado de la regla que dice qué es deuda:
+
+- **primero lo que se debe, de lo más viejo a lo más nuevo**, y eso queda elegido;
+- **lo que no venció no se elige solo** —la cuota de un mes que no llegó, el derecho de examen antes del examen—. Al
+  que está al día el formulario le dice *«Elegí qué se paga…»* y *«Está al día: lo que figura todavía no venció»*.
+
+El derecho de examen cuenta por la fecha del examen, no por su mes, que es 0: ordenando por mes habría quedado
+primero siempre.
+
+**En stage.** Bustamante, debiendo $3.000 de noviembre, abre en noviembre; con noviembre recién saldado, el mismo alumno abre en *«Elegí qué se paga…»* —el caso real—. Catalina, al día, no elige y deja el examen al final; Juan Perez abre en la matrícula. Confirmar sin elegir: *«Debes seleccionar un estudiante y una cuota pendiente»*.
+
+---
+
+<a id="fin-36"></a>
+## FIN-36 · Anular un adelanto no le saca el saldo a favor al alumno · **P2**
+
+**De dónde sale.** Del **2026-11-24**, probando en stage todo lo que va a `main` (40 pruebas). Ya estaba en producción, donde **nadie cargó un adelanto todavía** (0 al 24/11).
+
+**Lo que pasa.** Registrar un adelanto entra a la caja y le suma saldo a favor al alumno. `voidIncomeAction` lo
+sacaba de la caja y **dejaba el saldo**: plata para pagar cuotas que nunca entró. Se vio con un adelanto de $2.000
+a Juan Perez: anulado, el saldo siguió en $2.000.
+
+### Resuelto — 2026-11-24 · `875824e` · verificado en stage el 25/11
+
+Anular un adelanto descuenta el saldo, con **la misma regla que anular un cobro con excedente**
+([FIN-01](#fin-01)): si el alumno ya lo usó, no deja y nombra las cuotas que lo tienen. La regla salió de
+`voidPaymentAction` a `takeBackCredit`, que usan las dos. La marca de anulado pasó al `where` de la escritura: dos
+anulaciones a la vez no pueden descontar dos veces.
+
+**En stage.** Con $2.000 de saldo: un adelanto de $1.500 lo lleva a $3.500 y anularlo lo devuelve a $2.000. Usado en la matrícula, anularlo no deja y la nombra; anulando antes la aplicación, sí. Se repitió el cobro con excedente de Octavio, cuyo código se movió: $7.000 de saldo, y $0 al anularlo.
+
+---
+
+<a id="fin-37"></a>
+## FIN-37 · «Finalizar curso» nunca se usó con alumnos, y en diciembre se usa en casi todos · **P2 · antes de cerrar los cursos**
+
+**De dónde sale (2026-11-26).** Armando el lote del cambio de año. Medido en producción ese día:
+**29 de los 30 cursos activos terminan en noviembre o diciembre** (28 en diciembre, uno en noviembre,
+uno sin fecha de fin) y **no hay ninguna inscripción `FINISHED`**. El único curso terminado,
+*Pre-adolescents 1 M-J early shift*, se cerró sin alumnos activos —ver [FEAT-18](#feat-18)—, así que el
+botón no corrió nunca sobre un grupo con alumnos. En diciembre va a correr sobre unas doscientas
+inscripciones.
+
+**Lo que hace.** [`finishCourseAction`](../src/app/courses/actions.ts) pasa en una transacción el curso
+a `FINISHED` y todas sus inscripciones `ACTIVE` a `FINISHED`. Nada más: no mira cuotas, boletines ni
+exámenes.
+
+**Lo que cambia, leído en el código** (no visto por pantalla):
+
+- La asistencia y las notas del curso quedan de sólo lectura ([`lessonAccess.ts`](../src/lib/lessonAccess.ts)).
+- El generador mensual deja de emitirle cuotas ([`monthlyFees.ts`](../src/lib/monthlyFees.ts)), que es lo
+  que corresponde.
+- **Deudores abre en «activos en cursos activos»** ([FIN-09](#fin-09)): la deuda de un curso terminado
+  sale de la vista por defecto, aunque sigue en el selector. Cerrar un curso a mediados de diciembre
+  saca de esa vista la cuota de diciembre que sus alumnos todavía no pagaron. **Decidido el mismo día**:
+  terminar el curso deja de esconder la deuda; la esconde sólo archivar al alumno (ver la regla nueva al
+  final de [FIN-09](#fin-09)).
+- **No tiene vuelta atrás desde la aplicación.** No hay acción que devuelva el curso o sus inscripciones
+  a `ACTIVE`. La confirmación ([`FinishCourseButton.tsx`](../src/app/courses/components/FinishCourseButton.tsx))
+  pregunta *«¿Finalizar curso …?»*; el texto de la tarjeta explica que archiva el grupo y marca a los
+  alumnos, pero no que no se puede deshacer.
+
+**Lo que no se sabe, y es lo que hay que ensayar.** Qué ven después la familia y el alumno —la portada
+del tutor, Progreso, el boletín firmado, los pagos, la práctica—, y qué pasa con un boletín programado
+o un examen final pendiente del curso que se cierra.
+
+**El arreglo empieza por el ensayo.** Con el backup de prod restaurado en stage, finalizar dos cursos
+—uno con cuotas de diciembre impagas y otro con boletín del 3.er trimestre— y recorrer las pantallas de
+los cuatro roles con los números predichos antes de mirar. Cada cosa que aparezca va con su ficha. Lo
+que ya se ve que falta, a confirmar ahí: una forma de deshacer el clic equivocado, y que la
+confirmación diga lo que cambia.
+
+### Ensayo — 2026-11-28, en una copia local
+
+No en stage, que Patricia revisaba ese finde: el backup de prod del 26/11 01:54 restaurado en una base
+aparte del Postgres local, llevado al esquema de `stage` (`d4f1a54`), con el campus de la rama
+`feat/cambio-de-anio` y sin correos. Antes de cerrar nada, la docente de *Adolescents 1* cargó el
+3.er trimestre de un alumno y lo programó para el 29/11. Se finalizaron **Children 3 L-M TT** (10
+inscripciones, cuotas impagas, hermanos en otros cursos, boletines firmados) y **Adolescents 1** (5
+inscripciones, tres prácticas publicadas), y se recorrieron los cuatro roles con los números
+predichos antes de mirar.
+
+**Lo que coincidió con lo predicho:**
+
+| Dónde | Antes | Después |
+|---|---|---|
+| Portada de Dirección: cursos activos · alumnos en cursos | 30 · 196 | 28 · 181 |
+| Cursos › Historial | 1 | 3 (con 10 y 5 «que finalizaron») |
+| Deudores, vista por defecto | 51 · $ 4.595.700 | 45 · $ 4.100.700 |
+| Deudores, «Cursos que no están activos» | 0 | 6 · $ 495.000, los seis nombrados de antemano |
+| Portada de la docente: cursos · alumnos | 4 · 20 | — (se vio desde Dirección) |
+| Inicio del alumno | su curso | *«No tienes matrículas activas.»* |
+| Práctica del alumno | 3 prácticas | *«Todavía no hay prácticas»* |
+| Progreso del alumno | su curso | sigue el curso, el docente y *«Pagar cuotas pendientes (3)»* |
+| Boletines 1.º y 2.º, alumno y tutora | se ven | se ven, con las firmas |
+| Boletín del 3.er trimestre programado | — | aparece a las 00:00 del 29/11 con el curso ya cerrado |
+| Pagos de la tutora | — | noviembre del curso cerrado sigue pendiente; diciembre «en fecha»; examen «vence el 18/12» |
+
+La confirmación dice sólo *«¿Finalizar curso "…"?»* y, una vez hecho, no hay nada para volver.
+
+**Lo que apareció y no estaba previsto:**
+
+1. **La planilla de boletines del curso finalizado queda vacía.** Los tres trimestres dicen *«No hay
+   estudiantes activos inscritos en este curso para calificar»*, y el 1.º y el 2.º —publicados y
+   firmados— figuran «En borrador» con 0 de 0. La planilla y la publicación leen sólo inscripciones
+   `ACTIVE` ([`entries/route.ts`](../src/app/api/courses/[id]/reports/[templateId]/entries/route.ts),
+   [`publish/route.ts`](../src/app/api/courses/[id]/reports/[templateId]/publish/route.ts)); la
+   asistencia y las notas ya cuentan `FINISHED`. **Si un curso se cierra antes de cargar el 3.er
+   trimestre, ese boletín no se puede hacer.** El panel del curso, mientras, sigue diciendo «0/10».
+2. **«Cambiar curso» muda la historia de 2026.** La ficha lo sigue ofreciendo sobre la inscripción
+   finalizada. Probado de *Adolescents 1* a *Adolescents 2*: no crea inscripción, mueve la misma —sigue
+   `FINISHED`—; la cuota de noviembre pasa a decir «(Adolescents 2)», la alumna vuelve a la vista por
+   defecto de Deudores (46 · $ 4.152.700) y figura en *Adolescents 2* como «FINALIZADO» sin estar activa.
+   La ventana ofrece también cursos finalizados como destino. En enero es el camino que parece natural
+   para pasar a alguien a su curso de 2027.
+3. **A la familia le llega «Matriculación pendiente».** El hub académico del tutor dice, del hijo del
+   curso cerrado, *«Sin cursos activos — Aún no hemos registrado inscripciones este periodo. Contacta a
+   secretaría para asignar un curso»*
+   ([`GuardianAcademicsView.tsx`](../src/app/guardian/academics/components/GuardianAcademicsView.tsx)), y
+   *«Notas: sin calificaciones»* aunque la portada muestra una de octubre. En diciembre se lo diría a
+   todas las familias a la vez.
+4. **El alumno pierde la práctica del año** justo antes del verano: [`practice/page.tsx`](../src/app/practice/page.tsx)
+   lee sólo inscripciones activas, y el texto da a entender que nunca hubo.
+5. **Textos.** La ficha del alumno muestra el estado crudo «FINISHED»; la lista del curso cerrado se
+   sigue titulando «Listado oficial de estudiantes activos en este grupo»; el inicio del alumno dice
+   «matrículas» —que acá es el cobro— y tutea.
+6. **El curso finalizado sigue ofreciendo «Eliminar Curso por Completo»**, que borra horarios, clases,
+   asistencia e inscripciones ([ARQ-05](#arq-05)).
+
+Aparte, sin relación con cerrar el curso: publicar el trimestre publica el informe de todos los
+alumnos del curso, también el de los que no tienen ninguna nota, que ven un boletín vacío.
+
+**Qué entra en este lote.** Los puntos 1 a 5 son chicos y entran en T1: la planilla y la publicación
+cuentan también las inscripciones finalizadas; «Cambiar curso» sólo sobre inscripciones activas y
+hacia cursos activos (el servidor también lo rechaza); la práctica y el hub académico muestran lo de
+los cursos terminados como terminado, sin pedirle nada a la familia; los textos. El 6 va con
+[ARQ-20](#arq-20) o aparte. Lo del clic equivocado, abajo.
+
+### Decidido — 2026-11-29 · el clic equivocado se deshace con «Reabrir curso»
+
+En la página del curso finalizado, donde hoy está «Finalizar Curso», un botón **Reabrir curso** sólo
+para Dirección. Hace lo inverso de `finishCourseAction`, en una transacción:
+
+- El curso vuelve a `ACTIVE`, y sus inscripciones `FINISHED` vuelven a `ACTIVE`. Es exacto porque
+  `finishCourseAction` es lo único que pone `FINISHED` a una inscripción: no hay otra que se reactive
+  por error. Las `INCOMPLETE` siguen como estaban.
+- **Las consecuencias las resuelve el sistema**, no un cartel. Si mientras estuvo cerrado corrió el
+  generador del mes, a esas inscripciones les falta la cuota del mes en curso: la reapertura la emite
+  con la misma regla que el alta de una inscripción ([FIN-29](#fin-29), `monthlyFeesToIssue`, con
+  `skipDuplicates`). La que el instituto borró a mano no vuelve.
+
+Y las dos confirmaciones dicen lo que pasa, sin asustar:
+
+- **Finalizar:** *«Finalizar Children 3 L-M TT: sus 10 alumnos pasan a "finalizó el curso", el curso
+  deja de emitir cuotas y la asistencia y las notas quedan de sólo lectura. Si fue un error, se puede
+  reabrir.»*
+- **Reabrir:** *«Reabrir Children 3 L-M TT: sus 10 alumnos vuelven a estar cursando y, si ya se
+  emitieron las cuotas de este mes, se les emite la suya.»*
+
+No lleva migración. Se verifica en la misma copia del ensayo, reabriendo uno de los dos cursos, con
+los números predichos antes de mirar.
+
+**Estado: resuelto en `feat/cambio-de-anio` (`aa93723`) y verificado por pantalla en la copia el
+2026-11-29; falta mezclarlo a `stage`.** Los arreglos 1 a 5 y «Reabrir curso». La regla «los que
+cursaron» (`ACTIVE` y `FINISHED`) quedó en un solo lugar,
+[`enrollmentStatus.ts`](../src/lib/enrollmentStatus.ts), junto con la etiqueta de la inscripción. La
+práctica abre también en el servidor ([`guard.ts`](../src/lib/practice/guard.ts) y
+`/api/practice/session`), no sólo en la lista. Lo visto, todo como se predijo:
+
+| Dónde | Visto |
+|---|---|
+| Hub académico de la tutora, hija del curso cerrado | «Curso terminado», su docente y la nota de octubre; la otra hija, «Curso activo» |
+| Alumno con el curso cerrado | inicio *«En este momento no estás cursando.»*; sus 3 prácticas; el servidor guarda la sesión |
+| Planilla del curso cerrado | 2.º trimestre 10 de 10, publicado; 3.º 0 de 10, en borrador, con los diez para cargar |
+| Ficha | «Finalizado» sin «Cambiar curso»; en una activa, «Cambiar curso» ofrece los 28 cursos activos y ninguno cerrado |
+| Reabrir *Adolescents 1* (con una cuota de noviembre quitada a mano para simular la que no se emitió) | curso y 5 inscripciones activas; una sola cuota nueva, la que faltaba, $ 52.000 |
+| Deudores, antes → después de reabrir | por defecto 45 · $ 4.100.700 → 48 · $ 4.360.700; cursos no activos 5 → 3 · $ 235.000; todos 50 → 51 |
+
+Aparte, de antes: sin ninguna asistencia tomada, el registro de faltas del tutor dice «Asistencia
+perfecta».
+
+**Relacionado.** [FIN-09](#fin-09) (la vista de deudores), [FEAT-18](#feat-18) (las tres listas del curso),
+[FIN-16](#fin-16) (el generador, que es la otra punta del cambio de año), [FIN-30](#fin-30) (volver a un
+curso, que tampoco tiene camino propio).
+
+---
 
 <a id="bug-01"></a>
 ## BUG-01 · El alumno que entra con DNI no puede guardar prácticas · **P1**
@@ -4239,6 +5319,12 @@ a la pregunta que se quiere responder.
 **Relacionado.** Encaja con el pendiente de mostrar uso real del instituto en el dashboard, anotado
 en [TODO.md](./TODO.md). Si se hace la opción 2, conviene resolverlo junto con ese ítem.
 
+> **Resuelto por [FEAT-11](#feat-11) (estado al 2026-10-25, T0).** Lo de arriba quedó viejo: no se
+> hizo `lastLoginAt`, se hizo algo mejor para la pregunta. El registro de actividad (`9a8e02a`) mide
+> **uso** y no inicios de sesión, que era la trampa del JWT de 30 días. Y el listado de tutores del
+> panel de uso (`24fb2a2`, `/dashboard/usage/tutores`) contesta textual *«quiénes entraron, sobre
+> todo los tutores»*, con el teléfono de los que no.
+
 ---
 
 <a id="feat-05"></a>
@@ -4511,6 +5597,12 @@ atrás** —la última aplicada es del 2026-08-18—, así que ahí no existen n
 Al probar en stage hay una trampa que ya mordió una vez: **el enlace sale de la ficha del instituto,
 no del host desde el que se pidió**. Si la ficha de stage es copia de producción, el correo de prueba
 llega con un enlace a `modernenglishschool.com.ar` — o sea, a producción, donde el token no existe.
+
+> **Estado al 2026-10-25 (T0).** Las tres partes están hechas y en producción (`96a9193`, `17d06bc` y
+> `0c6a94c`, `365c852`), verificadas contra la base local. **Pendiente de verificar en stage** lo que
+> la parte 2 dejó anotado: que el reset desde la ficha invalide un enlace pendiente. Ojo: después de
+> un restore, stage tiene los correos reales de las familias y Resend configurado, así que no se
+> prueba sin cambiar antes el destinatario.
 
 ---
 
@@ -5536,6 +6628,30 @@ Las preguntas abiertas de [FEAT-08](#feat-08) —a quién le llega una novedad, 
 publica— son sobre **novedades, no sobre informes**, y no bloquean nada de esto: son de la segunda
 etapa.
 
+> **Estado al 2026-10-25 (T0).** **La etapa 1, la firma de los informes, está en producción**
+> (`04bf7ee`, `9ea0f24`, `5ae9657`), con el relleno de firmantes corrido el 15/09 (ver
+> [FEAT-21](#feat-21)). Desde [FEAT-32](#feat-32) el boletín es lo primero de Progreso. **La etapa 2,
+> las novedades, sigue abierta** y espera a [FEAT-08](#feat-08). Por eso queda `[~]`.
+
+### Textos sin apuro — 2026-10-25 · `49b2fe5`
+
+Los textos que ve la familia ya no le piden rendir cuentas ni nombran al instituto como el que mira.
+Lo pidió el usuario al aprobar el aviso de la portada ([FEAT-32](#feat-32), B): *«para que el
+instituto sepa que lo leíste»* le pareció agresivo, y *«que lo leíste»*, una presión.
+
+| Dónde | Decía | Dice |
+|---|---|---|
+| Recuadro de firma, título | Confirmo que lo leí | Firma del informe |
+| Recuadro de firma, texto | Firmá para que el instituto sepa que viste estas notas. No es una firma con validez legal: es un acuse de lectura. | Cuando termines de leerlo, podés firmarlo acá. Es una firma simple, sin validez legal. |
+| Primera firma | …las próximas se van a parecer a ésta. Tomate un segundo… | …queda guardada y la vas a ver al lado cuando firmes los próximos informes… |
+| Botón | Confirmar que lo leí | Firmar |
+| Ya firmado | Confirmaste que lo leíste. El instituto ya figura avisado de que viste estas notas. | Firmaste este informe. El {fecha}. Gracias. |
+| Firmado por otro | Este informe ya fue confirmado. Alcanza con que lo confirme una persona. | Este informe ya está firmado. Con una firma alcanza. |
+| Aviso de publicación | Al final del informe podés confirmar que lo leíste. | Al final del informe podés confirmar con tu firma. |
+
+Los avisos ya enviados conservan el texto viejo: está guardado en cada notificación. Para el
+instituto, en el panel de firmas, sigue siendo un acuse de lectura.
+
 ---
 
 <a id="feat-10"></a>
@@ -6068,6 +7184,11 @@ plataforma" no. Comparten, eso sí, las mismas tres decisiones caras — dónde 
 y quién lo ve. También hay un ítem viejo en [TODO.md](./TODO.md) que pide mostrar uso real del
 instituto en el dashboard, y es esto.
 
+> **Estado al 2026-10-25 (T0).** Hecha y en producción: la fase 0 (`9a8e02a`, `6e5f560`), la 1, la 2
+> (`24fb2a2`) y la métrica 6 (`858cd06`). La actividad del Playground llegó con
+> [FEAT-16](#feat-16). Se verificó contra consultas de control sobre la base de desarrollo; **no hay
+> una verificación en stage escrita**. De paso cierra [FEAT-04](#feat-04).
+
 ---
 
 <a id="feat-12"></a>
@@ -6129,6 +7250,13 @@ Lo que quedaba abierto acá se cerró al definir el acuse al aspirante, que es e
   ([`inscription/actions.ts:87`](../src/app/inscription/actions.ts)) y comparten la infraestructura de
   [FEAT-05](#feat-05): una vez abierto el archivo, el segundo es una plantilla más. Siguen siendo
   independientes — si uno se cae, el otro se hace igual.
+
+> **Estado al 2026-10-25 (T0) · hecho, pero no le llega a nadie.** El código salió con
+> [FEAT-20](#feat-20) (`3222351`) y está en producción. **Pero el instituto no tiene cargado su correo
+> de contacto** (`Institute.email` vacío, medido en producción ese día), y sin él el aviso no sale:
+> el instituto se entera sólo por la campana, que es justo lo que esta ficha venía a arreglar. Falta
+> cargar ese correo en la ficha del instituto, y se carga con la dirección que elija el instituto.
+> Hasta entonces queda `[~]`.
 
 ---
 
@@ -6377,6 +7505,9 @@ los dos gráficos diarios en [`BarrasDiarias`](../src/app/dashboard/usage/Barras
 uno pone su unidad: **"personas" en uno y "sesiones" en el otro**, que es justamente la diferencia
 que los dos no mostraban y que hacía que se confundieran.
 
+> **Estado al 2026-10-25 (T0).** En producción con la promoción de [FEAT-11](#feat-11). La prueba en
+> stage antes de promover, que el párrafo de arriba daba por necesaria, **no quedó escrita**.
+
 ---
 
 <a id="feat-17"></a>
@@ -6552,6 +7683,35 @@ curso"* desplegable. Sigue valiendo la recomendación de arriba —con vista, no
 más concreta es que desde esa pantalla marcar incompleto no tiene vuelta: **cómo vuelve un alumno
 incompleto quedó abierto en [FIN-30](#fin-30)**, y ahí adentro es donde tiene sentido que viva el
 botón.
+
+### Resuelto — 2026-10-25 · `816d772` · verificado por pantalla en stage
+
+Con la recomendación: **con vista, no excluido**.
+
+- **El listado del curso** muestra todo menos `INCOMPLETE`. Los que dejaron van debajo, en un
+  desplegable *«N dejaron el curso»* que abre con el nombre, el teléfono, el enlace a la ficha y el
+  distintivo *Incompleto*. Es un `<details>` nativo y no lleva código del lado del cliente.
+- **El encabezado cuenta la lista**, no todas las inscripciones.
+- **Un curso que sólo tiene incompletos** dice *«Ningún alumno sigue cursando este curso.»*, no
+  *«Todavía no hay ningún estudiante registrado»*.
+- **La tarjeta de `/courses`** cuenta `ACTIVE` y `FINISHED`, el criterio del parte, y deja de decir
+  cero en un curso terminado.
+- **Su deuda sigue en Deudores**, en la vista por defecto y marcada *«dejó el curso»*
+  ([FIN-09](#fin-09)).
+
+**Medido en producción el 25/10:** 9 inscripciones incompletas en 7 cursos. Uno de ellos, el
+terminado *Pre-adolescents 1 M-J early shift*, sólo tiene esas dos.
+
+**Verificado en stage**, con lo esperado anotado antes:
+
+| Pantalla | Dio |
+|---|---|
+| *Children 3 M-J late shift* | *Alumnos Inscritos (10)*, ningún incompleto en la lista; *«2 dejaron el curso»* con Catalina Amparo Teraccio Hombria y Paz Isabella Calderón |
+| *Pre-adolescents 1 M-J early shift* (terminado) | *Alumnos Inscritos (0)*, *«Ningún alumno sigue cursando este curso.»*, *«2 dejaron el curso»* |
+| Tarjeta de *Children 3 M-J late shift* en `/courses` | *Alumnos Inscriptos (10)*, el mismo número que adentro |
+
+**Lo que no se vio:** que la tarjeta de un curso terminado cuente a sus finalizados. Hoy no hay
+ninguna inscripción `FINISHED` en producción. Se va a ver al cerrar los cursos en diciembre.
 
 ---
 
@@ -6771,6 +7931,41 @@ facture nada**, en silencio.
 arrastra), [SEC-06](#sec-06) (el alta del alumno y sus credenciales), [FIN-16](#fin-16) (el filtro de
 estado en los generadores, que es la otra mitad de la incoherencia).
 
+> **Estado al 2026-10-25 (T0).** **La parte 1 está cerrada**: el duplicado ya no se crea, por los
+> `@@unique` de `dni` y `email` por instituto, y desde [FEAT-20](#feat-20) (`3222351`) a cada lado se
+> le contesta lo que corresponde. Ver la corrección escrita en esa ficha. **La parte 2 sigue
+> abierta**, mirada en el código ese día: `createEnrollmentAction` no mira el estado del alumno. Por
+> eso queda `[~]`.
+
+### Parte 2 hecha — 2026-11-30 · en `feat/cambio-de-anio` (`bbe47d5`), verificada por pantalla en la copia
+
+**Estado: resuelta en la rama; con la parte 1 ya cerrada, la ficha se cierra al mezclarla a `stage`.**
+
+[`createEnrollmentAction`](../src/app/enrollments/actions.ts) mira al alumno y al curso antes de inscribir, y
+también antes de reactivar una inscripción cerrada:
+
+| Si el alumno… | El servidor contesta |
+|---|---|
+| es preinscripto | «Todavía es preinscripto. Activalo primero desde Pre-inscriptos para poder inscribirlo.» |
+| está archivado | «Está archivado. Restauralo desde Archivados para poder inscribirlo.» |
+| fue eliminado o es de otro instituto | «No se encontró el alumno.» |
+| es activo | Lo inscribe, igual que antes |
+
+**Dos cosas más, en la misma consulta.** La acción tampoco miraba que el alumno y el curso fueran del
+instituto de quien inscribe, ni que el curso se estuviera dictando. Ahora un curso de otro instituto da «No
+se encontró el curso» y uno finalizado da *«Ese curso ya está finalizado. Elegí uno que se esté dictando»*,
+el mismo texto que «Cambiar curso» desde [FIN-37](#fin-37). Y «Nueva inscripción» ofrecía los 31 cursos,
+finalizados incluidos: ahora lista sólo los que se dictan.
+
+**Verificación**, con una pestaña vieja y lo esperado anotado antes:
+
+| | Predicho | |
+|---|---|---|
+| Cursos en «Nueva inscripción» | 29 (antes 31) | Coincidió |
+| Isabella Ortalli elegida y archivada desde otra pestaña | Frena con «Está archivado…»; ninguna inscripción ni cuota | Coincidió |
+| La misma, pasada a preinscripta en la base | Frena con «Todavía es preinscripto…» | Coincidió |
+| Activa de nuevo | Se inscribe en Adolescents 2, con matrícula de $ 35.000 y cuota de noviembre de $ 52.000 | Coincidió |
+
 ---
 
 <a id="bug-09"></a>
@@ -6814,6 +8009,20 @@ en el legajo del docente y en la tabla de movimientos de Finanzas.
 **El arreglo va en un solo lugar que carguen todas las pantallas**, en el cliente y en el servidor, en
 vez de en dos vistas del alumno. Sigue abierta la decisión de arriba sobre las descripciones de
 sueldos que ya quedaron escritas en inglés.
+
+### Resuelto — 2026-10-17 · `02e1939` · en producción · verificado en stage el 25/10
+
+Entró con la normalización de fechas: los nombres de los meses salen de `src/lib/dates.ts` y no del
+idioma de dayjs. Desde el 19/10 una regla del build frena el deploy si una fecha vuelve a salir del
+idioma del entorno.
+
+**Verificado en stage el 25/10** con la cuenta de una tutora de tres hijos, en Progreso: el pie de
+los tres boletines dice *«Publicado: 23 de septiembre de 2026»* y *«22 de septiembre de 2026»*, y en
+la página no queda ningún mes en inglés. **No se miró la liquidación**, que pide la cuenta de la
+dueña.
+
+**Lo ya escrito, medido en producción ese día:** 9 gastos con el mes en inglés en la descripción,
+contra 56 en castellano. Normalizarlos sigue siendo una decisión aparte.
 
 ---
 
@@ -7234,6 +8443,10 @@ puso el canal. [BUG-08](#bug-08) define qué es un preinscripto y comparte el bl
 [SEC-12](#sec-12) salió a la superficie analizando esta ficha. [SEC-06](#sec-06) es lo que vuelve
 adivinable el acceso del aspirante.
 
+> **Estado al 2026-10-25 (T0).** Hecho en `3222351` (10/09), junto con [FEAT-12](#feat-12), y en
+> producción. **Pendiente de verificar en stage.** Al hacerlo, el formulario público dispara correos
+> reales: después de un restore, stage tiene los de las familias.
+
 ---
 
 <a id="feat-21"></a>
@@ -7574,6 +8787,16 @@ pasarla convertida.
 identidad partida en dos tablas. [FIN-19](#fin-19) toca el mismo recibo por el otro lado: el concepto
 que no nombra el curso. [ARQ-09](#arq-09), los errores que no se registran en ningún lado.
 
+### Resuelto — 2026-09-10 · `c257cdc` · en producción · verificado en stage el 25/10
+
+El commit dice BUG-15 porque el número se reasignó después (`6d5cb6d`). `getReceiptDataAction` vive
+en `receiptActions.ts`, fuera de la caja, y decide por vínculo: el alumno ve lo suyo, el tutor lo de
+sus hijos, el personal lo del instituto.
+
+**Verificado en stage el 25/10** con la cuenta de una tutora: desde su cuenta corriente bajaron los
+recibos de septiembre de sus tres hijos, ya con el formato de [FIN-31](#fin-31). **No se probó** que un
+tutor no pueda pedir el recibo de otra familia, porque eso pide armar el pedido a mano.
+
 ---
 
 <a id="bug-17"></a>
@@ -7879,6 +9102,74 @@ rótulo y el caso de los hermanos.
 **Lo que este arreglo no resuelve.** Aunque el anillo diga la verdad, sigue sin haber dónde ver el
 detalle completo — que es lo que la madre quería en realidad. Eso es [FEAT-30](#feat-30).
 
+### Resuelto — 2026-10-25 · `23f379f`, `99b9a9f` · verificado por pantalla en stage
+
+Los cuatro defectos, cada uno por su lado:
+
+1. **El rótulo dice lo que mide.** *«Últimas N clases»*, con el número real de marcas, en vez de
+   *«Período Académico Actual»*. Se eligió titular por lo que se mide, que es más barato que medir el
+   período y no promete nada.
+2. **Un bloque por hijo.** La consulta ya traía las últimas 10 marcas de cada alumno, y era la
+   pantalla la que las aplanaba. Ahora cada hijo tiene su nombre, su anillo y sus tres últimas clases.
+   El hijo sin asistencia tomada dice *«Todavía sin asistencia tomada»*. Con un solo hijo no se
+   repite el nombre.
+3. **Sin clases borradas:** `lesson: { status: "ACTIVE" }`, como el inicio del alumno y el hub del
+   tutor.
+4. **La leyenda no se encima.** El anillo tiene una caja de 200 px y toma ese alto, en vez de forzar
+   220 dentro de 128.
+
+**Y la fecha delante del tema** en cada renglón —*«14 oct · Adjectives to describe animals»*—, que
+contesta la otra pregunta de la madre: «Culture» se leía como una categoría y es el tema de una
+clase.
+
+**Lo que rompió el arreglo, y se arregló antes de cerrar.** Al sacarle al tema el ancho fijo
+(`max-w-[140px]`) para que use el espacio, un tema largo en una sola línea ensanchaba la columna, y
+en el celular la página se corría 14 px de costado. Se arregló con `min-w-0` en las dos columnas de
+la grilla: el tema se corta con «…».
+
+**Verificado en stage** con la cuenta de la tutora *ma. angeles*, tres hijos, sobre el backup de
+producción del 24/10. Lo esperado se calculó antes contra la base:
+
+| Hijo | Dio |
+|---|---|
+| Catalina Caseres | *Últimas 10 clases* · **50%** · 14 oct, 7 oct y 5 oct, ausente |
+| Joaquin Caseres | *Últimas 7 clases* · **100%** · 23 sep, 16 sep y 7 sep, presente |
+| Pedro Caseres | *Últimas 8 clases* · **75%** · 28 sep ausente; 25 y 18 sep, presente |
+
+Antes los tres compartían un anillo, con las últimas 10 marcas de los tres mezcladas. A 684 y a 375
+píxeles ninguna leyenda se encima con sus renglones, y a 375 la página no se corre.
+
+**Lo que no se vio:** la tarjeta de un tutor de un solo hijo, que sólo deja de mostrar el nombre.
+Hay 147 en producción. Tampoco la de un hijo sin asistencia tomada (Paz Calderón, la hija de Karen
+Pennisi, sería ese caso). Las dos pedían entrar con otra cuenta.
+
+### Rediseñada — 2026-10-25 · `00baf25` · verificada en stage
+
+**Por qué.** Mirando la versión de arriba, el dueño marcó dos cosas: el título dice *«Últimas 10
+clases»* y la tarjeta muestra 3, y el anillo deja mucho espacio vacío a los costados. Propuso una
+barra con el porcentaje y la lista completa. Se armaron las dos variantes en el lienzo *«Asistencia
+del tutor»*, con los datos reales de una familia de tres hijos, y eligió la **B**.
+
+**Qué muestra ahora cada hijo:** el porcentaje con *«N de M presentes»*; una **raya por clase**, de la
+más vieja a la más reciente, con la fecha de cada punta y el tema de la clase al pasar el mouse; y
+debajo **sólo las clases a las que faltó**, o *«No faltó a ninguna de estas clases.»*. Las diez
+clases que anuncia el título están en la barra, sin necesidad de diez renglones por hijo. «Tarde»
+sigue contando como presente, con su raya en ámbar, y la falta justificada va en azul y en la lista
+dice *«justificada»*. Hoy no hay ninguna de las dos en producción.
+
+Sin el anillo, Recharts sale de esta pantalla: se borró `GuardianAttendanceChart.tsx`.
+
+**Verificado en stage** con la cuenta de *ma. angeles*, con lo esperado anotado antes:
+
+| Hijo | Dio |
+|---|---|
+| Catalina | 50% · 5 de 10; las rayas, de la más vieja a la más reciente, P P P A P A P A A A, del 7 sep al 14 oct; *Faltó a* 14 oct, 7 oct, 5 oct, 28 sep y 16 sep |
+| Joaquin | 100% · 7 de 7, del 24 ago al 23 sep; *«No faltó a ninguna de estas clases.»* |
+| Pedro | 75% · 6 de 8, del 3 ago al 28 sep; *Faltó a* 28 sep y 11 sep |
+
+A 375 píxeles la página no se corre, y la tarjeta de los tres hijos mide 868 px de alto. Con los
+anillos superaba los 1.000.
+
 ---
 
 <a id="bug-22"></a>
@@ -8137,6 +9428,479 @@ examen y no se probaron.
 
 ---
 
+<a id="bug-26"></a>
+## BUG-26 · Finanzas se corre de costado en una tablet o una ventana angosta · **P3**
+
+**De dónde sale.** Del 2026-10-24, verificando en stage el rediseño de *Movimientos Recientes*
+([FIN-33](#fin-33)). Con la ventana a 810 píxeles, al ir a anular, la página se corrió de costado y
+el menú lateral quedó encima del contenido.
+
+**Medido en stage**, con los datos de producción del 24/10:
+
+| Ancho | Visible | La página mide | Qué se sale |
+|---|---|---|---|
+| 375 (celular) | 375 | 375 | Nada |
+| 810 | 804 | **886** | La tarjeta *Deuda Total (Alumnos)* |
+| 1024 | 1018 | 1025 | El «24%» del gráfico de esa misma tarjeta |
+
+**La causa.** La tarjeta muestra la cuenta *$1,146,700 + $3,615,000 = $4,761,700* en una sola fila
+(`flex items-stretch`, a `sm:text-lg`) que no corta, y al lado le pone el gráfico en un cuarto del
+ancho ([`payments/page.tsx:522`](../src/app/payments/page.tsx)). Desde los 640 píxeles hay dos
+tarjetas por fila, y la cuenta no entra en su mitad. *Progreso de Cobro* tiene la misma
+construcción: con los números de hoy entra, con uno más largo se sale igual.
+
+**No es del rediseño.** El bloque no cambió entre `main` y `stage`, así que esto ya está en
+producción. La tabla de movimientos entra en su tarjeta: a 810 ocupa de 35 a 761.
+
+**Al pasar, en la misma tarjeta:** los importes salen *$1,146,700*, con coma, mientras los
+movimientos dicen *$46.000*. Es `toLocaleString()` sin idioma, que toma el del servidor. Con las
+fechas pasó lo mismo, y para ellas la regla del build ya existe ([`docs/FECHAS.md`](FECHAS.md)). Los
+números no tienen regla.
+
+**P3.** Con el mouse, en una pantalla de escritorio, no se ve. En una tablet o una ventana partida, la
+columna de acciones queda afuera hasta que se desplaza la página.
+
+---
+
+<a id="bug-27"></a>
+## BUG-27 · El boletín programado se publica la noche anterior y dice un día menos · **P3**
+
+**De dónde sale.** Del 2026-10-25, verificando en stage el aviso de informes para firmar
+([FEAT-32](#feat-32)). El 1° Trimestre de Pedro Caseres dice *«Publicado: 21 de junio de 2026»*, y en
+la base está el 22 a las 00:00 UTC.
+
+**La causa.** Al programar la publicación, el día elegido en el calendario (`2026-06-22`) se convierte
+con `new Date(publishDate)`
+([`ReportGradeSheet.tsx:226`](../src/app/courses/[id]/reports/[templateId]/ReportGradeSheet.tsx)), que
+lo toma como medianoche UTC. En Argentina eso es el 21 a las 21:00, así que pasan dos cosas:
+
+- La familia ve el boletín tres horas antes de lo elegido.
+- El pie, que muestra la publicación como momento
+  ([`StudentReportViewer.tsx:565`](../src/components/reports/StudentReportViewer.tsx)), dice el día
+  anterior.
+
+El cartel *«Programado (…)»* de la planilla usa `toLocaleDateString()`, que depende del navegador.
+La regla de fechas del build (`lint:fechas`) no mira `new Date("YYYY-MM-DD")`.
+
+**Medido en producción el 25/10:** 110 de los 406 informes publicados tienen la hora en 00:00 UTC.
+Son los programados, del 17 al 22 de junio. Los otros 296 se publicaron en el momento.
+
+**El arreglo.** Pasar el día elegido a la medianoche del instituto, con [`dates.ts`](../src/lib/dates.ts)
+en vez de `new Date(...)`. `instituteDayStart()` ya hace esa cuenta para hoy. Los 110 ya publicados
+se pueden corregir sumándoles tres horas, o dejarse como están: las familias ya los vieron.
+
+**P3.** Nadie lo reclamó, y la diferencia es de tres horas y un día en el pie del boletín.
+
+### Resuelto — 2026-11-24 · `1db4de8` · verificado en stage el 25/11
+
+El día elegido se guarda como la medianoche del instituto, con `dayStartFromKey` de
+[`dates.ts`](../src/lib/dates.ts): el 5/12 es el 5/12 a las 03:00 UTC, y todas las pantallas lo muestran como 5. Los
+110 ya publicados quedan como están. Al 24/11 no hay ninguno programado a futuro en producción.
+
+**En stage.** Se eligió 05/12: la pantalla dice 05/12 y en la base está a las 03:00 UTC.
+
+---
+
+<a id="bug-28"></a>
+## BUG-28 · En el celular, la barra de arriba de quien tiene dos roles no entra en la pantalla · **P3**
+
+**De dónde sale.** Del 2026-10-25, verificando en stage «Cambiar curso» en la lista de alumnos del
+curso con la cuenta de la secretaria, Leticia Carbone, que es secretaria y profesora.
+
+**Medido en stage a 375 píxeles:** la barra de arriba termina en el píxel **427**. La página entera
+queda 52 píxeles más ancha que la pantalla, así que se corre de costado, y la barra de abajo también
+se estira a 425.
+
+**La causa.** A la derecha de la barra van siete botones: tema, selector de rol, mensajes, avisos,
+ayuda, perfil y salir ([`Navbar.tsx:127`](../src/components/layout/Navbar.tsx)). El selector de rol
+sólo aparece cuando la persona tiene más de un rol, y es el que no entra. Con un solo rol, como el
+tutor o la dueña, la barra entra: la portada del tutor mide 375.
+
+**No viene del lote:** los componentes de la barra son iguales en `main` y en `stage`, así que ya
+pasa en producción.
+
+**El arreglo.** En el celular, sacar de la barra de arriba la ayuda o el tema, o llevar el selector
+de rol a otro lugar. Se decide mirándolo en pantalla.
+
+**P3.** Hoy le pasa a una sola persona del instituto y sólo en el celular.
+
+---
+
+<a id="bug-29"></a>
+## BUG-29 · El inicio del alumno cuenta como asistidas todas las clases dictadas · **P1**
+
+**De dónde sale.** Del 2026-11-23, revisando stage por pantalla con los datos de prod de ese día.
+
+**Lo que pasa.** El inicio del alumno dice «Has asistido a 55 de 62 clases programadas» a quien tiene
+**una** asistencia cargada, y «Has asistido a 4 de 4», con «Maestría del Curso 100%», a una alumna sin
+ninguna. En la misma pantalla, más abajo, la tasa de asistencia de ella es 0%.
+
+**La causa.** El primer número son las clases del curso principal con fecha anterior a hoy
+([`dashboard/page.tsx:368`](../src/app/dashboard/page.tsx)): las dictadas. No mira las asistencias. La
+frase que las llama asistidas está en
+[`StudentDashboardV2View.tsx:146`](../src/app/dashboard/components/StudentDashboardV2View.tsx). Viene
+del 2026-04-18 (`8cebb84`) y está igual en `main`.
+
+**Medido sobre los datos de prod del 2026-11-23.** De los 196 alumnos con inscripción activa, a los
+**196** les da más clases que las asistencias cargadas en su curso, y **73** no tienen ninguna. El curso
+de cada uno se tomó por el `id` de la inscripción: con más de una, la pantalla puede elegir otro.
+
+**La barra mentía por otro lado.** La primera idea, que la frase dijera «clases dictadas», no servía: en
+**19 de los 30** cursos activos, con **120 de los 196** alumnos, las clases se cargan a medida que se
+dan. Ahí las dictadas son todas las cargadas y daba **100%** con el curso sin terminar: 18 de ellos van
+hasta mediados de diciembre y el otro no tiene fecha de fin.
+
+**Por qué nadie lo reportó.** Entre el 2026-09-15 y el 2026-11-24 entraron 58 de los 196 alumnos, y 19 en
+los últimos 30 días; de esos 19, 13 veían 100%. La frase iba en 9 píxeles, blanco al 30%. El tutor tiene
+otra pantalla, que ya dice «Todavía sin asistencia tomada».
+
+**Decidido el 2026-11-24:** la barra mide **los días del curso**, de su inicio a su fin. «Maestría del
+Curso» pasa a «Avance del curso» y la frase a «Termina el 18 de diciembre» («Empieza el…» y «Terminó
+el…» fuera de ese período). Sin las dos fechas no hay barra: hoy es **un** curso, con un alumno. La
+asistencia queda en su tarjeta.
+
+**Hecho el 2026-11-24.** `periodProgress` en [`dates.ts`](../src/lib/dates.ts), doce casos de borde
+probados, y el cálculo en [`dashboard/page.tsx`](../src/app/dashboard/page.tsx). Sobre los datos de prod
+de ese día 29 cursos dan 84, 87, 92 o 98, el otro no tiene barra y ninguno da 100. Commit `31a096a`.
+
+**Verificado en stage el 2026-11-24**, con dos alumnos: a quien decía 100% le da 92% y a quien decía 90%,
+84%, los dos con «Termina el 16 de diciembre», como se había calculado antes de mirar. En el
+curso sin fecha de fin la barra no aparece.
+
+**Queda afuera, en la misma pantalla.** La tarjeta de asistencia es [BUG-33](#bug-33). Las otras dos traen
+algo fijo: «Horas de Clase» la barra en 65%, y «Promedio General» la etiqueta «Destacado» con cualquier nota.
+
+**P1.** Es un dato falso sobre el propio alumno, en la primera pantalla que ve.
+
+**Relacionado.** [BUG-22](#bug-22): los contadores del Hub de Progreso, que mezclan curso principal y
+todos los cursos, y el `enrollments[0]` sin orden.
+
+---
+
+<a id="bug-30"></a>
+## BUG-30 · La hora de los mensajes sale en UTC y el navegador la corrige · **P2**
+
+**De dónde sale.** Del 2026-11-23, probando los mensajes en vivo en stage.
+
+**Lo que pasa.** Al abrir un hilo, la página que manda el servidor trae la hora en UTC y el navegador la
+cambia al hidratar. Un mensaje del lunes 23 a las 23:12 sale como «mar, 24 nov, 02:12 a. m.» y la fecha
+del hilo como «24 de noviembre»; después quedan «lun, 23 nov, 11:12 p. m.» y «23 de noviembre». React lo
+informa como error 418 en la consola. Le pasa igual al alumno y a la secretaria.
+
+**La causa.** `toLocaleString("es-AR")` sin zona horaria, en un componente que se dibuja primero en el
+servidor: [`ThreadViewClient.tsx:57`](../src/app/messages/[threadId]/components/ThreadViewClient.tsx)
+(cada mensaje) y la línea 690 (la fecha del hilo). La bandeja tiene el mismo caso para lo que tiene más
+de una semana ([`MessagesInboxClient.tsx:33`](../src/app/messages/components/MessagesInboxClient.tsx));
+ahí no se vio el error, se encontró leyendo. Está igual en `main`.
+
+**Alcance.** La hora difiere tres horas en todos los mensajes. El día cambia en los escritos entre las 21
+y la medianoche: **23 de los 142** de prod.
+
+**Eran doce, no tres.** El módulo de fechas existe desde octubre y lo usan 71 archivos; los mensajes son de
+abril y quedaron afuera porque `lint:fechas` no miraba `toLocaleString`, `toLocaleDateString` ni
+`toLocaleTimeString`. Buscándolo en todo el código aparecieron doce: el hilo y la bandeja, la planilla de
+cursos (2), los boletines programados (2), el inicio y el progreso del alumno, las próximas clases del panel
+(2) y el gráfico de notas. Los recordatorios de examen no tenían ni idioma: en el servidor, con idioma
+inglés, un 16 de diciembre sale «12/16/2026».
+
+**Hecho el 2026-11-24.** Los doce pasan por [`dates.ts`](../src/lib/dates.ts), y la regla nueva de
+[`eslint.fechas.config.mjs`](../eslint.fechas.config.mjs) frena esos tres métodos sobre fechas y
+`Intl.DateTimeFormat` fuera del módulo. Probada con ocho formas malas, que frena, y cinco buenas, que deja.
+La hora del mensaje cambia de «lun, 23 nov, 11:12 p. m.» a «lun 23 nov, 23:12», como el resto del campus
+(estilo `weekdayDayMonthShort`). En los boletines se ve lo mismo que antes: el día menos es
+[BUG-27](#bug-27). Commit `61a0483`.
+
+**Lo que la regla no ve.** `fecha.toLocaleString("es-AR")` sobre una variable, sin opciones: no hay cómo
+saber que no es un número. Hoy no hay ninguno.
+
+**Los ocho con `dayjs(x).format(...)`, el mismo día.** Son momentos con el mismo defecto, también pasados a
+`formatDate`: las firmas de informes (`BatchSignaturePanel`, `SignatureOverview` ×3,
+`StudentReportViewer` ×2), las cuotas eliminadas (`DeletionsClient`, con hora) y la fecha de pago
+(`StudentAdministrationView`). Cinco los dibuja el servidor; los otros tres, sólo el navegador, y salían bien.
+De noche, en prod: 2 de 1.946 pagos, 0 de 54 cuotas eliminadas y 7 de 103 firmas de tanda. La regla frena
+también esa forma; por eso se pasó además la fecha de los gastos (`ExpensesClient`), que estaba bien.
+
+**Queda afuera.** El recibo (`generateReceipt.ts`) arma la fecha con `dayjs` en una variable, que la regla no
+ve: lo hace el navegador, y sale bien. Y `format` de `date-fns`, en clases y calendario. Los dos
+están en [ARQ-18](#arq-18): el recibo se deja y lo otro se pasa.
+
+**El registro de errores no lo anotó** ([ARQ-09](#arq-09)): `ErrorIssue` siguió en cero. Probable, **sin
+verificar**: el error salta al hidratar, antes de que el `useEffect` de
+[`ClientErrorListener.tsx`](../src/components/ClientErrorListener.tsx) se suscriba. Si es así, al panel
+no le llega ningún error de ese momento.
+
+**Verificado en stage el 2026-11-24**, comparando el texto que manda el servidor con el de la pantalla, sin
+errores en la consola: el hilo (las dos fechas, antes distintas), la bandeja de secretaría (20 de 20), las
+etiquetas de la pantalla de firmas (103 de 103, 7 de noche), la fecha de pago del alumno y las próximas clases
+del panel. Sin ver por pantalla: los recordatorios de examen, la planilla, los boletines programados, el gráfico
+de notas, las cuotas eliminadas, los gastos y la firma en el boletín.
+
+**En la bandeja no era un instante.** Ese texto tiene `suppressHydrationWarning`, así que React no lo corregía:
+un mensaje del 29/10 a las 21:09 decía **30/10** y quedaba así. En prod son **11 de los 66** hilos con fecha.
+
+**P2.** En el hilo la hora equivocada duraba un instante, pero ensuciaba la consola y tapaba otros errores; en
+la bandeja el día quedaba mal.
+
+---
+
+<a id="bug-31"></a>
+## BUG-31 · «Cursos Activos» y «Profesores» del panel cuentan de más · **P3**
+
+**De dónde sale.** Del 2026-11-23, comparando el panel de stage con la base.
+
+**Lo que pasa.** El panel del instituto dice 31 cursos activos y 9 profesores. En la base son **30** y
+**8**: suma un curso finalizado y una cuenta de docente dada de baja.
+
+**La causa.** Ninguna de las dos consultas filtra por `status`
+([`dashboard/page.tsx:659`](../src/app/dashboard/page.tsx) y la 664). «Estudiantes Activos» sí filtra, y
+por eso coincide: 362. Está igual en `main`.
+
+**Hecho el 2026-11-24.** `status: "ACTIVE"` en las dos. En «Profesores» siguen contando quienes además de
+docentes tienen otro rol: hoy son dos de los ocho. Se revisaron los demás contadores del campus y ninguno
+tiene la misma falla; el panel de uso ya filtraba. Commit `338bf76`.
+
+**Verificado en stage el 2026-11-24:** el panel dice 30 y 8.
+
+**P3.** La diferencia es de uno, pero crece con cada curso que termina.
+
+---
+
+<a id="bug-32"></a>
+## BUG-32 · Quien es docente y secretaria figura como «Secretaría» en el hilo que le escriben como docente · **P3**
+
+**De dónde sale.** Del 2026-11-23, probando los mensajes en stage con Leticia Carbone, que tiene los dos
+roles.
+
+**Lo que pasa.** El alumno elige «Profesor del curso · Leticia Carbone», y en el hilo el destinatario
+figura como «Secretaría».
+
+**La causa.** Al abrir el hilo, los destinatarios se crean sin `actingRole`
+([`messages.ts:751`](../src/app/actions/messages.ts)); sin ese dato, el nombre sale de los roles de la
+persona y ahí «Secretaría» le gana a su nombre. Los hilos que abre el instituto tienen el mismo hueco
+(línea 851).
+
+**Hecho el 2026-11-24.** Con `destination: "TEACHER"` el dato se conoce: ese destinatario se crea con
+`actingRole: "TEACHER"`. Cuando la familia le escribe a administración sigue sin rol, porque no se sabe quién
+contesta. Los hilos que abre el instituto quedan como estaban: ahí no se sabe si a la persona le escriben como
+docente o como tutora. Los hilos viejos no cambian. Commit `338bf76`.
+
+**Verificado en stage el 2026-11-24** con un hilo nuevo: el destinatario dice «Leticia Carbone» y en la base
+quedó `TEACHER`.
+
+**Lo que no es parte de esto:** si contesta en modo Secretaría, la respuesta firma «Secretaría». Es lo
+decidido en [FEAT-25](#feat-25) y está bien.
+
+**P3.** En producción hay una sola persona con los dos roles, y el 2026-11-23 **ningún** hilo suyo está
+en este caso.
+
+---
+
+<a id="bug-33"></a>
+## BUG-33 · La tarjeta de asistencia del alumno dice 0% a quien no tiene marcas, y «Al día» a todos · **P2**
+
+**De dónde sale.** Del 2026-11-24, mirando en stage el inicio del alumno para [BUG-29](#bug-29).
+
+**Lo que pasa.** «Tasa de Asistencia» dice **0%** a quien no tiene ninguna asistencia cargada, como si
+hubiera faltado siempre. Al lado hay una etiqueta verde «Al día» que está fija en el código: sale con
+cualquier porcentaje.
+
+**Medido sobre los datos de prod del 2026-11-23**, en los 196 alumnos con inscripción activa:
+
+| | Alumnos |
+|---|---|
+| Sin ninguna marca: leen 0% | **70** |
+| Con marcas y menos de 80%: leen «Al día» | **53** (12 con menos de 60%) |
+
+**Hecho el 2026-11-24**, con los textos de la tarjeta del tutor (BUG-21): sin marcas dice «Todavía sin
+asistencia tomada», sin porcentaje; con marcas, el porcentaje y «5 de 6 presentes». La etiqueta «Al día» se
+fue. Las marcas siguen siendo las de todos sus cursos, como antes ([BUG-22](#bug-22)). Commit
+`e336c67`.
+
+**Verificado en stage el 2026-11-24** con tres alumnos: sin marcas, 1 de 1 (en singular) y 83% · 5 de 6.
+
+**P2.** Es un dato falso en la primera pantalla, pero está lejos de la vista y entran pocos alumnos.
+
+---
+
+<a id="bug-34"></a>
+## BUG-34 · Un archivo de la página que no llega a cargar deja a la persona en la pantalla de error · **P3**
+
+**De dónde sale.** Del registro de errores ([ARQ-09](#arq-09)), que lo capturó solo en stage el 2026-11-24 a las
+18:56:31. Es el primer error real del registro: el panel lo mostró bien, en Comunicación.
+
+**Lo que pasó.** `ChunkLoadError: Loading chunk 9451 failed (timeout…)` en `/messages`, con la sesión de un
+alumno. El navegador pidió el archivo de esa página, no le llegó y, pasada la espera, React mostró la pantalla de
+error. Quedó como **visto** por la persona. La bandeja se había visto bien un par de minutos antes: el contenido
+venía del servidor y faltaba el archivo.
+
+**Lo que no se sabe.** La causa. El archivo existe y a las 19:30 respondía 200 en menos de un segundo. Candidatos,
+**sin verificar**: un corte de red, la pestaña en segundo plano (la manejaba el navegador interno), el service
+worker de la PWA, o el deploy de unos minutos antes. Con un deploy nuevo, quien tiene una pestaña abierta puede
+pedir archivos de la versión vieja.
+
+**Lo que hace hoy el código.** Nada en particular: cae en la pantalla de error común
+([`error.tsx`](../src/app/error.tsx), `SectionError`), con su botón de reintentar. No se probó si ese botón
+alcanza para este caso.
+
+**El arreglo, si se repite.** Ante un `ChunkLoadError`, recargar la página **una sola vez** (con una marca en
+`sessionStorage` para no entrar en un ciclo) y avisar recién si vuelve a fallar. Cuidado con lo que la persona
+tenga escrito sin guardar: recargar lo pierde.
+
+**Cuándo.** Mirar el panel de errores de prod unas semanas después de promover. Si aparece más de una vez, o en más
+de una persona, sube a P2. Con un solo caso en stage no alcanza.
+
+---
+
+<a id="bug-35"></a>
+## BUG-35 · «Pagos Recientes» del inicio muestra siempre las mismas cuotas a medio pagar · **P3**
+
+**De dónde sale.** Del **2026-11-24**, probando en stage todo lo que va a `main` (40 pruebas). Ya estaba en producción.
+
+**Lo que pasa.** Ordenaba las **cuotas** por `datePaid`, que una cuota pagada a medias no tiene. Postgres pone los
+vacíos primero, así que mostraba siempre tres derechos de examen a medio pagar, y nunca lo último que se cobró.
+
+### Resuelto — 2026-11-24 · `875824e` · verificado en stage el 25/11
+
+Muestra los últimos tres **pagos** válidos, con lo que entró en cada uno. Quedan afuera el saldo aplicado y el
+descuento del 100%, que no son plata que entró.
+
+**En stage.** Tobias $72.000, Octavio $56.000 y Bustamante $46.000: los tres últimos de la base.
+
+---
+
+<a id="bug-36"></a>
+## BUG-36 · Una sesión cortada queda en el panel como una falla · **P2**
+
+**De dónde sale.** Del **2026-11-24**, probando en stage todo lo que va a `main` (40 pruebas). **Lo trae esta tanda**, porque el registro ([ARQ-09](#arq-09)) es nuevo.
+
+**Lo que pasa.** La campana de mensajes consulta sola. Con la cuenta dada de baja y la pestaña abierta, o con la
+sesión vencida, `getMessagingContext` tira `Error("No autorizado.")`; nadie ve nada, pero queda en el panel como
+algo que vio una persona, y puede mandar un mail. Se vio dando de baja a una alumna con la sesión abierta.
+
+### Resuelto — 2026-11-24 · `f556afb` · verificado en stage el 25/11
+
+Es un `UserError` —el sistema diciendo que no—, y `onRequestError` ya no registra los `UserError`, igual que
+`userMessageFor`. Los otros tres rechazos por permiso de `messages.ts`, también.
+
+**En stage.** Una alumna pasada a baja con la sesión abierta: la consulta de mensajes falló por adentro y el registro siguió en 2.
+
+---
+
+<a id="bug-37"></a>
+## BUG-37 · En el celular, el boletín de la familia se corre de costado · **P3**
+
+**De dónde sale.** Del **2026-11-24**, probando en stage todo lo que va a `main` (40 pruebas). Ya estaba en producción, pero «Para firmar» ([FEAT-32](#feat-32)) lleva más familias ahí.
+
+**Lo que pasa.** A 375 píxeles la página medía **459**: las tarjetas de «Próximas Clases», «Registro de Faltas» y
+«Notas» escriben el tema en un renglón, y la columna de la grilla crecía con el más largo.
+
+### Resuelto — 2026-11-24 · `1db4de8` · verificado en stage el 25/11
+
+`grid-cols-1` explícito, que no deja crecer la columna, y la etiqueta «Falta» no se achica.
+
+**En stage.** 375 de 375, en el mismo informe que medía 459.
+
+---
+
+<a id="bug-38"></a>
+## BUG-38 · El aviso de pre-inscripción muestra un código en vez del nivel · **P3**
+
+**De dónde sale.** Del **2026-11-24**, probando en stage todo lo que va a `main` (40 pruebas). Ya estaba en producción: se ve en los avisos de la campana del 15/11.
+
+**Lo que pasa.** El formulario manda el id del nivel y el aviso lo mostraba tal cual: *«Nivel: cmnb5c0b9…»*.
+
+### Resuelto — 2026-11-24 · `f556afb` · verificado en stage el 25/11
+
+Busca el nombre. Lo que no es un id se muestra como está: en producción hay 181 alumnos con el nivel escrito como
+texto, de una versión anterior. Los avisos viejos quedan como están.
+
+**En stage.** *«Prueba Pase Dos — Nivel: Children 2…»*.
+
+---
+
+<a id="bug-39"></a>
+## BUG-39 · Progreso le muestra al alumno jerga de fonética en inglés · **P3**
+
+**De dónde sale.** Del **2026-11-24**, probando en stage todo lo que va a `main` (40 pruebas). El código es el mismo de producción, donde **nadie practicó todavía** (0 sesiones).
+
+**Lo que pasa.** Después de Speaking, Progreso dice *«📍 initial s, r-colored vowel, initial w, alveolar flap»*, al
+lado de un 100%. Es lo que se le pedía a la IA (*«specific phoneme, e.g. 'th fricative'»*).
+
+### Resuelto — 2026-11-24 · `00af7b2` · verificado en stage el 25/11
+
+Se le pide en castellano y nombrando el sonido con una palabra (*«la «th» de «think»»*), sin términos de fonética.
+En pantalla va *«Para repasar: …»*, que tiene sentido aunque al final hayan salido todas.
+
+**En stage.** *«Para repasar: la «a» de «can»»*, con el reconocimiento simulado. Las sesiones viejas de stage conservan lo que tenían.
+
+---
+
+<a id="bug-40"></a>
+## BUG-40 · Textos viejos: categorías en clave, «Próxima Sesión» que ya pasó, «La cuota ya no existe» · **P3**
+
+**De dónde sale.** Del **2026-11-24**, probando en stage todo lo que va a `main` (40 pruebas). Los dos primeros ya estaban en producción; el tercero lo trae [FIN-33](#fin-33).
+
+### Resuelto — 2026-11-24 · `00af7b2` · verificado en stage el 25/11
+
+- **Movimientos** decía `VENTA_LIBROS` y `ALQUILER`. Los nombres viven en
+  [`cashCategories.ts`](../src/lib/cashCategories.ts), que usa también Gastos.
+- **«Próxima Sesión»** del alumno mostraba la clase de hoy aunque ya hubiera terminado.
+- **«Cuotas Eliminadas»** decía *«La cuota ya no existe»*, y la anulada sí existe. Dice *«Ya no se le cobran al
+  alumno»*.
+
+**En stage.** *«Alquiler / Expensas»* y *«Venta de Libros»* en Movimientos; a las 23:59 la próxima sesión es la del viernes 27 (`875824e`); el texto nuevo en Eliminadas.
+
+---
+
+<a id="bug-41"></a>
+## BUG-41 · Publicar el boletín alcanza a los alumnos sin notas · **P3 · decisión del instituto**
+
+**De dónde sale.** Del **2026-11-24**, probando en stage todo lo que va a `main` (40 pruebas). Ya estaba en producción.
+
+**Lo que pasa.** Publicar o programar toma a todos los del curso, también a los que no tienen ninguna nota: en la
+prueba, 1 de 6 evaluados y quedaron programados los 6. La familia recibe el aviso de un boletín vacío, y puede
+firmarlo. **En producción hay 12 de 406 publicados sin ninguna nota.**
+
+**Qué hay que decidir**, y es del instituto: si es a propósito (por ejemplo, va sólo el comentario), si hay que
+avisar antes de publicar *«5 alumnos no tienen notas»*, o si a ésos no se les publica.
+
+---
+
+<a id="bug-42"></a>
+## BUG-42 · Al alumno sin fecha de nacimiento el menú le escondía «Administración», pero la página lo dejaba entrar · **P3**
+
+**De dónde sale.** Del **2026-12-01**, de la prueba en stage del lote del cambio de año con los datos de
+prod ([FEAT-36](#feat-36)). Ya estaba en producción.
+
+**Lo que pasaba.** El menú y la página calculaban la edad cada uno por su lado. Sin fecha de nacimiento,
+el menú tomaba al alumno como menor y escondía «Administración». La página, en cambio, lo tomaba como
+adulto y lo dejaba entrar si escribía `/administration`.
+
+### Hecho — 2026-12-01 · en `stage`, verificado por pantalla en la copia y en stage
+
+**Decidido por el dueño (01/12):** sin fecha de nacimiento, el alumno es menor y no ve «Administración»,
+ni en el celular ni en la PC. Es el mismo criterio prudente que usa la firma ([FEAT-09](#feat-09)).
+
+- **La regla está en un solo lugar:** `isMinorStudent`, en [`dates.ts`](../src/lib/dates.ts). La usan el
+  menú, la página de Administración, el inicio y Progreso del alumno.
+- **El menú se entera solo.** La fecha viaja en la sesión, que antes la leía sólo al entrar. Ahora la
+  relee junto con los roles, cada 5 minutos ([`auth.ts`](../src/lib/auth.ts)). Cuando el instituto carga
+  la fecha, la página abre enseguida y el menú la muestra en 5 minutos como mucho, sin volver a entrar.
+- **Verificado en la copia** con Abril Dukard sin fecha. Pasó lo predicho:
+  - el menú no muestra «Administración»;
+  - `/administration` manda al Resumen;
+  - al cargarle una fecha de adulta, la página abre enseguida;
+  - el menú muestra «Administración» a los 5 minutos del ingreso, sin volver a entrar.
+- **Visto en stage** (`f092dbb`) con Abril, que allá tampoco tiene fecha: el menú no muestra
+  «Administración» y `/administration` manda al Resumen. Su salida de prueba ($ 15.000, impaga) queda
+  sin verse hasta que tenga fecha.
+
+**A quién alcanza.** En los datos de prod del 01/12, a dos alumnas adultas activas sin fecha: Abril
+Dukard (Adults 4) y Milagros Giménez (Adults Level A2). No ven su estado de cuenta hasta que el instituto
+les cargue la fecha.
+
+---
+
 <a id="feat-22"></a>
 ## FEAT-22 · Notificaciones push: el sobre solo no alcanza · **P2**
 
@@ -8300,6 +10064,11 @@ la pantalla: el importe sale **siempre** de la foto y nunca del precio vigente; 
 **Relacionado.** [FEAT-10](#feat-10) construyó la pantalla y la tabla; esto es la acción que le
 faltaba. [ARQ-10](#arq-10) (auditoría general) es el marco donde ese `restoredAt` debería terminar
 viviendo si se encara.
+
+> **Desde FIN-29 (2026-10-22, `6b92e9c`) esto es el único camino de vuelta.** Hasta entonces, regenerar
+> el mes reponía sin querer la cuota borrada —al precio de hoy, no al de la foto—. Ahora la corrida y el
+> alta saltean el período que el instituto le borró al alumno, así que una cuota borrada por error sólo
+> vuelve reponiéndola. Queda pendiente, decidido por el usuario el 2026-10-22.
 
 ---
 
@@ -8763,6 +10532,69 @@ compartir el visor. **Falta stage**, que tiene los datos reales que la base loca
 > **Encontrado en esta prueba, y no es de esta ficha:** el pie del boletín dice **«Publicado: 20 de
 > August, 2026»**. Es el mismo defecto que [BUG-09](#bug-09), con la causa que esa ficha no tenía.
 
+### Verificado en stage — 2026-10-25 · sobre el backup de producción del 24/10
+
+Con la cuenta de la tutora *ma. angeles*, que tiene tres hijos con el 1° y el 2° trimestre
+publicados. Lo esperado se sacó antes de la base:
+
+| Hijo | Dio |
+|---|---|
+| Catalina Caseres (Children 4 L-M) | El boletín es el primer bloque, debajo del selector de hijos, y abre en el **2° Trimestre**: *«Publicado: 23 de septiembre de 2026»* |
+| Joaquin Caseres (Pre-adolescents 1) | Abre en el 2° Trimestre: *«Publicado: 22 de septiembre de 2026»* |
+| Pedro Caseres (Adolescents+ L-V) | Ídem, *«22 de septiembre de 2026»* |
+
+El pie ya sale en castellano ([BUG-09](#bug-09)). **Quedan sin ver** la casilla de firma de un tutor
+firmante pendiente y el Hub del alumno.
+
+### B, hecha — 2026-10-25 · `6cbdebe` · `60c0451` · verificada en stage sobre el backup del 24/10
+
+**El pedido.** Que *Rendimiento Reciente*, en la portada, muestre que hay un informe, lleve a él al
+tocarlo y lo siga mostrando hasta que se firme. En producción, el 25/10, **148 de los 171 tutores
+firmantes tienen al menos uno sin firmar**: 281 informes, 170 del 1° trimestre y 111 del 2°.
+
+**El diseño.** Lienzo *Informes para firmar en el panel del tutor*
+(<https://claude.ai/artifact/PV8NMXnyEjm3jLcZWpUoP8>), con el caso extremo de producción: la tutora
+*ma. angeles*, con tres hijos y seis informes sin firmar. Ganó la **B**: un recuadro «Para firmar»
+arriba de las notas, con un renglón por hijo y un botón por período. La A —informes y notas en una
+sola lista por fecha— dejaba los de junio al fondo, debajo de todas las notas.
+
+**Lo decidido:**
+
+- Se muestran todos los que nadie firmó, también los de junio.
+- Alcanza con una firma ([FEAT-09](#feat-09)): si firma el otro tutor, el aviso se va para los dos.
+  Hoy no hay ningún caso.
+- El texto es *«Ya están para leer. Al final de cada uno podés confirmar con tu firma.»* Se
+  descartaron dos que apuraban: *«…para que el instituto sepa que lo leíste»* y *«…confirmar con tu
+  firma que lo leíste»*.
+
+**Lo que cambia, sin migración:**
+
+- [`dashboard/page.tsx`](../src/app/dashboard/page.tsx) — trae los informes publicados en los que el
+  tutor es firmante y que no tienen ninguna firma. El período va sin los meses entre paréntesis; lleva
+  el curso adelante si el hijo tiene informes en dos cursos, y el año atrás si no es el actual.
+- [`GuardianDashboardView.tsx`](../src/app/dashboard/components/GuardianDashboardView.tsx) — el
+  recuadro, y «Últimas notas» sobre las notas cuando hay algo para firmar.
+- [`guardian/academics/page.tsx`](../src/app/guardian/academics/page.tsx) y
+  [`StudentReportViewer.tsx`](../src/components/reports/StudentReportViewer.tsx) — `?informe=<id>`
+  abre Progreso en ese hijo, curso y período. Sin el parámetro abre como antes.
+
+**Verificado en stage** con la cuenta de *ma. angeles*, con lo esperado sacado antes de la base:
+
+| Caso | Dio |
+|---|---|
+| Portada | «Para firmar · 6 informes»: Catalina, Pedro y Joaquin, en ese orden, cada uno con 1° y 2° Trimestre. Debajo, «Últimas notas» con *Exam: Unit 4* |
+| 1° Trimestre de Pedro | *Expediente de Pedro*, con el 1° Trimestre marcado y la casilla de firma al final |
+| 1° y 2° Trimestre de Catalina | Abre en cada uno. Sin el parámetro abre en el 2°, como antes |
+| Una firma cargada a mano en la base para el 1° de Catalina | «5 informes», y a Catalina le queda sólo el 2°. La firma se borró después: 118 firmas en stage antes y después |
+| Celular, 375 | Los botones cortaban «1° Trim…»: medían 108 px y hacían falta 126. Sin la flecha y con menos margen, miden 112 y el texto entra (`60c0451`). La página no se corre de costado |
+| Tablet, 768 | Los botones van a la derecha del nombre, con flecha |
+
+**Quedó sin ver:** el modo claro, un tutor con un solo informe, y un hijo con informes en dos cursos
+o de otro año. Ese rótulo lleva el curso o el año, y en los datos no hay ningún caso.
+
+> **Encontrado en esta prueba:** el 1° Trimestre de Pedro dice *«Publicado: 21 de junio»* y se
+> programó para el 22. Es [BUG-27](#bug-27).
+
 ---
 
 <a id="feat-33"></a>
@@ -8805,6 +10637,467 @@ o las lleva fuera del sistema. Lo que ya haya cargado dice cuál de los tres pun
 **Relacionado.** [FEAT-17](#feat-17) (el borrador de la clase, que también arrastra la liquidación),
 [FEAT-14](#feat-14) (el carrito: un paquete de clases es varias cuotas en un solo cobro),
 [FIN-29](#fin-29) (la cuota que se emite al inscribir, que una particular por clase no seguiría).
+
+### En el radar para 2027 — 2026-11-26 · los alumnos de apoyo
+
+**Lo que agrega.** No son sólo particulares sueltas: son **alumnos de apoyo**, chicos que van a clases
+particulares para reforzar lo que ven en el colegio. Para el año que viene la aplicación los tiene que
+poder llevar.
+
+**Lo que cambia respecto de lo de arriba.**
+
+- **El contenido de la clase sale del colegio**, no del programa del instituto. La práctica atada a la
+  clase —el diferencial, ver la tesis del módulo pedagógico— le sirve igual: la clase de apoyo registra
+  lo que se reforzó y la práctica sale de ahí.
+- **La cuarta pregunta de arriba pasa a ser la primera**: si el alumno de apoyo es además alumno de un
+  curso del instituto, o sólo de la particular.
+- Siguen en pie las tres trabas de arriba: el cobro, la liquidación del docente y la agenda.
+
+**Cuándo.** Para el comienzo de 2027, a charlar antes de diseñar. Sigue en P3 hasta que se defina.
+
+---
+
+<a id="feat-34"></a>
+## FEAT-34 · Que cada instituto conecte su Mercado Pago y la familia pague la cuota desde el campus · **P3**
+
+**De dónde sale (2026-11-21).** Al recorrer ClassesUp por dentro
+([REFERENCIAS](REFERENCIAS.md#classesup)) quedó a la vista lo que más nos falta en cobros. Ahí la
+academia conecta su Mercado Pago con un botón, el alumno paga desde su estado de cuenta y la cuota se
+marca sola. La idea es darles a los institutos esa misma posibilidad. No es un pedido del cliente.
+
+**Hoy.** Todo cobro se registra en el mostrador
+([`createPaymentAction`](../src/app/payments/actions.ts), `actions.ts:95`). «MercadoPago» es solo una
+de las opciones del medio en [`RegisterFeeForm.tsx:336`](../src/app/payments/components/RegisterFeeForm.tsx),
+y `Payment.method` es texto libre. La familia ve su deuda en el panel
+([`GuardianDashboardView.tsx:353`](../src/app/dashboard/components/GuardianDashboardView.tsx)) y en
+`/guardian/payments`, pero no puede pagar desde ahí.
+
+**Cómo funciona del lado de Mercado Pago.** El detalle está en
+[REFERENCIAS](REFERENCIAS.md#mercado-pago-para-plataformas).
+
+- **La conexión (OAuth):** el instituto toca «Conectar» y autoriza en Mercado Pago. Vuelve con un
+  código que dura 10 minutos, y el servidor lo cambia por un `access_token`, un `refresh_token` y su
+  `user_id`. Las credenciales duran 6 meses y se renuevan con el `refresh_token`.
+- **El cobro:** con Checkout Pro (la página de Mercado Pago) o con Checkout API, usando el
+  `access_token` del instituto, así que la plata va a su cuenta.
+- **Las comisiones:** la de Mercado Pago la paga el instituto. La nuestra (`marketplace_fee`) puede ser
+  cero.
+- **Las pruebas:** hay credenciales y cuentas de prueba, para probar todo sin plata real.
+
+**Lo que hay que construir:**
+
+1. **La conexión, para el admin del instituto:** conectar, ver que quedó conectada (con el ID de
+   vendedor) y desconectar. El token del instituto se guarda cifrado, porque hoy no hay en la base
+   ningún secreto de terceros. Se renueva solo antes de los seis meses, con aviso si falla.
+2. **El botón de pagar, para la familia y el alumno grande:** en `/guardian/payments`, en cada cuota
+   pendiente. Crea el pago con la cuota como referencia (`external_reference`) y el importe que falta.
+3. **El aviso de pago (webhook):** Mercado Pago avisa y el servidor consulta el pago con el token del
+   instituto. Si está aprobado, lo registra con la misma lógica de `createPaymentAction` (`lockFee`,
+   `paymentProblem`, `feeAfterPayment`, el asiento en el libro mayor y el saldo a favor), sin operador
+   (`Transaction.operatorId` ya es opcional) y con el número de operación. `Payment` no tiene dónde
+   guardar ese número, así que hace falta una columna y una migración.
+4. **Que no se cobre dos veces:** el mismo aviso puede llegar más de una vez, y la familia puede pagar
+   por Mercado Pago la misma cuota que la secretaria cobra en efectivo.
+   - Un aviso repetido no puede duplicar el pago: el número de operación va con regla única.
+   - Lo que sobre va al saldo a favor, como hoy.
+5. **El recibo:** el mismo comprobante ([BUG-16](#bug-16), [FIN-31](#fin-31)), con el medio y el
+   número de operación.
+6. **Las devoluciones y los contracargos:** cuando Mercado Pago devuelve un pago, el campus tiene que
+   enterarse y anular el cobro (`voidPaymentAction`). No lo tiene que descubrir ni arreglar a mano la
+   secretaria.
+
+**Lo que se decide antes de construir:**
+
+- **La cuenta de vendedor:** a nombre de quién va la cuenta verificada (KYC 6) que crea la
+  aplicación, porque Origen MdP no tiene figura jurídica.
+- **La comisión:** si se cobra una propia o no.
+- **El modelo:** si sin comisión propia hace falta el modelo Marketplace (el split) o alcanza con
+  OAuth y un Checkout Pro común. También qué medios quedan, porque la guía del split dice que solo
+  admite dinero en cuenta.
+- **El importe:** si se paga la cuota entera o lo que falta, y si lleva recargo por pagar tarde. Hoy
+  el recargo lo pone la secretaria al cobrar, y como falta `dueDate` ([FIN-08](#fin-08)) el campus no
+  sabe cuándo vence una cuota.
+
+**Lo que no entra:** pagar varias cuotas juntas, que es el carrito ([FEAT-14](#feat-14)); PayPal y los
+dólares; y la transferencia que la familia informa con el comprobante, que quedó como idea sin
+decidir en REFERENCIAS.
+
+**Por qué P3.** No lo pidió ningún instituto y nada se rompe sin esto. Sube si un cliente lo pide o si
+se decide ofrecerlo.
+
+**Relacionado.** [FEAT-14](#feat-14) (el carrito), [FIN-08](#fin-08) (la cuota sin `dueDate`),
+[FIN-31](#fin-31) y [BUG-16](#bug-16) (el recibo), [FIN-05](#fin-05) (los montos en `Float`, que
+pesan más cuando la plata entra sola).
+
+---
+
+<a id="feat-35"></a>
+## FEAT-35 · Preguntarle al campus por el instituto y que conteste con los datos de las pantallas · **P3**
+
+**De dónde sale (2026-11-21).** En ClassesUp ([REFERENCIAS](REFERENCIAS.md#classesup)) el asistente de
+la academia se abre en un panel al costado y contesta preguntas sobre la academia «con tus datos
+reales». Al usuario le gustó la idea. No es un pedido del cliente.
+
+**Lo que enseñó ClassesUp.** Se le hicieron tres preguntas y ninguna salió bien:
+
+- dijo «0 alumnos totales activos» cuando el inicio mostraba 15;
+- entre las causas de que no hubiera asistencia sumó «no hay alumnos inscriptos», en una comisión
+  con 15;
+- para las cuotas mandó a buscar «en tu sistema de gestión de pagos», y los cobros están en la misma
+  plataforma.
+
+Un asistente que contesta distinto que la pantalla le quita confianza a todo el campus, también a lo
+que está bien.
+
+**La idea.** La IA no lee la base. Entiende la pregunta, elige una consulta de una lista cerrada que
+escribimos nosotros y redacta la respuesta con lo que esa consulta devuelve.
+
+- **Cada consulta hace la misma cuenta que una pantalla.** Así el número coincide siempre. La
+  respuesta termina con un enlace a esa pantalla («Ver en Deudores») para comprobarlo.
+- **Si ninguna consulta cubre la pregunta, lo dice** y no inventa. Es mejor «eso todavía no lo sé
+  contestar» que un número deducido.
+- **El instituto y el rol los pone el servidor**, nunca la IA. Cada consulta filtra por el instituto
+  de la sesión y muestra solo lo que ese rol ve en pantalla. Si la IA pide un curso por su nombre, el
+  servidor lo busca dentro del instituto.
+- **Solo lee.** Ninguna consulta cambia datos: no cobra, no anota y no manda mensajes.
+
+**Para quién, primero.** Dirección y secretaría (`INSTITUTE_ADMINS`). Después el docente, solo con sus
+cursos. El alumno y la familia no.
+
+**Las primeras consultas**, a confirmar contra el código cuando se arranque. Son seis u ocho, de las
+que hoy obligan a recorrer varias pantallas, por ejemplo:
+
+- quién debe cuotas, del mes o de antes, y cuánto: Deudores
+  ([`getDebtorsReportAction`](../src/app/payments/billingActions.ts), `billingActions.ts:255`);
+- los alumnos de un curso, con sus tutores;
+- las clases sin parte de asistencia y los tutores sin cuenta: el panel de uso
+  (`src/app/dashboard/usage/page.tsx`);
+- la asistencia de un alumno, la misma que muestra su panel.
+
+**Una consulta sin pantalla espera.** «¿Quién faltó más este mes?» hoy no tiene una pantalla que lo
+muestre: el reporte por curso quedó entre las ideas sin decidir de REFERENCIAS. Si el asistente la
+contesta primero, no hay dónde comprobar el número, así que esa consulta entra junto con su
+pantalla, no antes.
+
+**Lo que se reutiliza.** `getAIProvider()` con Gemini y OpenAI, el tope de uso de [SEC-07](#sec-07)
+(`src/lib/practice/quota.ts`) y `requireRole` de `src/lib/authz.ts`.
+
+**Lo que hay que construir:**
+
+1. **Las cuentas, en un solo lugar.** Hoy varias viven dentro de la página: Deudores agrupa por alumno
+   en [`payments/debtors/page.tsx`](../src/app/payments/debtors/page.tsx) y el panel calcula la
+   asistencia en [`dashboard/page.tsx:317`](../src/app/dashboard/page.tsx). Tienen que pasar a
+   funciones que usen la pantalla y el asistente. Si no, el día que cambie una de las dos, dejan de
+   coincidir.
+2. **Elegir la consulta, en el proveedor.** `IAIProvider` hoy tiene `chat(messages, systemPrompt)`,
+   que devuelve texto. Gemini y OpenAI permiten declarar funciones (*function calling*): la IA
+   devuelve qué consulta usar y con qué datos, el servidor la corre y le devuelve el resultado para
+   que redacte. Se implementa en los dos proveedores.
+3. **El panel.** Un botón en la barra del personal que abre un panel al costado. Trae preguntas
+   sugeridas, y cada respuesta lleva su enlace. En el celular ocupa la pantalla entera.
+
+**Lo que se decide antes de construir:**
+
+- **El plan de la IA.** Con el plan gratis de Gemini, Google puede usar lo que se le manda para
+  mejorar sus productos. Acá irían nombres de alumnos, muchos menores, y deudas de familias. Sin plan
+  pago no se construye. La misma pregunta está pendiente para la práctica: qué plan tienen stage y
+  prod.
+- **El tope, compartido o propio.** Cada pregunta son unas dos llamadas. Si sale del mismo tope por
+  instituto que la práctica, las preguntas de la secretaría le gastan la práctica a los alumnos. Va
+  con [PED-07](#ped-07).
+- **Guardar o no las preguntas.** Si no se guardan, no se sabe qué consulta falta sumar. Si se
+  guardan, vuelve la pregunta abierta de [PED-04](#ped-04): quién las lee y cuánto duran.
+
+**Lo difícil:**
+
+- **Que la respuesta no agregue lo que la consulta no dijo.** La IA redacta con los números que le
+  llegan, y puede adornarlos o sacar conclusiones («seguramente se dio de baja»). La instrucción fija
+  le pide contestar solo con eso. Antes de abrirlo, se prueba con muchas preguntas contra la
+  pantalla.
+- **La pregunta es texto libre y va a la IA.** Lleva el mismo tratamiento que el resto: recorte y
+  plantilla fija ([SEC-07](#sec-07)). Como las consultas solo leen y filtran por instituto y rol, lo
+  peor que puede salir es una respuesta mal escrita, nunca un dato de otro instituto.
+- **Si la IA falla, el panel lo dice** ([PED-05](#ped-05)).
+
+**Lo que no entra:**
+
+- que el asistente haga cosas, como cobrar, anotar o mandar el recordatorio;
+- que pregunten la familia o el alumno;
+- diagnósticos con número, como el «riesgo de abandono» de ClassesUp.
+
+**Por qué P3.** No lo pidió el cliente y depende del plan pago de la IA. Sube si se decide ofrecerlo.
+
+**Relacionado.** [SEC-07](#sec-07) y [PED-07](#ped-07) (el tope), [PED-04](#ped-04) (guardar lo que se
+le escribe a la IA), [PED-05](#ped-05) (las fallas de los proveedores).
+
+---
+
+<a id="feat-36"></a>
+## FEAT-36 · Salidas: armarlas como un curso, cargar quiénes van y saber quién pagó · **P2**
+
+**Pedido (2026-11-26).** Poder crear una salida como se crea un curso, que la secretaría vaya
+cargando a los alumnos que van, ponerle un precio y saber quiénes pagaron y cuánto.
+
+**Hoy se cobra, pero no se sabe quién falta.** El ingreso suelto tiene la categoría *«Excursión /
+Salida»* ([`cashCategories.ts`](../src/lib/cashCategories.ts)) y el instituto ya la usó. Medido en
+producción el 26/11: una salida de noviembre, a $ 18.000 por alumno, cobrada entre el 30/10 y el 12/11.
+
+| | |
+|---|---|
+| Cobros válidos | 34, por $ 594.000, de 32 alumnos |
+| Pagaron $ 18.000 de una vez | 30 |
+| Pagó en dos partes, $ 10.000 + $ 8.000 | 1 |
+| Figura dos veces con $ 18.000 | 1: dos hermanos cobrados a uno, o un cobro repetido; el sistema no lo puede decir |
+| Anulados | 3, uno de ellos de $ 180.000 |
+
+Lo que no se puede contestar: **quién va y todavía no pagó**, ni cuánto falta en total. No hay lista
+de los que van, y el pago en dos partes son dos ingresos sueltos que nada suma.
+
+**La forma recomendada: que la salida emita una cuota por alumno.** Una `Fee` de un tipo nuevo,
+`OUTING`, que apunte a la salida y venza el día de la salida, igual que el derecho de examen vence el
+día del examen ([`feeDue.ts`](../src/lib/feeDue.ts)). Con eso, lo que el cobro ya sabe hacer sirve sin
+escribirlo de nuevo: el pago parcial y el *«quedan $ X»* ([FIN-32](#fin-32)), el recibo
+([FIN-31](#fin-31)), el saldo a favor, la anulación ([FIN-33](#fin-33)), Deudores, y los Pagos de la
+familia, que listan las cuotas del alumno. Seguir con el ingreso suelto obliga a armar al lado la
+deuda, el parcial y el recibo, y deja dos maneras de cobrar lo mismo.
+
+**Lo que lleva.**
+
+1. **Migración aditiva.** Un modelo `Outing` (instituto, nombre, fecha, precio, descripción, estado),
+   `OUTING` en `FeeType` y `Fee.outingId`, con una única `[outingId, studentId]`: la única de `Fee` no
+   la alcanza, porque estas cuotas van sin inscripción, el mismo hueco de la matrícula anticipada
+   ([FIN-15](#fin-15)).
+2. **Una pantalla de salidas como la de cursos.** Crear la salida y, adentro, la lista de los que van con
+   lo pagado y lo que falta. Sumar alumnos de a uno o un curso entero de una vez. Sacar a uno que al
+   final no va sigue la regla de cualquier cuota ([FIN-33](#fin-33)).
+3. **La etiqueta de la cuota.** [`formatFeeLabel`](../src/lib/utils.ts), la misma función que toca
+   [FIN-19](#fin-19), y la del portal del tutor, que tiene la suya propia (ver [FIN-17](#fin-17)).
+4. **Con la estética actual**: Inter, el verde #38b397 y los componentes de hoy. La pantalla se muestra
+   en un lienzo antes de escribir el código.
+
+**Lo de noviembre no se migra.** Es plata cobrada que ya está en la caja: convertirla tocaría asientos
+para ganar sólo la lista de una salida que ya pasó.
+
+**Para preguntarle al instituto antes de diseñar.**
+
+- ¿La salida es de un curso, o mezcla alumnos de varios?
+- ¿El precio es uno solo, o hay hermanos, becados o acompañantes que pagan otra cosa o nada?
+- ¿La familia tiene que ver la salida en el campus y firmar una autorización? La firma ya existe para
+  los informes ([FEAT-09](#feat-09)).
+
+### Contestado — 2026-11-30 · por el dueño
+
+1. **Van alumnos de distintos cursos.** La salida no cuelga de un curso: se suman alumnos de cualquiera.
+   Sumar un curso entero sigue sirviendo como atajo.
+2. **El precio es uno solo, y se le puede hacer un descuento como a las cuotas.** No hay precios
+   distintos para hermanos, becados o acompañantes: el descuento se carga al cobrar, con el mismo campo
+   de siempre.
+3. **No se firma autorización en el campus.** La salida no suma nada a [FEAT-09](#feat-09).
+
+Lo que sigue es el lienzo con la estética actual. El código se escribe recién cuando el lienzo esté
+aprobado.
+
+### Lienzo aprobado — 2026-12-01 · por el dueño
+
+El lienzo, revisado de a una pantalla entre el 30/11 y el 01/12, está en Claude (privado):
+https://claude.ai/artifact/4tAsaN4f9J8DCbG7shHdHG. Tiene siete páginas.
+
+1. **Las salidas.** Se entra desde Cursos, con un botón «Salidas» entre Planilla y + Curso. Hay
+   pestañas Próximas y Pasadas; cada salida muestra cuántos van, una barra de pagos y lo que falta
+   cobrar.
+2. **Nueva salida.** Nombre, fecha, precio por alumno y una descripción opcional.
+3. **La salida por dentro.**
+   - Tres tarjetas: Van, Cobrado (con los descuentos en violeta) y Falta cobrar.
+   - Tres listas: «Falta cobrar», con «Cobrar» en cada fila; «Pagaron»; y **«Sin asistir»**.
+   - En cada fila de «Sin asistir» van el motivo, lo que se le cobró y su saldo a favor, o «Se borró la
+     cuota». Lo cobrado a quien no asiste suma en Cobrado.
+4. **Sumar alumnos**, de a uno o un curso entero. Los del curso aparecen tildados, y el que ya va
+   figura como «Ya va».
+5. **Cobrar.** Es el cobro de siempre, con el alumno y la salida ya elegidos.
+6. **Sacar de la salida.** Reemplaza lo que decía arriba, en el punto 2 de «Lo que lleva».
+7. **Editar salida.**
+
+**Sacar a quien al final no va.**
+- Los motivos son muchos, y hay costos que no se recuperan, como el transporte. Por eso **cuánto se le
+  cobra igual lo decide Dirección en cada caso**: puede ser sólo el transporte o nada. Un ejemplo: a la
+  mamá que paga tres cuotas por mes no se le cobra el micro del hijo que se enfermó.
+- El diálogo pide un solo número, «Se cobra igual: $ X», que arranca en $ 0, y un motivo obligatorio,
+  igual que al borrar una cuota.
+- La cuota de la salida queda en X:
+  - lo que pagó de más pasa al **saldo a favor**, porque por ahora no se devuelve plata;
+  - lo que pagó de menos lo queda debiendo;
+  - si X es $ 0 y no había pagado nada, la cuota se borra y deja su registro en `FeeDeletion`.
+- La caja no se mueve, así que lo carga quien cobra, Dirección o secretaría, como el descuento. Es el
+  corte de [SEC-03](#sec-03).
+- **Un descuento nunca se vuelve saldo a favor.** El saldo es sólo la plata pagada por encima de lo que
+  se cobra.
+
+**Cambiar el precio con alumnos ya sumados.**
+- **El precio nuevo se aplica a todos los que van**, con la misma regla: lo pagado de más va al saldo a
+  favor y lo de menos queda como deuda.
+- Los que están en «Sin asistir» no cambian.
+- Cambiar la fecha corre el vencimiento de todas las cuotas.
+- Antes de guardar, el diálogo muestra cómo quedan las cuotas.
+
+**La familia.**
+- La cuota de la salida es un **pago futuro hasta el día de la salida**, como el derecho de examen. Va
+  en «Próximos pagos» (`UpcomingFeesSection`) con «Vence el…» y no suma deuda.
+- Si al otro día sigue impaga, es deuda en todos lados. El tipo nuevo se suma a `feeStanding` y a
+  `excludeNotYetDueFees` en [`feeDue.ts`](../src/lib/feeDue.ts).
+- Una vez pagada, aparece en «Pagos recientes» y en «Historial y Recibos» con el nombre de la salida.
+
+**La salida contesta dos preguntas, cada una por separado.** Decidido el 01/12: el dueño pidió que
+Dirección vea quién pagó y quién no, y también quién fue y quién se bajó.
+- **La plata.**
+  - «Falta cobrar» y «Pagaron» muestran a todos los que tienen cuota de la salida, también a los que
+    no asisten. A esos se los marca con una etiqueta gris, «No asiste».
+  - Quien no asiste y debe una parte, por ejemplo el micro, se cobra desde «Falta cobrar». Lo que
+    debe suma en la tarjeta de arriba.
+- **La asistencia.** «Van», que pasada la fecha dice «Fueron», y «Sin asistir», con cómo quedó cada
+  uno.
+
+**Termina sola por su fecha, sin botón.** Decidido el 01/12.
+- «Finalizar curso» corta las cuotas y las inscripciones. La salida no tiene nada que cortar, porque
+  no emite cuotas todos los meses.
+- Al día siguiente de la fecha:
+  - pasa a «Pasadas»;
+  - «Van» dice «Fueron»;
+  - lo que quedó impago pasa a ser deuda.
+- Ya en «Pasadas», se puede seguir cobrando y sacando a quien no fue.
+- Con un botón, alguien tendría que acordarse de apretarlo.
+
+### Hecho — 2026-12-01 · en `feat/cambio-de-anio` (`dc54506`), verificado por pantalla en la copia
+
+**Estado: resuelto en la rama; falta mezclarlo a `stage`.** Lleva una migración aditiva,
+`20261201120000_salidas`, que no toca ninguna fila existente.
+
+**Qué se agregó.**
+- **Datos.** `Outing` y `OutingParticipant`. La fila de un alumno que no asiste no se borra: queda
+  con `absentAt`, el motivo y lo que se le cobra igual. Además:
+  - el tipo `OUTING` en `FeeType`;
+  - `Fee.outingId` y `Fee.dueDate`, que es el día de la salida;
+  - una única por alumno y salida.
+- **Pantallas.** Cursos → Salidas. La lista tiene «Próximas» y «Pasadas», que se separan por la fecha.
+  La salida por dentro tiene las tres tarjetas y las tres listas. Los diálogos son: nueva, editar, sumar,
+  cobrar y sacar.
+- **Las cuentas.** Están en [`outings.ts`](../src/lib/outings.ts) y las usan tanto el servidor como los
+  diálogos, así que lo que se anuncia es lo que se graba. Con un descuento de por medio, el importe de
+  la cuota queda en `capital - saldo`, para que anular un pago después devuelva lo justo.
+- **El cobro.** Es [`RegisterFeeForm`](../src/app/payments/components/RegisterFeeForm.tsx) de siempre,
+  que ahora puede abrirse con el alumno y la cuota ya elegidos.
+- **El vencimiento.** `isUpcomingOutingFee` en [`feeDue.ts`](../src/lib/feeDue.ts): hasta el día de la
+  salida inclusive es un pago futuro; desde el día siguiente es deuda.
+- **El nombre de la cuota.** Es el de la salida, y así aparece en:
+  - el cobro, Deudores, Cobros, Movimientos y el recibo;
+  - la ficha, la vista del alumno adulto y Pagos de la familia;
+  - las cuotas borradas, donde `courseName` guarda el nombre de la salida.
+
+**Verificación.** En la copia, con «Salida al Faro (prueba)» a $ 18.000 y cinco alumnos, cuatro de un
+curso entero y uno sumado de a uno. Todo lo predicho de antemano coincidió:
+
+| | Predicho | |
+|---|---|---|
+| Sumar | 5 cuotas (2378 → 2383), «Van 5 de 2 cursos», falta $ 90.000 de 5 | Coincidió |
+| Cobrar 18.000, 10.000 y 15.000 + 3.000 de descuento | Cobrado $ 43.000 con 3.000 en descuentos; falta $ 44.000 de 3 | Coincidió |
+| Sacar a Catalina con $ 8.000 | Su saldo de 0 a 10.000; Cobrado $ 33.000; en «Pagaron» con «No asiste» | Coincidió |
+| Sacar a Martina con $ 0 | Cuota borrada (2382) con su registro (54 → 55) | Coincidió |
+| Sacar a Dylan con $ 8.000 | «Debe $8.000» en «Falta cobrar» con «No asiste»; falta $ 16.000 | Coincidió |
+| Editar a $ 20.000 | «Falta cobrar: de $16.000 a $20.000»; los 3 sin asistir no cambian | Coincidió |
+| Editar a $ 15.000 | Lorenza saldada en $ 18.000 sin saldo a favor: el descuento no se volvió saldo | Coincidió |
+| Caja | Sólo los 3 cobros: sacar a alguien no asienta nada | Coincidió |
+| Deudores, hoy 01/12 | La salida del 11/12 no aparece; una del 30/11 sí, «VENCIDA» | Coincidió |
+
+**Aparecieron dos cosas y se arreglaron antes del commit.**
+- El cobro abierto desde la salida se iba a la deuda más vieja del alumno, porque la elección se perdía
+  en la segunda carga del modo desarrollo.
+- Una salida nueva no abría su pantalla: un `refresh` competía con la navegación.
+
+**En stage, 01/12, con los datos de prod.** Se probó como Dirección y en Pagos de la familia y en la
+vista del alumno adulto. Para el adulto se entró con Abril Dukard, por `/administration`. Todo coincidió
+con lo predicho: la salida aparece en «Próximos pagos», vence el 11/12, faltan $ 15.000 y la deuda sigue
+en $ 0.
+
+Aparecieron dos cosas:
+- **Después de grabar, la pantalla tardaba de 5 a 11 s en mostrar lo nuevo.** Pasaba al sumar, sacar,
+  editar y cobrar. El diálogo se cerraba antes y quedaban a la vista los números viejos, con riesgo de
+  cobrar dos veces. **Arreglado.**
+  - **La causa.** En Next 16, cualquier `revalidatePath` en una acción hace que su respuesta traiga la
+    pantalla actual re-renderizada. Encima, cada diálogo llamaba a `router.refresh()`, que la pedía otra
+    vez. El diálogo se cerraba entre una y otra.
+  - **Además,** el resultado de la acción llega antes que la pantalla.
+  - **El arreglo.** No hay `refresh`, y el diálogo se cierra dentro de la transición, junto con la
+    pantalla nueva.
+  - **En el cobro,** «Pago registrado» sale dentro de la transición y el diálogo se cierra 2 s después
+    (`onPaid`, que usa sólo la salida).
+  - **Medido en la copia,** con una espera de 3 s en la pantalla para imitar stage:
+    - Antes, 2 pedidos y 3,4 s con los números viejos.
+    - Después, 1 pedido, y el diálogo se va con los números nuevos al sumar, sacar, cobrar y crear.
+    - «Editar» usa el mismo cierre y no se midió aparte.
+- **«Próximos pagos» decía «Se pueden ir pagando en partes hasta la fecha del examen» también para la
+  salida.** Decidido el 01/12: se saca la bajada y queda sólo el título, porque cada tarjeta ya dice su
+  vencimiento (`UpcomingFeesSection.tsx`). Visto en stage (`3b01701`): en Pagos de la familia de
+  Valentina, «Próximos pagos» sin bajada y la salida con «Vence el 11/12/2026». La cuota de un mes
+  generada por adelantado no va ahí: va en
+  «Detalle de Cuotas» con «En fecha» y no suma deuda (`LATER` en `feeStanding`).
+
+**Por qué P2.** El instituto ya la necesitó y la resolvió a medias: cobró, pero sin forma de saber quién
+falta.
+
+**Relacionado.** [FIN-17](#fin-17) (la cuota de examen, el antecedente más cercano), [FIN-19](#fin-19)
+(la etiqueta), [FIN-15](#fin-15) (la restricción que no alcanza a las cuotas sin inscripción),
+[FEAT-14](#feat-14) (el carrito), [FEAT-09](#feat-09) (la firma).
+
+---
+
+<a id="feat-37"></a>
+## FEAT-37 · Alumnos y tutores ven el nivel del curso, no su nombre interno · **P2**
+
+**Pedido del dueño (2026-11-30).** El nombre del curso es interno: *«Children 3 L-M TT»* le dice al
+instituto que ese Children 3 se da los lunes y miércoles a la tarde. A la familia le importa el nivel,
+*«Children 3»*. Para adentro —Dirección, secretaría y docentes— se sigue usando el nombre; para afuera
+—alumnos y tutores—, el nivel. Salió al revisar [FIN-19](#fin-19), que había puesto el nombre del curso en
+las cuotas de las familias.
+
+**Y renombrar un nivel no corregía nada.** `Course.level` es texto: el curso guarda una copia del nombre
+del nivel, no un enlace. Corregir *«Adolesnts 1»* —mal escrito en prod— desde Niveles cambiaba sólo la lista,
+el curso seguía diciendo lo viejo, y al editar el curso el selector aparecía vacío.
+
+### Hecho — 2026-11-30 · en `feat/cambio-de-anio` (`43b4cf5`), verificado por pantalla en la copia
+
+**Estado: resuelto en la rama; falta mezclarlo a `stage`.**
+
+- **La regla, en un solo lugar:** [`familyCourseName`](../src/lib/courseLabel.ts) devuelve el nivel y, si el
+  curso no lo tiene, el nombre. Varias pantallas de las familias ya mostraban el nivel con la regla escrita
+  a mano; ahora todas pasan por ahí.
+- **Dónde:**
+  - el inicio del alumno y del tutor;
+  - el académico, la práctica, la agenda y la administración del alumno;
+  - Pagos del tutor;
+  - el boletín;
+  - el recibo, que es de la familia aunque lo descargue la caja;
+  - el aviso de boletín publicado;
+  - el calendario y los mensajes, cuando mira una familia: las dos pantallas son compartidas, y para el
+    personal siguen con el nombre.
+- **Renombrar un nivel actualiza sus cursos**, en la misma transacción
+  ([`levels/actions.ts`](../src/app/courses/levels/actions.ts)).
+
+**Verificación**, con lo esperado anotado antes:
+
+| | Predicho | |
+|---|---|---|
+| Naiquén, Pagos | Las cuotas de Emma con «Children 3» y las de Ámbar con «Upper-intermediate» | Coincidió (10 y 9) |
+| Naiquén, mensajes | Los cinco hilos del curso de Emma con «Children 3» | Coincidió |
+| Naiquén, calendario | El curso de Ámbar como «Upper-intermediate» | Coincidió |
+| Dirección | La ficha de Paz y los mensajes siguen con el nombre del curso | Coincidió |
+| Niveles | Corregir «Adolesnts 1» deja al curso Adolescents 1 con «Adolescents 1» | Coincidió |
+
+**Un caso que vuelve a ser ambiguo, a sabiendas.** El alumno que cambió de turno dentro del mismo nivel
+—Paz pagó octubre en «Children 3 L-M TT» y en «Children 3 M-J late shift»— ve dos «Cuota Octubre 2026 -
+Children 3». Para la familia es lo correcto; para adentro sigue el nombre.
+
+**En prod falta corregir «Adolesnts 1»** desde Niveles, una vez promovido esto. En la copia ya está corregido.
+
+**Relacionado.** [FIN-19](#fin-19) (la etiqueta de la cuota), [FIN-33](#fin-33) (el curso en el recibo).
 
 ---
 
@@ -9107,7 +11400,35 @@ Lo que eso significa en la práctica:
 - **El caso extremo ya está anotado en [PED-05](#ped-05):** los providers de IA degradan en silencio,
   así que ni siquiera llega a haber un error que registrar.
 
-**Decisión pendiente — dónde se guardan.** Son dos caminos con costos distintos:
+**Decidido (2026-10-29): tabla propia, y se escala según haga falta.** Lo que lo apura es que otros
+institutos van a empezar a probar el campus, y la idea es enterarse de lo que les falla antes de que
+pregunten, para poder escribirles primero. Lo que quedó definido:
+
+- **Se agrupa por problema, no por fila.** Cada error es una fila, pero lleva una huella (acción,
+  tipo de error, lugar del código). Diez fallas iguales son un problema que pasó diez veces; los
+  avisos y la vista trabajan sobre el problema. Cada problema tiene estado: abierto o resuelto.
+- **El mail avisa por problema nuevo *en ese instituto*.** Manda aviso una huella que nunca se vio, y
+  también una conocida que aparece por primera vez en otro instituto: ese instituto no sabe que ya
+  está vista y es el que va a preguntar. El mismo problema repetido en el mismo instituto no manda
+  nada, suma al contador. Por Resend, que ya está.
+- **Solo avisa lo que el usuario vio.** Un error que terminó en un cartel en pantalla manda mail; uno
+  que falló por detrás sin que nadie lo note (el logo del recibo) va solo al panel. Confirmado
+  también para la inscripción y la práctica con IA, aunque ahí lo silencioso duela —el acuse que no
+  le llega a la familia, el listening que vuelve sin preguntas—: se mira en el panel.
+- **Cada error lleva un área**, para distinguirlos en el panel sin abrir el detalle: Pedagógico,
+  Práctica con IA, Recursos del docente, Administrativo, Comunicación, Acceso y Plataforma (lo que
+  no es de ningún módulo). Práctica con IA y Recursos del docente van aparte a pedido. **El área es
+  la del trámite, no la de la pieza que falló**: el correo de acuse que no sale es Administrativo,
+  porque lo afectado fue una inscripción. Nadie la elige en su `catch`: sale del nombre de la acción
+  o de la ruta, escrita en un solo lugar.
+- **El mail alcanza para contestar sin abrir nada más:** instituto, rol (secretaria, docente,
+  familia), qué estaba haciendo («Guardar asistencia, curso Children 4»), hora, y si vio un cartel.
+- **El resumen va en el panel del superadmin, no por mail.** Con un instituto y el producto estable, un
+  mail diario que casi siempre dice «nada» se deja de mirar.
+- **Queda para después, si hace falta:** el aviso por pico (un problema conocido que se dispara en una
+  hora) y el de problema resuelto que vuelve.
+
+Los dos caminos que se compararon:
 
 1. **Servicio externo** (Sentry y equivalentes). Trae agrupación, alertas y stack traces sin
    construir nada. Cuesta plata a partir de cierto volumen y suma un proveedor más al que mandarle
@@ -9126,7 +11447,77 @@ preguntas que se quieren contestar antes de elegir qué se guarda: es lo que dec
 1. Un helper único de registro en lugar de 80 `console.error` sueltos, que reciba el error más el
    contexto (instituto, usuario, acción). El patrón es el mismo de `getAuthContext` y
    `guardPracticeAi`: un solo lugar donde cambiar de destino después.
-2. Elegir destino con el criterio de arriba.
+2. Destino: la tabla propia, con la huella, el estado y los avisos decididos arriba.
+
+   **En curso en la rama `feat/registro-de-errores`** (29/10), fuera de `stage` para no mezclarse
+   con el lote que se promueve el finde. Hecho: las tablas, `reportError`, `instrumentation.ts`, las
+   áreas, y pasados al helper la inscripción, las ocho rutas de práctica con IA (más los tres
+   lugares donde Gemini degradaba sin avisar) y la asistencia. El mail también (`bafd34a`): va a
+   `ERROR_ALERT_EMAIL`, que hay que cargar en stage y en prod; vacía, no avisa a nadie.
+
+   **Verificado en local el 31/10** con las claves de Gemini y Resend inválidas a propósito:
+   inscripción (un problema Administrativo, dos veces, sin sesión pero en su instituto), chat de
+   práctica (Práctica con IA, visto, alumno) y el mail (uno en la primera falla, ninguno en la
+   segunda). La prueba destapó dos errores, corregidos antes de salir de la rama: el import de
+   `instrumentation.ts` arrastraba `next-auth` al bundle de edge y **dejaba el campus entero en
+   500** (`c261cdb`), y de Gemini se guardaba sólo «Gemini API 400: {», sin el motivo (`53df2d8`).
+   La migración ya está aplicada en la base local, que comparte con `stage`: `migrate dev` desde
+   `stage` la va a marcar como desconocida hasta que la rama se mezcle.
+
+   **El resto de los `console.error` del servidor ya pasó al registro** (`c9777e2`): 56 lugares en
+   29 archivos, cada uno con su acción y su nombre en castellano para el mail. La recuperación de
+   contraseña dejó de imprimir el DNI o el correo de quien la pide. Quedan afuera los diez archivos
+   que corren en el navegador; registrar lo que falla ahí es un paso aparte.
+
+   **Lo que sigue llegando crudo a la pantalla**, que es lo que abrió este ítem: 39 lugares en 23
+   archivos todavía devuelven `error.message` al usuario —las clases, las rutas de informes, admin,
+   perfil—. Ahora el error queda registrado antes, así que el mensaje se puede cambiar por uno en
+   castellano sin perder el detalle. Ojo: no todos son crudos, algunos son mensajes de negocio que
+   se tiran a propósito con `throw new Error("…")`, y hay que separarlos.
+
+   **Los mensajes crudos, resueltos** (`c5fcea2`): los 31 lugares del servidor pasan por
+   `userMessageFor`. Para separar lo crudo de lo de negocio hay una clase `UserError`: un mensaje
+   escrito para el usuario («El pago ya fue anulado») se muestra tal cual y **no se registra**,
+   porque no es una falla; cualquier otra cosa se registra y se cambia por un mensaje en castellano.
+   El DNI o correo repetido de un alumno (`P2002`) dice cuál es. Quedan los componentes del
+   navegador, que muestran lo que les manda la API —ya limpio— salvo un corte de red, donde el
+   navegador pone «Failed to fetch» en inglés.
+
+   **Lo que falla en el navegador, también** (`12de081`): avisa a `POST /api/errors`, que registra
+   con el mismo `reportError`. Entra por `reportClientError` en los `catch` (audio de speaking,
+   quiz de listening, guardar la sesión de práctica, recibos, sueldos, plantillas), por un escucha
+   global en el layout (lo que se escapa sin `catch`, como no visto) y por `SectionError` (la
+   pantalla que se rompe en el navegador; lo del servidor trae `digest` y no se cuenta dos veces).
+   La ruta es pública por la inscripción, así que valida la acción, recorta todo y pone un tope por
+   minuto. Donde el `catch` envuelve un pedido a nuestra API, sólo se registra lo que falló en el
+   navegador: lo de la API ya lo registró el servidor. Verificado en local el 31/10. El «Failed to
+   fetch» en inglés de un corte de red sigue apareciendo en mensajes y plantillas.
+
+   **La retención, con un cron de Vercel** (`3f7d17f`): `GET /api/cron/limpiar-errores` borra los
+   `ErrorEvent` de más de 90 días y deja `ErrorIssue` y `ErrorIssueScope`, así que el panel sigue
+   sabiendo que el problema existió, cuántas veces pasó y en qué institutos. Corre una vez por día,
+   a las 4 de la mañana de Argentina (`vercel.json`), y sólo en el deploy de producción de cada
+   proyecto: stage limpia su base y prod la suya. El plan gratuito permite un cron por día con hora
+   aproximada, y para esto alcanza. Se eligió frente a `pg_cron` de Supabase porque queda en el
+   código y viaja con el deploy. La ruta sólo responde con `CRON_SECRET`, y sin la variable no borra
+   nada. Verificado en local: sin clave y con una equivocada, 401 (02/11); con la correcta borró el
+   evento de 100 días y dejó los otros 5 y los 2 problemas (04/11).
+
+   **Antes de mezclar la rama a `stage`:** cargar `ERROR_ALERT_EMAIL` y `CRON_SECRET` en Vercel, en
+   stage y en prod, con una clave distinta en cada uno.
+
+   **El panel, en `/admin/errors`** (`f2cf4ad`), sólo para el superadmin. Salió de un
+   [lienzo](https://claude.ai/artifact/GSu7TKriHjascGrtdKi9Pw): la lista con el resumen de 24 horas,
+   las pestañas y los filtros por área, y el detalle con los números, los 14 días, los institutos y
+   las últimas 20 veces. Un problema marcado como resuelto que vuelve a pasar **se reabre solo y
+   manda el mail de nuevo**, con el asunto «volvió a fallar». Verificado en pantalla el 04/11, salvo
+   el envío real de ese mail, porque en local no hay `ERROR_ALERT_EMAIL`: se armó el texto sin
+   mandarlo, y falta probarlo en stage.
+
+   Queda abierto: la columna «Pantalla» sale casi siempre vacía, porque la ruta sólo se guarda en
+   las caídas de página y en lo que falla en el navegador, no en los `catch` de las acciones.
+
+   Falta mezclar la rama a `stage`, con las dos variables cargadas.
 3. Definir qué **no** se guarda. Nada de datos personales del alumno en el cuerpo del error, y
    cuidado con los `error.message` de proveedores externos, que a veces incluyen la request entera
    —incluida la API key, como pasa hoy con la de Gemini en la query string ([PED-05](#ped-05)).
@@ -9353,6 +11744,14 @@ no depende de ninguna métrica y resuelve el problema del cliente rancio.
 <a id="arq-14"></a>
 ## ARQ-14 · La purga de un alumno no puede borrar a ningún alumno real · **P3**
 
+> **2026-11-28 · Decidido en [ARQ-20](#arq-20): se saca.** «Eliminar permanentemente», en la lista de
+> Archivados, pasa a ser un borrado lógico que sólo alcanza a alumnos archivados. Se cierra cuando ARQ-20
+> esté hecha. Borrar los datos de una persona que lo pide es otra cosa —anonimizar—, y está entre las
+> notas del borrador de términos y condiciones.
+>
+> **2026-11-29 · Hecho con ARQ-20** en `feat/cambio-de-anio` (`39c209c`): `hardDeleteStudentAction` ya no
+> existe, y tampoco el «Borrar Inscripción» de la ficha del preinscripto. Se cierra al mezclarlo a `stage`.
+
 **Cómo apareció (2026-08-16).** Mirando las claves foráneas de verdad en la base de producción
 mientras se analizaba [FIN-23](#fin-23). No lo reportó nadie, y es probable que nunca se haya
 intentado usar.
@@ -9532,6 +11931,95 @@ dibuja —hoy entran enteros—; y recién después mirar índices, que es [ARQ-
 
 ---
 
+<a id="arq-17"></a>
+## ARQ-17 · Supabase retira las claves heredadas y prod puede estar usándolas · **P1 · antes de fin de 2026**
+
+**De dónde sale (2026-11-23).** Al armar la base nueva de stage, el panel de Supabase avisa que las
+claves heredadas (`anon` y `service_role`, las que empiezan con `eyJ`) se retiran a principios de 2027.
+[La guía de migración](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys) dice
+que funcionan hasta fin de 2026. Se toma la fecha más corta. Las reemplazan la *publishable*
+(`sb_publishable_…`) y la *secret* (`sb_secret_…`).
+
+**Lo que se sabe y lo que no.** Prod ya tiene creada una publishable (`default`), y la heredada sigue
+habilitada. El `.env` de desarrollo usa la heredada de prod. **No se comprobó cuál usa Vercel de prod**:
+las páginas públicas no traen la clave y las variables no se leyeron. Se ve en el panel de Vercel, por
+cómo empieza cada valor.
+
+**Qué deja de andar si prod usa las heredadas.** El campus va por Prisma y no depende de ellas. Sí
+dependen dos cosas, y una falla sin avisar:
+
+- **Los avisos en vivo.** El envío por *broadcast*
+  ([`notifications.ts:81`](../src/app/actions/notifications.ts),
+  [`messages.ts:93`](../src/app/actions/messages.ts)) no mira el resultado, así que no queda error.
+  La notificación se guarda igual y aparece al recargar. La campana de mensajes además consulta cada
+  tanto; la de notificaciones no.
+- **Los adjuntos de mensajes.** Subir uno y abrir los que ya están devuelven error 500: los dos usan
+  `SUPABASE_SERVICE_ROLE_KEY` ([`supabase-server.ts`](../src/lib/supabase-server.ts)).
+
+**Lo que hay que hacer.** No debería hacer falta tocar código, porque las variables conservan su nombre:
+
+1. **Ensayarlo en stage**, que nace con las claves nuevas: una notificación que llega en vivo, y un
+   adjunto que se sube y se abre. Con `supabase-js` 2.100.0 debería andar, por lo leído en el paquete;
+   falta probarlo.
+2. **Mirar en Vercel de prod** qué formato tienen `NEXT_PUBLIC_SUPABASE_ANON_KEY` y
+   `SUPABASE_SERVICE_ROLE_KEY`. Si ya son `sb_`, la ficha se cierra ahí.
+3. **Reemplazarlas** por la publishable y la secret de prod, y volver a desplegar: la pública queda
+   metida en el JavaScript al compilar. Los dos formatos funcionan a la vez, así que no hay corte.
+4. **Repetir en prod la prueba del punto 1**, y recién después deshabilitar las heredadas en Supabase.
+   Las pestañas abiertas siguen con la clave vieja hasta que se recargan.
+5. **El `.env` de desarrollo**, con la publishable que corresponda.
+
+**Ojo con la documentación de Supabase:** las claves nuevas no son un JWT y no van en
+`Authorization: Bearer`, salvo que el valor sea idéntico al de `apikey`. Si algo falla en el ensayo, se
+mira primero por ahí.
+
+**Por qué P1.** Tiene fecha puesta por un tercero y, si vence, falla algo que las familias usan.
+
+**Relacionado.** [FEAT-06](#feat-06) (los mensajes), [ARQ-08](#arq-08) (el Storage),
+[ARQ-09](#arq-09) (que el envío fallido quede registrado).
+
+---
+
+<a id="arq-18"></a>
+## ARQ-18 · Mostrar una fecha, sólo con `dates.ts`: faltan ocho archivos · **P2**
+
+**De dónde sale.** Del 2026-11-24, al cerrar [BUG-30](#bug-30): el pedido fue manejar las fechas con **una sola
+función**, porque trajeron muchos dolores de cabeza. El por qué de cada decisión está en
+[`FECHAS.md`](FECHAS.md#decisiones).
+
+**La regla.** `date-fns` y `dayjs` sirven para **hacer cuentas** (restar horas, «hace 2 horas», la semana
+siguiente). Para **mostrar** una fecha o **saber qué día es**, sólo [`dates.ts`](../src/lib/dates.ts).
+
+**Lo que falta, relevado ese día leyendo el código.** Ninguno se comprobó por pantalla.
+
+| Dónde | Cómo anda hoy |
+|---|---|
+| `LessonList`, `CoursePracticeMetrics` | Bien, sumándole 12 horas a mano |
+| `LessonPageView`, `LessonMonthNav`, `schedule/page` | Bien, poniéndole el mediodía a mano |
+| `attendance/page` y `grades/page` de la clase | Bien **porque el servidor está en UTC**: en una máquina en hora argentina dicen el día anterior |
+| `RegistrationForm` | La edad que decide si el aspirante es menor se puede correr un día; existe `ageOn` |
+
+**El arreglo.**
+
+1. Sumar a `dates.ts` los dos estilos que faltan: «nov 2026» y «mar 24/11».
+2. Pasar los ocho, con su pantalla mirada antes y después. El día para una URL es `dayKey`.
+3. Regla en `lint:fechas`: no se importa `format` de `date-fns`.
+4. De paso, sacar `dayjs` de `StudentDashboardV2View`, que lo importa y no lo usa.
+
+**Lo que se deja como está, a propósito.** «Hace 2 horas» (`NotificationBell`, `StudentAcademicsView`), los
+minutos entre dos horarios (`payroll.ts`), el día y la semana siguiente del calendario y la fecha del recibo
+(`generateReceipt.ts`, que arma el navegador). No tienen el problema, y la liquidación y el recibo tocan plata.
+
+**Lo que se descartó.** Sacar las dos librerías del proyecto, que era la primera versión de esta ficha:
+reescribir lo que no falla es trabajo y riesgo a cambio de casi nada.
+
+**P2.** Hoy casi no se nota; evita que vuelva.
+
+**Relacionado.** [BUG-30](#bug-30), [BUG-27](#bug-27) —cómo se guarda el día de publicación— y
+[FIN-34](#fin-34).
+
+---
+
 # Módulo pedagógico
 
 > **Tesis.** El diferencial no es "tenemos IA" — eso lo replica cualquiera en un fin de semana. El
@@ -9539,6 +12027,206 @@ dibuja —hoy entran enteros—; y recién después mirar índices, que es [ARQ-
 > que dio la profesora**. Duolingo no sabe qué vio el alumno en clase. El foso es el circuito cerrado
 > **aula → práctica → aula**, y hoy está abierto en las dos puntas: PED-01 cierra la de entrada,
 > PED-02 la de salida.
+
+<a id="arq-19"></a>
+## ARQ-19 · Finanzas lee la caja entera para mostrar veinte renglones · **P2**
+
+**De dónde sale.** Del **2026-11-24**, probando en stage todo lo que va a `main` (40 pruebas). Ya estaba en producción, y crece con cada cobro.
+
+**Medido en stage**, con 2291 asientos: `/payments` tarda unos **8 segundos** en abrir (7,6 a 8,1 en tres cargas; 9,7 con
+la cuenta de dirección). Un cobro tarda 5 segundos en confirmar, y el botón vuelve a los 13, porque la acción
+vuelve a dibujar la página. En producción no se pudo medir: las métricas por ruta son de un plan pago de Vercel.
+
+**La causa.** `page.tsx` trae **todos** los asientos con su pago, cuota, alumno y curso, y en memoria calcula los
+indicadores del mes, busca y pagina.
+
+**El arreglo.** Que pagine y busque la base, y que los indicadores salgan de un `aggregate` del mes.
+
+**Por qué no entró en la tanda del 24/11.** De esa consulta salen los indicadores, los movimientos y el buscador: es
+lo más delicado de Finanzas y el pase no lo empeora. Va aparte, con su propia prueba contra los números de hoy.
+
+---
+
+<a id="arq-20"></a>
+## ARQ-20 · Archivar y eliminar: cada uno con su nombre, y eliminar sólo desde Archivados · **P2**
+
+**Pedido del dueño (2026-11-26).** Los nombres y las acciones tienen que ser consistentes: **archivar es
+archivar y eliminar es eliminar.** Eliminar es un borrado lógico ([ARQ-05](#arq-05)), no físico, pero
+para el sistema lo eliminado está eliminado.
+
+**Los estados del alumno, definidos por el dueño (2026-11-28):**
+
+| Estado | Qué es |
+|---|---|
+| **Preinscripto** | Llenó el formulario y el instituto lo tiene que aceptar |
+| **Activo** | El instituto aceptó la inscripción |
+| **Archivado** | El instituto no sabe si va a volver, y lo archiva |
+
+**Eliminar no es un cuarto estado a la vista**: es sacarlo del sistema. Se hace sólo desde la pestaña
+«Archivados» y sólo con un alumno archivado. En cualquier otro lugar de la aplicación, la acción es
+**archivar**.
+
+**Hoy archivar es una sola acción con cinco nombres.** [`softDeleteStudent`](../src/app/students/[id]/actions.ts)
+pasa al alumno a `DELETED`, y `restoreStudentAction` lo devuelve. Cada pantalla la llama distinto:
+
+| Dónde | Cómo la llama |
+|---|---|
+| Botón de la ficha ([`StudentDangerZone.tsx`](../src/app/students/[id]/StudentDangerZone.tsx)) | «Eliminar Estudiante» |
+| Texto al lado del botón | «Dar de baja al estudiante (borrado lógico)» |
+| Confirmación | «¿…eliminar este estudiante? … será dado de baja … Esta acción se puede revertir» |
+| Pestaña de Alumnos | «Archivados» |
+| Error si tiene un curso activo | «…antes de enviarlo a la papelera» |
+| Deudores | «Alumnos dados de baja» |
+| Ayuda ([`help/page.tsx`](../src/app/dashboard/help/page.tsx)) | «inactivo o eliminado … se archiva» |
+
+Son cinco verbos: eliminar, dar de baja, archivar, mandar a la papelera y dejar inactivo. Con los
+docentes pasa lo mismo: «Eliminar profesor», «Dar de baja al profesor (borrado lógico)», y
+`docentes.eliminar` dice «Dar de baja un docente» en el registro de errores.
+
+> **Corregido el 2026-11-28.** La versión del 26/11 entendió al revés que el botón de hoy era
+> «eliminar» y que archivar era nuevo. El botón de hoy **archiva**: lo que falta es el nombre.
+
+**Y eliminar ya existe, pero borra de verdad.** En la lista de «Archivados»
+([`StudentListActions.tsx`](../src/app/students/components/StudentListActions.tsx)) cada fila tiene
+«Restaurar estudiante» y «Eliminar permanentemente», que llama a `hardDeleteStudentAction`: la purga
+física de [ARQ-14](#arq-14), que además falla con cualquier alumno que haya pagado, tenga tutor o haya
+practicado. La ficha del preinscripto tiene otro borrado físico más, «Borrar Inscripción».
+
+**Cómo queda cada lugar.**
+
+| Lugar | Hoy | Queda |
+|---|---|---|
+| Ficha del alumno activo | «Eliminar Estudiante», que archiva | **Archivar** |
+| Lista de Archivados | «Restaurar estudiante» | Restaurar, que lo vuelve a activo |
+| Lista de Archivados | «Eliminar permanentemente», borrado físico | **Eliminar**, lógico, sólo si está archivado |
+| Ficha del preinscripto | «Borrar Inscripción», borrado físico | **Archivar**, y desde Archivados se elimina (decidido el 28/11) |
+
+**Lo que lleva.**
+
+1. **Un estado propio para el archivado** (`ARCHIVED`), y `DELETED` pasa a ser el eliminado.
+   `Student.status` es texto, así que no hay enum que migrar, pero hay que revisar cada lugar que mira
+   `DELETED`: la pestaña, Deudores y la preinscripción, que distingue al que vuelve
+   ([`inscription/actions.ts`](../src/app/inscription/actions.ts)). El login ya deja entrar sólo a los
+   `ACTIVE` ([`auth.ts`](../src/lib/auth.ts)): el archivado y el eliminado no entran sin tocar nada.
+2. **Los 33 alumnos que hoy están en `DELETED` en prod pasan a `ARCHIVED`**: los archivó el botón de la
+   ficha, aunque dijera «Eliminar». Ninguno tiene cuotas impagas (medido el 26/11), así que no mueve
+   plata. Es una actualización de datos y va con su ensayo sobre la copia de prod.
+3. **Eliminar del sistema**: el servidor sólo lo deja con un alumno `ARCHIVED`, y el eliminado no aparece
+   en ninguna lista, métrica ni en Deudores. La fila queda en la base ([ARQ-05](#arq-05)). Reemplaza a
+   la purga física, y con eso [ARQ-14](#arq-14) se cierra: la decisión que pedía era sacarla o arreglarla.
+4. **Un solo verbo por acción en todos los textos**: botones, confirmaciones, pestaña, errores, Deudores,
+   ayuda y registro de errores.
+5. **Docentes**, con la misma regla.
+
+**La preinscripción falsa o repetida (decidido el 2026-11-28):** se archiva como cualquier alumno, y
+desde Archivados se elimina. Deja de haber borrado físico en la ficha del alumno. Arrastra dos cosas que
+el sistema tiene que resolver solo:
+
+- **Restaurar devuelve al estado que tenía.** Un preinscripto archivado por error vuelve a preinscripto,
+  no a activo: restaurarlo no puede equivaler a aceptarlo. Hoy `restoreStudentAction` pasa siempre a
+  `ACTIVE`, y nada guarda de dónde venía (`activateStudentAction` sólo cambia el estado). Hay que
+  guardarlo al archivar.
+- **El eliminado no puede seguir ocupando el DNI ni el correo.** Las únicas `[dni, instituteId]` y
+  `[email, instituteId]` lo cuentan, y la preinscripción pública trata al que vuelve a llenar el
+  formulario como «ya tiene una ficha dada de baja», con enlace a esa ficha
+  ([`inscription/actions.ts`](../src/app/inscription/actions.ts)). Con la preinscripción falsa es el caso
+  real: quien cargó un DNI ajeno dejaría a la persona de verdad sin poder anotarse. Lo que corresponde
+  es que las únicas no cuenten a los `DELETED`: índices parciales escritos a mano en la migración, que es
+  el punto 5 de [ARQ-05](#arq-05).
+
+**Lo que queda por definir.** Si la cuota impaga de un eliminado sigue contando en algún lado; sus cobros
+ya están en la caja y no se tocan. *Decidido el 2026-11-30, abajo: sus pagos suman y su deuda no.*
+
+**La regla vale para todo el sistema**, no sólo para alumnos y docentes: cada vez que [ARQ-05](#arq-05)
+convierta un borrado, la acción se llama por lo que hace.
+
+**Relacionado.** [ARQ-05](#arq-05) (el borrado lógico), [ARQ-14](#arq-14) (la purga que reemplaza),
+[FIN-09](#fin-09) (qué esconde Deudores), [FIN-37](#fin-37) (el cierre de los cursos), [SEC-12](#sec-12)
+(el login mira el estado), [BUG-08](#bug-08) (sólo un activo se inscribe).
+
+### Hecho — 2026-11-29, alumnos
+
+**Estado: resuelto en `feat/cambio-de-anio` (`39c209c`) y verificado por pantalla en la copia local con
+datos de prod el 2026-11-29; falta mezclarlo a `stage`.** Los docentes quedan afuera, como estaba previsto.
+
+**Cómo quedó.** Los estados viven en [`studentStatus.ts`](../src/lib/studentStatus.ts), con
+`NOT_DELETED` para las listas que llegan al alumno por otro lado.
+
+| Acción | Dónde | Regla del servidor |
+|---|---|---|
+| **Archivar** | Ficha, botón neutro, para el activo y el preinscripto | Sin cursos activos; guarda `statusBeforeArchive` |
+| **Restaurar** | Archivados | Sólo un archivado; vuelve a su estado anterior (vacío = activo) |
+| **Eliminar** | Archivados | Sólo un `ARCHIVED`, con el estado en el `where`; reemplaza a la purga y a «Borrar Inscripción» |
+| Activar | Preinscriptos | Sólo un preinscripto: antes devolvía a activo a cualquiera, eliminado incluido |
+
+El eliminado no tiene ficha (da «no existe») y no aparece en las pestañas, Deudores, la lista del curso, la
+asistencia, las notas, los boletines ni el portal del tutor. Sus cobros siguen en la caja. La preinscripción
+pública no lo encuentra al chocar, y al archivado lo avisa como «Ya tiene una ficha archivada».
+
+**La migración** (`20261129120000_archivar_y_eliminar`) agrega `statusBeforeArchive`, pasa los `DELETED` a
+`ARCHIVED` y rehace las dos únicas como índices parciales `WHERE status <> 'DELETED'`, con el mismo nombre.
+
+**Lo que apareció: Prisma 5 no ve los índices parciales.** Con los `@@unique` en el schema, `migrate diff`
+quería crearlos otra vez. Salieron del schema, con una nota en `Student`, y el diff quedó vacío. Un DNI
+repetido sigue llegando como `P2002` con `[dni, instituteId]`, así que el aviso de dato repetido no cambia.
+
+**Ensayo y verificación.** Lo predicho, antes de mirar, sobre la copia del backup de prod del 26/11:
+
+| | Predicho | |
+|---|---|---|
+| Migración | 362 activos, 12 preinscriptos, 33 archivados, 0 eliminados, sin cuotas impagas | Coincidió |
+| Alumno cursando | No se archiva: «Está cursando Adolescents 1…» | Coincidió |
+| Activo sin curso | Archivar y restaurar: 361/34 y vuelta a 362/33, «vuelve a Activos» | Coincidió |
+| Preinscripto | Archivar y restaurar: vuelve a Pre-inscriptos, no a Activos | Coincidió |
+| Eliminar | Desde Archivados: 33 archivados, 11 preinscriptos, la ficha da «no existe» | Coincidió |
+| Servidor | Eliminar desde una pestaña vieja a uno ya restaurado: lo frena, sigue activo | Coincidió |
+| DNI liberado | La preinscripción pública con ese DNI entra como nueva | Coincidió |
+| Deudores | «Alumnos archivados (0)»; por defecto 48 · $ 4.360.700; Todos 51 | Coincidió |
+
+De paso se corrigió el encabezado «Baja» de la lista, que en Archivados y Pre-inscriptos mostraba la fecha
+de ingreso.
+
+### Decidido y hecho — 2026-11-30 · la deuda del eliminado, y Archivados en el celular
+
+**Estado: en `feat/cambio-de-anio` (`c0ff94b`), verificado por pantalla en la copia; falta mezclarlo a
+`stage`.**
+
+**Del eliminado, sus pagos suman y su deuda no** (decisión del dueño). Deudores ya no lo mostraba, y ahora
+Finanzas tampoco suma su cuota impaga en la mora ni en lo pendiente; de su cuota del mes cuenta, en «a
+cobrar», sólo lo que pagó. La caja, Movimientos, Cobros y los recibos siguen igual. **Las cuotas no se
+tocan**: se mira el estado del alumno, así que si vuelve a archivado su deuda reaparece tal cual estaba.
+
+**Restaurar a un eliminado no está en el campus: se hace por soporte.** Se lo devuelve a archivado y desde
+ahí el instituto lo restaura como a cualquiera. Antes hay que mirar que nadie haya tomado su DNI ni su
+correo: si la persona se volvió a anotar, hay dos fichas de la misma persona y se decide con cuál quedarse.
+
+```sql
+-- 1. Tiene que dar 0: nadie más usa su DNI ni su correo.
+SELECT count(*) FROM "Student" o JOIN "Student" s ON s.id = '<id>'
+WHERE o.id <> s.id AND o."instituteId" = s."instituteId" AND o.status <> 'DELETED'
+  AND ((s.dni IS NOT NULL AND o.dni = s.dni) OR (s.email IS NOT NULL AND o.email = s.email));
+-- 2. De eliminado a archivado.
+UPDATE "Student" SET status = 'ARCHIVED' WHERE id = '<id>' AND status = 'DELETED';
+```
+
+**Archivados se usa desde el celular.** Debajo de 1024 px la columna de acciones no se ve, y en Archivados
+era el único lugar para restaurar y eliminar. Ahora, en pantallas angostas, Archivados muestra «Restaurar» y
+«Eliminar» debajo del nombre, y Pre-inscriptos «Activar», siempre visibles y con la palabra al lado del
+ícono. Activos no suma nada: el nombre lleva a la ficha. En la computadora queda como estaba, y donde no hay
+mouse la columna se ve sin hover.
+
+**Verificación**, con Renatta Sapia (curso finalizado, $ 137.000 vencidos y 7 pagos por $ 291.000):
+
+| | Predicho | |
+|---|---|---|
+| Archivarla | Finanzas no cambia; Deudores «Alumnos archivados (1)» | Coincidió |
+| Eliminarla con el botón del celular | Noviembre: mora −$ 88.000, pendiente −$ 49.000, a cobrar −$ 49.000, cobrado igual; Deudores Todos 50 | Coincidió |
+| Diciembre | A cobrar −$ 49.000 | Coincidió |
+| Restaurarla por soporte | Todo vuelve a como estaba archivada, deuda incluida | Coincidió |
+| Celular (375 px) | Archivados con «Restaurar» y «Eliminar»; Pre-inscriptos con «Activar»; Activos sin botones | Coincidió |
+| Computadora (1280 px) | La lista igual que antes | Coincidió |
+
+---
 
 <a id="ped-01"></a>
 ## PED-01 · Generar la práctica desde `topic`/`content` con un botón · **P1**
@@ -9757,6 +12445,9 @@ que responde el modelo, en lugar de derivarlo de `score >= 70` como pide el prop
 
 **Cambio.** `isCorrect: score >= 70`, calculado en el código. Extraer el umbral a una constante.
 
+> **Resuelto el 2026-08-09 en `6a01fd0`** (anotado en T0, el 25/10: la ficha no lo decía). Se
+> resolvió en los dos proveedores, Gemini y OpenAI, con el umbral en `IAIProvider.ts`.
+
 ---
 
 <a id="ped-07"></a>
@@ -9901,6 +12592,11 @@ ya existe, y es el tipo de cosa que la profesora nota todos los días.
 **Riesgo a tener presente.** Cada generación cuesta cuota, y a diferencia de la práctica del alumno
 —que la usa un curso entero— esto lo dispara una sola persona para su propio uso. Si se vuelve
 frecuente, entra antes de lo previsto la discusión de [PED-07](#ped-07) (topes por plan).
+
+> **Estado al 2026-10-25 (T0) · en curso.** En producción: la página de recursos del docente
+> (`d6460e5`, hoy con doce herramientas) y la página de la clase con el armado (`45399be`, `16c3dc0`,
+> `f6dbcc8`, `dbaa93f`). Sigue abierto lo que esta ficha pide de fondo: generar el recurso. Por eso
+> queda `[~]`.
 
 ---
 
@@ -10182,6 +12878,146 @@ y el circuito de borrador y publicación de PED-01.
 la sección tiene que poder quedar apagada por curso.
 
 **P3.** La necesidad está cubierta por la tarjeta de recursos; esto es para cuando haya lugar.
+
+---
+
+<a id="ped-14"></a>
+## PED-14 · Un cuento corto de la clase para leer en voz alta · **P3**
+
+**De dónde sale.** Idea del 2026-11-11, después de relevar Read Along, de Google (detalle en
+[`REFERENCIAS.md`](REFERENCIAS.md#read-along)): el chico lee un cuento en voz alta y la app lo sigue
+de a una palabra. El Speaking practica frases cortas. Un cuento de dos o tres párrafos practica otra
+cosa: leer de corrido, con ritmo y entonación, y ver cómo el sentido se encadena de una oración a la
+otra y de un párrafo al siguiente.
+
+**La idea.** Una sección nueva de la práctica de la clase: un cuento corto que la IA escribe con el
+vocabulario y la gramática que se vieron, al nivel del curso, para leer en voz alta. Lo que la
+separa de Read Along es eso: sus cuentos son los mismos para todos, y acá el cuento sale de la clase.
+
+**Depende del Speaking.** Se lee con el mismo motor: comparar lo que reconoce el navegador contra el
+texto, de a una palabra y en el campus mismo. Eso se pidió el 2026-11-11 para el rediseño de la
+práctica (`feat/rediseno-practica`), con la consigna de que sirva también para un texto de varias
+oraciones. Hasta que el Speaking ande bien, esto no arranca: hoy toda frase que no es idéntica va a
+Gemini (`evaluatePronunciation`) y ahí falla.
+
+**Lo que se reutiliza.** La comparación de a una palabra y el «tocar para escuchar» del Speaking, el
+TTS, los providers de IA con `guardPracticeAi` y su cuota, `PracticeSession` y el circuito de
+borrador y publicación de [PED-01](#ped-01): el docente ve el cuento antes de que les llegue a los
+alumnos.
+
+**Lo que hay que construir**, a confirmar contra el código cuando se arranque:
+
+1. **Schema:** el tipo nuevo en `PracticeType` y dónde guardar el cuento. Lleva migración.
+2. **IA:** generar el cuento desde el tema y el contenido de la clase, con el largo según el nivel.
+3. **Alumno:** el cuento de a un párrafo, con la palabra que toca marcada, tocar una palabra para
+   escucharla y poder saltear sin penalidad.
+4. **Docente:** el cuento en la página de la clase y en la vista previa, para revisarlo y publicarlo.
+5. **Métricas:** el tipo nuevo donde hoy se cuentan los otros tres.
+
+**Lo difícil.**
+
+- **Un texto largo en el reconocedor.** `webkitSpeechRecognition` está pensado para frases: hay que
+  ver cómo se porta con pausas largas y párrafos enteros, y retomar donde quedó el chico sin que
+  pierda el lugar.
+- **Qué mide.** Lo mismo que [PED-03](#ped-03): el navegador transcribe lo que adivina que el chico
+  quiso decir. Esto mide lectura de corrido y que se entienda, no pronunciación, y los textos que ve
+  el alumno no pueden prometer más.
+- **El largo según la edad.** Para Children, unas pocas oraciones. Los dos o tres párrafos, para los
+  más grandes.
+- **Calidad del cuento.** Que use las palabras de la clase sin forzarlas y que tenga sentido de
+  principio a fin. Por eso pasa por la vista previa del docente.
+
+**La otra mitad va aparte.** Que el alumno escriba su propio cuento siguiendo el modelo, con dos o
+tres párrafos encadenados, es producción escrita: va con [PED-13](#ped-13) y con la decisión del
+2026-10-25 de que el writing lo toman las docentes en clase (ver la rúbrica del repaso integrador en
+[`REFERENCIAS.md`](REFERENCIAS.md#moodle)).
+
+**Pasa por Patricia.** Es una sección nueva de la práctica: va a la página de propuestas para su
+visto bueno antes de construir.
+
+**P3.** Mejora deseable. Primero el Speaking.
+
+---
+
+<a id="ped-15"></a>
+## PED-15 · Ejercicios cerrados con las palabras de la clase, corregidos sin IA · **P3**
+
+**De dónde sale (2026-11-21).** ClassesUp ([REFERENCIAS](REFERENCIAS.md#classesup)) arma cada lección
+con diapositivas elegidas entre 80 formatos, y la IA completa cada formato con el tema.
+
+- Doce corrigen: opción única, verdadero o falso, palabras que faltan, reordenar, emparejar y otros.
+- El resto presenta contenido: tarjetas que giran, pestañas, línea de tiempo.
+
+«Palabras que faltan» se probó como alumno el 21/11.
+
+**Por qué no los 80.** Allá la lección es el curso y el alumno la recorre online. Acá la clase pasa en
+el aula, y la práctica es para repasar en casa lo que se vio. Los formatos para presentar contenido no
+tienen lugar, y de los que corrigen, para un idioma sirven pocos.
+
+**La idea.** Una sección nueva de la práctica de la clase, con tres formatos:
+
+- **Palabras que faltan:** una frase con un hueco donde va una palabra de la clase. Se escribe la
+  palabra o se elige entre tres opciones, que es la opción múltiple.
+- **Ordenar la frase:** las palabras de una frase, mezcladas, para armarla.
+- **Emparejar:** cada palabra con su significado o su traducción.
+
+**Cómo funciona:**
+
+- **Sale de la clase.** La IA arma los ejercicios con las palabras que el docente tildó en la página
+  de la clase (`LessonPlan.words`, [PED-09](#ped-09)), el tema y el nivel. El docente los revisa, puede
+  editar o sacar uno, y publica, con el circuito de borrador de [PED-01](#ped-01). Nadie arma
+  ejercicios de a uno.
+- **Corrige el código.** Comparar una palabra o un orden no necesita IA. La IA se usa una vez por
+  clase, al generar, y no en cada respuesta, así que no gasta el tope de los alumnos ni depende del
+  plan.
+- **Al errar, enseña.** Muestra la palabra correcta, deja lo que estaba bien y vuelve a ofrecer lo que
+  faltó. ClassesUp borra todo al reintentar y nunca muestra la respuesta.
+- **Sin puntos ni medallas.** Al terminar, cuántos salieron bien y nada más.
+
+**Para los chicos de 6 a 8 años.** Escribir la palabra les cuesta más que saberla. Para ellos,
+palabras que faltan va con las opciones a la vista, sin teclado. El modo se elige según la edad del
+curso, que `courseAgeRange` (`src/lib/lessonPlan/ages.ts`) ya calcula para la página de la clase.
+
+**Lo que se reutiliza:**
+
+- las palabras y el contexto de la clase de [PED-09](#ped-09) (`LessonPlanContext`);
+- los proveedores de IA, con `guardPracticeAi` y su tope;
+- `PracticeSession`, donde los intentados y los correctos ya entran en `phrasesAttempted` y
+  `phrasesCorrect`;
+- el borrador de [PED-01](#ped-01) y las pantallas de la práctica rediseñada.
+
+**Lo que hay que construir**, a confirmar contra el código cuando se arranque:
+
+1. **Schema:** el tipo nuevo en `PracticeType` y dónde guardar los ejercicios en `LessonPractice`.
+   Lleva migración.
+2. **IA:** `generateExercises(contexto, palabras)` en `IAIProvider`, en Gemini y en OpenAI.
+3. **Validar lo que vuelve:** que la palabra del hueco esté en la frase, que la frase para ordenar use
+   esas mismas palabras y que no haya dos parejas con el mismo significado. Lo que no pasa se
+   descarta, como hace `cleanListeningQuestions` (`src/lib/practice/listening.ts`) con el listening.
+4. **Alumno:** las pantallas de los tres formatos, dentro de la práctica rediseñada.
+5. **Docente:** los ejercicios en la página de la clase y en la vista previa, para revisarlos,
+   editarlos y publicarlos.
+6. **Métricas:** el tipo nuevo donde hoy se cuentan los otros tres.
+
+**Lo que se decide antes:** si un error chico de tipeo («glas» por «glass») se perdona y se marca
+como «casi», o cuenta como error.
+
+**Antes del código, el lienzo.** Las pantallas nuevas se diseñan primero en un artifact con la
+estética de la práctica rediseñada. Se aprueban antes de tocar la página.
+
+**Lo que no entra:**
+
+- los formatos para presentar contenido;
+- emparejar con imágenes, que pide un banco de imágenes apto para chicos;
+- armar un ejercicio a mano desde cero.
+
+**Pasa por Patricia.** Es una sección nueva de la práctica: necesita su visto bueno antes de
+construir.
+
+**P3.** Mejora deseable. Sube si Patricia la quiere.
+
+**Relacionado.** [PED-09](#ped-09) (las palabras de la clase), [PED-01](#ped-01) (el borrador),
+[PED-14](#ped-14) (otra sección nueva de la práctica).
 
 ---
 
