@@ -3,7 +3,7 @@ import { familyCourseName } from "@/lib/courseLabel";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { excludeNotYetDueFees } from "@/lib/feeDue";
-import { ageOn, formatDate, instituteToday } from "@/lib/dates";
+import { formatDate, instituteToday, isMinorStudent } from "@/lib/dates";
 import { redirect } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
 import { getActiveRole } from "@/lib/roles";
@@ -158,7 +158,7 @@ export default async function StudentAcademicsPage() {
     };
 
     // Edad
-    const isMinor = student.birthDate ? ageOn(student.birthDate) < 18 : false;
+    const isMinor = isMinorStudent(student.birthDate);
 
     // Las firmas del instituto que salen impresas en el boletín (FEAT-21).
     const reports = await withSignatureLines(student.studentReports);

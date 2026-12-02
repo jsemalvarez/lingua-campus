@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
 import { getActiveRole } from "@/lib/roles";
 import { StudentAdministrationView } from "../dashboard/components/StudentAdministrationView";
-import { ageOn, instituteToday } from "@/lib/dates";
+import { instituteToday, isMinorStudent } from "@/lib/dates";
 import { feeStanding } from "@/lib/feeDue";
 
 export default async function StudentAdministrationPage() {
@@ -45,7 +45,8 @@ export default async function StudentAdministrationPage() {
     if (!student) redirect("/login");
 
     // Doble verificación de edad (Seguridad)
-    const isMinor = student.birthDate ? ageOn(student.birthDate) < 18 : false;
+    // Sin fecha de nacimiento cuenta como menor: escribir la dirección no saltea el menú.
+    const isMinor = isMinorStudent(student.birthDate);
 
     if (isMinor) {
         redirect("/dashboard");

@@ -23,7 +23,7 @@ import prisma from "@/lib/prisma";
 import Link from "next/link";
 import { formatFeeLabel } from "@/lib/utils";
 import { excludeNotYetDueFees } from "@/lib/feeDue";
-import { ageOn, formatDate, formatTime, instituteMonth, instituteToday, periodProgress } from "@/lib/dates";
+import { formatDate, formatTime, instituteMonth, instituteToday, isMinorStudent, periodProgress } from "@/lib/dates";
 import { StudentsChart } from "./components/StudentsChart";
 import { AnnualFinanceChartServer } from "./components/AnnualFinanceChartServer";
 import { PlaygroundChartServer } from "./components/PlaygroundChartServer";
@@ -361,7 +361,7 @@ export default async function DashboardPage() {
         ];
 
         // Calcular edad
-        const isMinor = student.birthDate ? ageOn(student.birthDate) < 18 : false;
+        const isMinor = isMinorStudent(student.birthDate);
 
 
         // Avance del curso principal: los días que pasaron entre su inicio y su

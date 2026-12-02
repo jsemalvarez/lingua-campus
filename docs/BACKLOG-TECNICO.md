@@ -307,6 +307,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [BUG-39](#bug-39) | P3 | Progreso le muestra al alumno jerga de fonética en inglés | [x] |
 | [BUG-40](#bug-40) | P3 | Textos viejos: categorías en clave, «Próxima Sesión» que ya pasó, «La cuota ya no existe» | [x] |
 | [BUG-41](#bug-41) | P3 · decisión del instituto | Publicar el boletín alcanza a los alumnos sin notas | [ ] |
+| [BUG-42](#bug-42) | P3 | Al alumno sin fecha de nacimiento el menú le escondía «Administración», pero la página lo dejaba entrar | [x] |
 | [FEAT-01](#feat-01) | P2 | 🗣️ Adjuntar archivos en el primer mensaje de un hilo | [ ] |
 | [FEAT-02](#feat-02) | P2 | 🗣️ Paginar las clases del curso por mes | [x] |
 | [FEAT-03](#feat-03) | P3 | Saltar al mes de la clase recién creada o movida | [ ] |
@@ -9862,6 +9863,38 @@ firmarlo. **En producción hay 12 de 406 publicados sin ninguna nota.**
 
 **Qué hay que decidir**, y es del instituto: si es a propósito (por ejemplo, va sólo el comentario), si hay que
 avisar antes de publicar *«5 alumnos no tienen notas»*, o si a ésos no se les publica.
+
+---
+
+<a id="bug-42"></a>
+## BUG-42 · Al alumno sin fecha de nacimiento el menú le escondía «Administración», pero la página lo dejaba entrar · **P3**
+
+**De dónde sale.** Del **2026-12-01**, de la prueba en stage del lote del cambio de año con los datos de
+prod ([FEAT-36](#feat-36)). Ya estaba en producción.
+
+**Lo que pasaba.** El menú y la página calculaban la edad cada uno por su lado. Sin fecha de nacimiento,
+el menú tomaba al alumno como menor y escondía «Administración». La página, en cambio, lo tomaba como
+adulto y lo dejaba entrar si escribía `/administration`.
+
+### Hecho — 2026-12-01 · en `stage`, verificado por pantalla en la copia
+
+**Decidido por el dueño (01/12):** sin fecha de nacimiento, el alumno es menor y no ve «Administración»,
+ni en el celular ni en la PC. Es el mismo criterio prudente que usa la firma ([FEAT-09](#feat-09)).
+
+- **La regla está en un solo lugar:** `isMinorStudent`, en [`dates.ts`](../src/lib/dates.ts). La usan el
+  menú, la página de Administración, el inicio y Progreso del alumno.
+- **El menú se entera solo.** La fecha viaja en la sesión, que antes la leía sólo al entrar. Ahora la
+  relee junto con los roles, cada 5 minutos ([`auth.ts`](../src/lib/auth.ts)). Cuando el instituto carga
+  la fecha, la página abre enseguida y el menú la muestra en 5 minutos como mucho, sin volver a entrar.
+- **Verificado en la copia** con Abril Dukard sin fecha. Pasó lo predicho:
+  - el menú no muestra «Administración»;
+  - `/administration` manda al Resumen;
+  - al cargarle una fecha de adulta, la página abre enseguida;
+  - el menú muestra «Administración» a los 5 minutos del ingreso, sin volver a entrar.
+
+**A quién alcanza.** En los datos de prod del 01/12, a dos alumnas adultas activas sin fecha: Abril
+Dukard (Adults 4) y Milagros Giménez (Adults Level A2). No ven su estado de cuenta hasta que el instituto
+les cargue la fecha.
 
 ---
 

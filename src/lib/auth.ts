@@ -150,12 +150,17 @@ export const authOptions: NextAuthOptions = {
             if (isStudent) {
                 const fresh = await prisma.student.findUnique({
                     where: { id: token.id },
-                    select: { status: true },
+                    select: { status: true, birthDate: true },
                 });
 
                 // Acá sí se sabe de qué tabla salió el token, así que una fila
                 // que ya no está —la purga de ARQ-14— corta igual que una baja.
                 if (fresh?.status !== "ACTIVE") revokeSession();
+
+                // El menú decide con esta fecha si muestra «Administración»
+                // (`isMinorStudent`). Si el instituto la carga o la corrige, el
+                // menú se entera acá y coincide con la página, que lee la base.
+                token.birthDate = fresh?.birthDate ?? null;
             } else {
                 const fresh = await prisma.user.findUnique({
                     where: { id: token.id },

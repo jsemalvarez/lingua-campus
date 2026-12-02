@@ -15,7 +15,7 @@ import { MessagesBell } from "@/components/layout/MessagesBell";
 import { RoleSwitcher } from "@/components/layout/RoleSwitcher";
 import { StudyBackground } from "@/components/layout/StudyBackground";
 import { StudentQRModal } from "@/components/layout/StudentQRModal";
-import { ageOn } from "@/lib/dates";
+import { isMinorStudent } from "@/lib/dates";
 
 /**
  * Premium dashboard navigation bar.
@@ -86,15 +86,10 @@ export function Navbar({
     // Punto de «nuevo» sobre Recursos hasta que el docente abre la página en este dispositivo.
     const resourcesIsNew = useResourcesIsNew();
 
-    // Calcular edad si es estudiante
-    let isMinor = true;
-    if (activeRole === "STUDENT") {
-        if (sessionUser?.birthDate) {
-            isMinor = ageOn(sessionUser.birthDate) < 18;
-        }
-    } else {
-        isMinor = false;
-    }
+    // Sin fecha de nacimiento, el alumno es menor: la misma regla que la página
+    // de Administración (`isMinorStudent`). La fecha la relee la sesión cada
+    // pocos minutos, así que cargarla después alcanza sin volver a entrar.
+    const isMinor = activeRole === "STUDENT" && isMinorStudent(sessionUser?.birthDate);
 
     const navLinks = allNavLinks.filter(link => {
         if ((link.href === "/payments" || link.href === "/administration") && activeRole === "STUDENT" && isMinor) return false;

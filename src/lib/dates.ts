@@ -264,6 +264,20 @@ export function ageOn(birthDate: Date | string, on: Date = instituteToday()): nu
 }
 
 /**
+ * Si el alumno es menor de edad. **Sin fecha de nacimiento, es menor** (decidido
+ * el 01/12/2026): en la duda, no ve lo que es sólo de adultos, como su estado de
+ * cuenta en «Administración». Antes el menú lo tomaba como menor y la página como
+ * adulto, y se entraba escribiendo la dirección.
+ *
+ * Es la única regla: el menú, la página de Administración y las demás pantallas
+ * del alumno la toman de acá.
+ */
+export function isMinorStudent(birthDate: Date | string | null | undefined, on: Date = instituteToday()): boolean {
+    if (!birthDate) return true;
+    return ageOn(birthDate, on) < 18;
+}
+
+/**
  * El instante en que empezó hoy en el instituto: su medianoche (03:00 UTC en
  * Argentina). Para ventanas de tiempo que tienen que cortar con el día del
  * instituto y no con el de UTC, como la cuota diaria de IA.
