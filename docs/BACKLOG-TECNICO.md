@@ -2284,6 +2284,22 @@ en `stage`). Lo que no permitía el sistema: ver después que hubo un descuento.
 
 En oscuro y en claro. A 375 de ancho, el globo se abre al tocar y la página no se ensancha.
 
+**El dato, corregido en prod el 08/12/2026.** El dueño confirmó que el descuento fue un error: la
+familia pagó $30.000 y debe los otros $30.000. Se corrigió por SQL (el instituto no repara datos),
+ensayado antes en `stage` —que tenía las mismas filas por el clon del 01/12— y con un bloque que
+aborta si el cobro o la cuota no están como se esperaba:
+
+| | Antes | Después |
+|---|---|---|
+| Cobro `cmwuqlihg0002ih0885m8j59e` (24/11) | $27.000 + $30.000 de descuento, sin nota | $27.000, sin descuento, con la nota *«Se quitó el descuento de $30.000: se había cargado por error. Corregido el 08/12/2026.»* |
+| Cuota `cmvilrzwt0006jm08jft08osj` (examen) | $60.000 pagados, `PAID`, `datePaid` 24/11 | $30.000 pagados, `PARTIAL`, sin `datePaid` |
+| Asientos de caja | +$3.000 y +$27.000 | sin cambios: la plata que entró es la misma |
+
+La nota se ve en Movimientos con el ícono de «Nota / Motivo»: el renglón dejó de tener el 30.000
+violeta y queda dicho por qué. El examen del curso es el 18/12, así que los $30.000 son un pago
+futuro hasta esa fecha y el formulario de cobro vuelve a ofrecer la cuota. Ningún proceso avisa
+deudas a las familias por su cuenta.
+
 **Lo que sigue abierto de FIN-13:** el motivo del descuento, que no se guarda, y el operador en el
 pago mismo (hoy se lee del asiento).
 
