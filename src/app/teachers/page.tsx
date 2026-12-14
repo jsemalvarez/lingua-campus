@@ -8,6 +8,7 @@ import { CreateTeacherModal } from "./components/CreateTeacherModal";
 import { Search, GraduationCap, Filter, Mail, Phone, Calendar as CalendarIcon, Edit3, Eye } from "lucide-react";
 import Link from "next/link";
 import { formatDate } from "@/lib/dates";
+import { SeasonSticker } from "@/components/seasons/SeasonSticker";
 
 export default async function TeachersPage() {
     const user = await requireRole(INSTITUTE_STAFF);
@@ -38,7 +39,7 @@ export default async function TeachersPage() {
             <main className="container mx-auto px-4 sm:px-6 py-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
                 <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight">Personal de la institución</h1>
+                        <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2.5">Personal de la institución<SeasonSticker className="ml-1" /></h1>
                         <p className="text-muted-foreground mt-1">
                             Administra a los profesionales y asistentes de la institución. Tienes {staffMembers.length} personas registradas.
                         </p>

@@ -6,6 +6,10 @@ import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 import { SCHEDULED_LESSON_TOPIC } from "@/lib/practice/draft";
 import { isPlanComplete } from "@/lib/lessonPlan/plan";
+import { cn } from "@/lib/utils";
+import { SEASON_DAYS, SEASON_INFO, seasonTint } from "@/lib/seasons";
+import { useSeason } from "@/components/seasons/useSeason";
+import { SeasonDrawing } from "@/components/seasons/SeasonSticker";
 
 interface Schedule {
     id: string;
@@ -75,9 +79,18 @@ function dayKey(value: string | Date): string {
 export function WeeklyGridView({ schedules, daysMapping, weekDates, canOpenLessons = false }: WeeklyGridViewProps) {
     const weekDays = [1, 2, 3, 4, 5, 6, 0];
 
+    // En temporada, sus días con nombre propio (Navidad, Año Nuevo) se marcan en
+    // la cabecera, con el dibujito arriba a la derecha (espacio «El día»).
+    const season = useSeason();
+    const seasonDays = season ? SEASON_DAYS[season] : undefined;
+    const markOf = (date: string) => seasonDays?.[date.slice(5)];
+    const weekHasMark = weekDates.some((d) => markOf(d));
+
     return (
         <div className="w-full overflow-x-auto pb-4 custom-scrollbar">
-            <div className="min-w-[1000px] grid grid-cols-7 gap-4 items-start">
+            {/* Con un día marcado, un poco de aire arriba y a la derecha para que el
+                dibujito no quede cortado por el borde que desplaza la grilla. */}
+            <div className={cn("min-w-[1000px] grid grid-cols-7 gap-4 items-start", weekHasMark && "pt-3 pr-2.5")}>
                 {weekDays.map((dayIndex, columnIndex) => {
                     const dayName = daysMapping[dayIndex];
 
@@ -85,6 +98,8 @@ export function WeeklyGridView({ schedules, daysMapping, weekDates, canOpenLesso
                     // rótulo del día: `weekDays` y `weekDates` van lunes a domingo.
                     const columnDate = weekDates[columnIndex];
                     const [, columnMonth, columnDay] = columnDate.split("-");
+                    const mark = markOf(columnDate);
+                    const theme = mark && season ? SEASON_INFO[season] : null;
 
                     const daySchedules = schedules
                         .filter((s) => {
@@ -105,13 +120,26 @@ export function WeeklyGridView({ schedules, daysMapping, weekDates, canOpenLesso
                     return (
                         <div key={dayIndex} className="flex flex-col gap-4 min-h-[500px]">
                             {/* Day Header */}
-                            <div className="text-center p-3 rounded-2xl bg-muted/20 border border-border/40 backdrop-blur-sm flex flex-col items-center gap-0.5">
+                            <div
+                                className={cn(
+                                    "relative text-center p-3 rounded-2xl border backdrop-blur-sm flex flex-col items-center gap-0.5",
+                                    !theme && "bg-muted/20 border-border/40"
+                                )}
+                                style={theme ? { backgroundColor: seasonTint(theme.color, 0.08), borderColor: seasonTint(theme.color, 0.4) } : undefined}
+                            >
                                 <span className="text-[10px] font-black uppercase tracking-widest text-primary/70">
                                     {dayName}
                                 </span>
-                                <span className="text-[11px] font-bold text-muted-foreground/60">
+                                <span
+                                    className={cn("text-[11px] font-bold", theme ? "whitespace-nowrap" : "text-muted-foreground/60")}
+                                    style={theme ? { color: theme.ink } : undefined}
+                                >
                                     {Number(columnDay)}/{Number(columnMonth)}
+                                    {mark && ` · ${mark}`}
                                 </span>
+                                {theme && season && (
+                                    <SeasonDrawing season={season} size={26} className="absolute -right-[9px] -top-[11px] rotate-[8deg]" />
+                                )}
                             </div>
 
                             {/* Column Content */}

@@ -27,6 +27,7 @@ import { formatDate, formatTime, instituteMonth, instituteToday, isMinorStudent,
 import { StudentsChart } from "./components/StudentsChart";
 import { AnnualFinanceChartServer } from "./components/AnnualFinanceChartServer";
 import { PlaygroundChartServer } from "./components/PlaygroundChartServer";
+import { SeasonGreeting } from "@/components/seasons/SeasonGreeting";
 
 import { GuardianDashboardView } from "./components/GuardianDashboardView";
 import { getActiveRole } from "@/lib/roles";
@@ -809,7 +810,7 @@ export default async function DashboardPage() {
                         </span>
                         <h1 className="text-3xl font-bold tracking-tight mt-1">Panel de Control</h1>
                         <p className="text-muted-foreground mt-1">
-                            Bienvenido/a de nuevo, {user.name.split(" ")[0]}. Esto está pasando hoy.
+                            <SeasonGreeting name={user.name.split(" ")[0]} />
                         </p>
                     </div>
 

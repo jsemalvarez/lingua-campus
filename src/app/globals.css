@@ -298,3 +298,28 @@ html.theme-transition *::after {
   animation: float-x-reverse 14s ease-in-out infinite;
   animation-delay: 1s;
 }
+
+/* Temporadas (src/lib/seasons.ts): el brillo de las luces de la guirnalda y los
+   fuegos del login. Sin movimiento si el sistema lo pide. */
+@keyframes season-twinkle {
+  0%, 100% { opacity: 0.14; }
+  50% { opacity: 0.5; }
+}
+.season-glow {
+  opacity: 0.3;
+  animation: season-twinkle 2.6s ease-in-out infinite;
+}
+@keyframes season-pop {
+  0% { transform: scale(0.25); opacity: 0; }
+  12% { opacity: 1; }
+  55% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.08); opacity: 0; }
+}
+.season-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: season-pop 3.4s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .season-glow, .season-pop { animation: none; }
+}

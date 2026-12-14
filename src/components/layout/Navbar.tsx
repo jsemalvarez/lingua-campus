@@ -16,6 +16,8 @@ import { RoleSwitcher } from "@/components/layout/RoleSwitcher";
 import { StudyBackground } from "@/components/layout/StudyBackground";
 import { StudentQRModal } from "@/components/layout/StudentQRModal";
 import { isMinorStudent } from "@/lib/dates";
+import { SeasonGarland } from "@/components/seasons/SeasonGarland";
+import { useSeason } from "@/components/seasons/useSeason";
 
 /**
  * Premium dashboard navigation bar.
@@ -42,6 +44,7 @@ export function Navbar({
     const pathname = usePathname();
     const { data: session, status } = useSession();
     const tenant = useTenant();
+    const season = useSeason();
 
     const brandName = tenant ? tenant.name : "Lingua Campus";
     const primaryColor = "#4F46E5";
@@ -180,6 +183,12 @@ export function Navbar({
                         ) : null}
                     </div>
                 </div>
+
+                {/* La guirnalda de la temporada cuelga del borde de abajo de la barra,
+                    desde el menú de la izquierda hasta la otra punta (espacio «Franja»). */}
+                {season && (
+                    <SeasonGarland className={cn("absolute top-full right-0 left-0", status === "authenticated" && "md:left-20")} />
+                )}
             </nav>
 
             {/* RESPONSIVE BOTTOM / LEFT SIDEBAR */}
