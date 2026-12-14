@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { BookOpen, Check, ChevronRight, Headphones, MessageSquare, Mic, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 import { formatDate } from "@/lib/dates";
 import type { PracticeData, PracticeSession } from "@/app/dashboard/components/StudentPracticeView";
 import { GREEN_TEXT, GREEN_TINT, MUTED } from "./practiceStyles";
@@ -128,7 +129,7 @@ export function PracticeHome({ practiceData, isPreview, initialOpenId, onStart }
         <main className="px-4 pb-24 pt-5 sm:px-6 md:pb-12 md:pt-10">
             <div className="mx-auto flex max-w-2xl flex-col gap-5 animate-in fade-in duration-300">
                 <header className="flex flex-col gap-1">
-                    <h1 className="text-2xl font-extrabold tracking-tight text-foreground md:text-3xl">Práctica</h1>
+                    <h1 className="text-2xl font-extrabold tracking-tight text-foreground md:text-3xl"><SeasonTitle text="Práctica" /></h1>
                     <p className={cn("text-sm leading-relaxed md:text-base", MUTED)}>
                         {isPreview
                             ? "Así la ven tus alumnos. Lo que hagas acá no se guarda."
