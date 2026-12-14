@@ -17,6 +17,7 @@ import { StudyBackground } from "@/components/layout/StudyBackground";
 import { StudentQRModal } from "@/components/layout/StudentQRModal";
 import { isMinorStudent } from "@/lib/dates";
 import { SeasonGarland } from "@/components/seasons/SeasonGarland";
+import { SeasonLogoDeco, SeasonNameDeco } from "@/components/seasons/SeasonNameDeco";
 import { useSeason } from "@/components/seasons/useSeason";
 
 /**
@@ -113,12 +114,16 @@ export function Navbar({
 
                     {/* Logo */}
                     <Link href="/dashboard" className="flex items-center gap-2 group shrink-0">
-                        <div className="h-7 w-7 sm:h-8 sm:w-8 premium-gradient rounded-lg flex items-center justify-center text-white font-bold text-sm group-hover:scale-105 transition-transform shadow-sm">
+                        <div className="relative h-7 w-7 sm:h-8 sm:w-8 premium-gradient rounded-lg flex items-center justify-center text-white font-bold text-sm group-hover:scale-105 transition-transform shadow-sm">
                             {brandName.charAt(0).toUpperCase()}
+                            {/* En el celular, lo de la temporada cuelga sobre la esquina de la letra (espacio «Junto al nombre»). */}
+                            <SeasonLogoDeco className="md:hidden" />
                         </div>
                         <span className="text-lg sm:text-xl font-bold tracking-tight text-foreground/90 group-hover:text-primary transition-colors">
                             {brandName.split(' ')[0]} <span className="text-primary hidden sm:inline">{brandName.split(' ').slice(1).join(' ')}</span>
                         </span>
+                        {/* Desde la tablet, al lado del nombre. */}
+                        <SeasonNameDeco className="hidden md:block" />
                     </Link>
 
                     {/* Right side actions */}
