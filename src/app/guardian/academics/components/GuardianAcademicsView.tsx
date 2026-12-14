@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { dateParts, formatDate } from "@/lib/dates";
 import { StudentReportViewer } from "@/components/reports/StudentReportViewer";
+import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 
 interface GuardianAcademicsViewProps {
     students: any[];
@@ -75,7 +76,7 @@ export function GuardianAcademicsView({
                     <span className="text-sm font-bold text-primary/80 uppercase tracking-widest flex items-center gap-2 mb-2">
                         <TrendingUp size={16} /> Hub Académico
                     </span>
-                    <h1 className="text-4xl font-extrabold tracking-tight">Expediente de {currentStudent.name.split(" ")[0]}</h1>
+                    <h1 className="text-4xl font-extrabold tracking-tight"><SeasonTitle text={`Expediente de ${currentStudent.name.split(" ")[0]}`} /></h1>
                     <p className="text-muted-foreground font-medium mt-1">Supervisión integral de rendimiento, asistencia y progreso general.</p>
                 </div>
             </div>
