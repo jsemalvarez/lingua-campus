@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 import { Plus, BookOpen, Layers, MapPin, Archive, CheckCircle2, FileSpreadsheet, Bus } from "lucide-react";
 import { CourseListClientRenderer } from "./components/CourseListClientRenderer";
-import { SeasonSticker } from "@/components/seasons/SeasonSticker";
+import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 
 const DAYS_OF_WEEK = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
@@ -96,8 +96,8 @@ export default async function CoursesPage(props: PageProps) {
                     <div>
                         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-2">
                             <BookOpen className="text-primary hidden sm:block" size={28} />
-                            Gestión de Cursos
-                            <SeasonSticker className="ml-1" />
+                            {/* En un span: el h1 es flex por el ícono, y el dibujito va con el texto. */}
+                            <span><SeasonTitle text="Gestión de Cursos" /></span>
                         </h1>
                         <p className="text-muted-foreground mt-1 text-sm sm:text-base">
                             Administra las clases, niveles, y profesores de tu instituto.

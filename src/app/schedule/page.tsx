@@ -20,7 +20,7 @@ import { getPeerLevels, isPeerCourse, visibleCoursesFilter } from "@/lib/peers";
 import { SCHEDULED_LESSON_TOPIC } from "@/lib/practice/draft";
 import { isPlanComplete } from "@/lib/lessonPlan/plan";
 import { dayFromKey, dayKey, instituteToday, instituteTodayKey } from "@/lib/dates";
-import { SeasonSticker } from "@/components/seasons/SeasonSticker";
+import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 
 const daysMapping = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
@@ -289,9 +289,8 @@ export default async function SchedulePage(props: PageProps) {
             <main className="container mx-auto px-4 sm:px-6 py-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
                 <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight text-foreground/90 flex items-center gap-2.5">
-                            {view === "day" ? "Clases del Día" : "Calendario Institucional"}
-                            <SeasonSticker className="ml-1" />
+                        <h1 className="text-3xl font-bold tracking-tight text-foreground/90">
+                            <SeasonTitle text={view === "day" ? "Clases del Día" : "Calendario Institucional"} />
                         </h1>
                         <p className="text-muted-foreground mt-1 text-sm font-medium">
                             {view === "day"

@@ -28,6 +28,7 @@ import { StudentsChart } from "./components/StudentsChart";
 import { AnnualFinanceChartServer } from "./components/AnnualFinanceChartServer";
 import { PlaygroundChartServer } from "./components/PlaygroundChartServer";
 import { SeasonGreeting } from "@/components/seasons/SeasonGreeting";
+import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 
 import { GuardianDashboardView } from "./components/GuardianDashboardView";
 import { getActiveRole } from "@/lib/roles";
@@ -808,7 +809,7 @@ export default async function DashboardPage() {
                         <span className="text-sm font-semibold text-primary/80 uppercase tracking-wider">
                             {user.institute?.name || "Instituto"}
                         </span>
-                        <h1 className="text-3xl font-bold tracking-tight mt-1">Panel de Control</h1>
+                        <h1 className="text-3xl font-bold tracking-tight mt-1"><SeasonTitle text="Resumen del instituto" /></h1>
                         <p className="text-muted-foreground mt-1">
                             <SeasonGreeting name={user.name.split(" ")[0]} />
                         </p>

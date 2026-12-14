@@ -56,3 +56,23 @@ export function SeasonSticker({ size = 34, className }: { size?: number; classNa
     if (!season) return null;
     return <SeasonDrawing season={season} size={size} className={cn("inline-block align-middle", className)} />;
 }
+
+/**
+ * El título de una página de trabajo con el dibujito de la temporada pegado a la
+ * última palabra: si no entra en el renglón, bajan juntos y el dibujito nunca
+ * queda solo. Sin temporada prendida, es el texto tal cual.
+ */
+export function SeasonTitle({ text }: { text: string }) {
+    const season = useSeason();
+    if (!season) return <>{text}</>;
+    const cut = text.lastIndexOf(" ") + 1;
+    return (
+        <>
+            {text.slice(0, cut)}
+            <span className="whitespace-nowrap">
+                {text.slice(cut)}
+                <SeasonSticker className="ml-2" />
+            </span>
+        </>
+    );
+}
