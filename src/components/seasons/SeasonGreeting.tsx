@@ -3,8 +3,11 @@
 import type { Season } from "@/lib/seasons";
 import { useSeason } from "./useSeason";
 
-/** El saludo de cada temporada, antes del nombre: «¡Felices fiestas, Ana!». */
-const HELLO: Partial<Record<Season, string>> = {
+/**
+ * El saludo de cada temporada, antes del nombre: «¡Felices fiestas, Ana!». Lo
+ * usan esta bajada y el banner del alumno.
+ */
+export const SEASON_HELLO: Partial<Record<Season, string>> = {
     CHRISTMAS: "¡Felices fiestas",
     EPIPHANY: "¡Felices Reyes",
 };
@@ -17,7 +20,7 @@ const HELLO: Partial<Record<Season, string>> = {
  */
 export function SeasonGreeting({ name }: { name: string }) {
     const season = useSeason();
-    const hello = season ? HELLO[season] : undefined;
+    const hello = season ? SEASON_HELLO[season] : undefined;
     if (hello) {
         return (
             <>

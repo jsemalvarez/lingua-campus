@@ -48,14 +48,21 @@ export function LoginFireworks() {
     );
 }
 
+/** Los colores del brindis: el de la bebida, el de las burbujas y el del destello. */
+interface CheersColors {
+    drink?: string;
+    bubble?: string;
+    spark?: string;
+}
+
 /** Una copa grande del brindis (caja de la copa: 28 × 92, el borde en el origen). */
-function Flute({ x, y, rotate }: { x: number; y: number; rotate: number }) {
+function Flute({ x, y, rotate, drink, bubble }: { x: number; y: number; rotate: number; drink: string; bubble: string }) {
     return (
         <g transform={`translate(${x} ${y}) rotate(${rotate})`}>
-            <path d="M-13 15 L13 15 C12.4 35 8 51 0 56 C-8 51 -12.4 35 -13 15 Z" fill="#f5b301" />
-            <circle cx={-3.5} cy={30} r={1.7} fill="#ffffff" />
-            <circle cx={4} cy={38} r={1.4} fill="#ffffff" />
-            <circle cx={-1} cy={46} r={1.2} fill="#ffffff" />
+            <path d="M-13 15 L13 15 C12.4 35 8 51 0 56 C-8 51 -12.4 35 -13 15 Z" fill={drink} />
+            <circle cx={-3.5} cy={30} r={1.7} fill={bubble} />
+            <circle cx={4} cy={38} r={1.4} fill={bubble} />
+            <circle cx={-1} cy={46} r={1.2} fill={bubble} />
             <path d="M-14 0 L14 0 C14 30 9 52 0 58 C-9 52 -14 30 -14 0 Z" fill="none" stroke="currentColor" strokeWidth={3} strokeLinejoin="round" />
             <path d="M0 58 L0 90" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" />
             <path d="M-15 92 Q0 87 15 92" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" />
@@ -63,13 +70,25 @@ function Flute({ x, y, rotate }: { x: number; y: number; rotate: number }) {
     );
 }
 
+/**
+ * Las dos copas que se tocan y su destello, sin el svg: para ponerlas dentro de
+ * otro dibujo (el banner del alumno). El trazo de las copas es `currentColor`.
+ */
+export function Cheers({ drink = "#f5b301", bubble = "#ffffff", spark = "#f5b301" }: CheersColors) {
+    return (
+        <>
+            <Flute x={60} y={30} rotate={14} drink={drink} bubble={bubble} />
+            <Flute x={90} y={30} rotate={-14} drink={drink} bubble={bubble} />
+            <path d="M75 23 L75 11 M68 25 L62 16 M82 25 L88 16" fill="none" stroke={spark} strokeWidth={3} strokeLinecap="round" />
+        </>
+    );
+}
+
 /** El brindis: dos copas que se tocan y su destello. */
 export function Toast({ width = 27, height = 29, className }: { width?: number; height?: number; className?: string }) {
     return (
         <svg aria-hidden="true" width={width} height={height} viewBox="20 8 110 118" className={className ?? "shrink-0 text-[#2e3192] dark:text-indigo-300"}>
-            <Flute x={60} y={30} rotate={14} />
-            <Flute x={90} y={30} rotate={-14} />
-            <path d="M75 23 L75 11 M68 25 L62 16 M82 25 L88 16" fill="none" stroke="#f5b301" strokeWidth={3} strokeLinecap="round" />
+            <Cheers />
         </svg>
     );
 }
