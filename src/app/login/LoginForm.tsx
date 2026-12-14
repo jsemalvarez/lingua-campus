@@ -14,6 +14,7 @@ import { useOnlineStatus } from "@/hooks/use-online-status";
 import { useSeason } from "@/components/seasons/useSeason";
 import { SeasonGarland } from "@/components/seasons/SeasonGarland";
 import { LoginFireworks, Toast } from "@/components/seasons/SeasonFireworks";
+import { ReyesScene } from "@/components/seasons/ReyesScene";
 
 interface LoginFormProps {
     institute?: {
@@ -208,6 +209,18 @@ export default function LoginForm({ institute }: LoginFormProps) {
                             <Toast />
                             ¡Felices fiestas!
                         </p>
+                    )}
+                    {season === "EPIPHANY" && (
+                        <>
+                            {/*
+                              * El lugar libre de Reyes: la escena, sólo donde sobra lugar.
+                              * Suma unos 110 px de alto; en el celular o en una pantalla baja
+                              * haría correr la página (y en el celular la tarjeta sube hasta
+                              * quedar debajo del botón del tema), así que ahí queda el saludo solo.
+                              */}
+                            <ReyesScene width={320} className="hidden [@media(min-width:640px)_and_(min-height:740px)]:block w-full max-w-[320px] h-auto mb-1 rounded-2xl shadow-md" />
+                            <p className="text-sm font-bold text-[#1f7a64] dark:text-primary">¡Felices Reyes!</p>
+                        </>
                     )}
                     <p className="text-xs font-medium text-muted-foreground">
                         {brandName} &copy; {instituteMonth().year} — Todos los derechos reservados
