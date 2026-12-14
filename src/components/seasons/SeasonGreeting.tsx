@@ -10,8 +10,9 @@ const HELLO: Partial<Record<Season, string>> = {
 };
 
 /**
- * La bajada del «Resumen del instituto» («Bienvenido/a de nuevo, Ana. Las principales
- * novedades, al día.»), la de Dirección y Secretaría.
+ * La bajada del Resumen («Bienvenido/a de nuevo, Ana. Las principales novedades,
+ * al día.»): la de «Resumen del instituto», de Dirección y Secretaría, y la de
+ * «Resumen de tus clases», de los profes.
  * En temporada, el saludo cambia y lo demás queda igual (espacio «Saludo»).
  */
 export function SeasonGreeting({ name }: { name: string }) {

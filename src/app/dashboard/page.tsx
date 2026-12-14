@@ -488,9 +488,9 @@ export default async function DashboardPage() {
                             <span className="text-sm font-semibold text-primary/80 uppercase tracking-wider">
                                 {user.institute?.name || "Instituto"}
                             </span>
-                            <h1 className="text-3xl font-bold tracking-tight mt-1">Panel de Control</h1>
+                            <h1 className="text-3xl font-bold tracking-tight mt-1"><SeasonTitle text="Resumen de tus clases" /></h1>
                             <p className="text-muted-foreground mt-1">
-                                Bienvenido/a de nuevo, {user.name.split(" ")[0]}. Esto está pasando hoy.
+                                <SeasonGreeting name={user.name.split(" ")[0]} />
                             </p>
                         </div>
                     </div>
