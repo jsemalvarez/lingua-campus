@@ -11,8 +11,11 @@
  *
  * Lo que cambia en el campus son siempre los mismos lugares (la guirnalda de la
  * barra, el fondo, el saludo, el dibujito junto al título, el día marcado en el
- * calendario); tablas, formularios y números no se tocan. El diseño está en el
- * lienzo «Navidad en el campus».
+ * calendario, lo que cuelga junto al nombre); tablas, formularios y números no
+ * se tocan. El diseño está en el lienzo «Navidad en el campus».
+ *
+ * Reyes Magos va entre las fiestas y el verano: el 2 o el 3 de enero se apaga
+ * Navidad y se prende Reyes, y pasado el 6, Verano (lo pidió él el 13/12/2026).
  */
 import type { Season } from "@prisma/client";
 import { addDaysToKey, dayFromKey, dayKey, formatDayRange, instituteTodayKey } from "@/lib/dates";
@@ -20,11 +23,16 @@ import { addDaysToKey, dayFromKey, dayKey, formatDayRange, instituteTodayKey } f
 export type { Season };
 
 /** En el orden en que vienen en el año, empezando por la que está ahora. */
-export const SEASONS: Season[] = ["CHRISTMAS", "SUMMER", "EASTER", "AUTUMN", "WINTER", "SPRING", "HALLOWEEN"];
+export const SEASONS: Season[] = ["CHRISTMAS", "EPIPHANY", "SUMMER", "EASTER", "AUTUMN", "WINTER", "SPRING", "HALLOWEEN"];
 
-/** `color`, el de la temporada; `ink`, uno más oscuro para escribir sobre su tinte. */
-export const SEASON_INFO: Record<Season, { name: string; color: string; ink: string }> = {
+/**
+ * `color`, el de la temporada; `ink`, uno más oscuro para escribir sobre su tinte;
+ * `night`, para escribir en modo oscuro cuando el color no se lee sobre el fondo
+ * negro (el azul de Reyes). Sin `night`, el modo oscuro usa los otros dos.
+ */
+export const SEASON_INFO: Record<Season, { name: string; color: string; ink: string; night?: string }> = {
     CHRISTMAS: { name: "Navidad y Año Nuevo", color: "#38b397", ink: "#1f7a64" },
+    EPIPHANY: { name: "Reyes Magos", color: "#2e3192", ink: "#2e3192", night: "#a5b4fc" },
     SUMMER: { name: "Verano", color: "#f5b301", ink: "#a16207" },
     EASTER: { name: "Pascuas", color: "#92400e", ink: "#92400e" },
     AUTUMN: { name: "Otoño", color: "#ea580c", ink: "#c2410c" },
@@ -43,7 +51,7 @@ export function seasonTint(hex: string, alpha: number): string {
  * Las que ya tienen su diseño en el campus. Las demás se ven en el panel, pero
  * su llave no se puede prender: prenderla no cambiaría nada a la vista.
  */
-export const DESIGNED_SEASONS: Season[] = ["CHRISTMAS"];
+export const DESIGNED_SEASONS: Season[] = ["CHRISTMAS", "EPIPHANY"];
 
 export function isSeason(value: unknown): value is Season {
     return typeof value === "string" && (SEASONS as string[]).includes(value);
@@ -52,6 +60,7 @@ export function isSeason(value: unknown): value is Season {
 /** Los días con nombre propio dentro de una temporada, por `MM-DD`: se marcan en el calendario. */
 export const SEASON_DAYS: Partial<Record<Season, Record<string, string>>> = {
     CHRISTMAS: { "12-25": "Navidad", "01-01": "Año Nuevo" },
+    EPIPHANY: { "01-06": "Reyes" },
 };
 
 // ─── Fechas sugeridas ────────────────────────────────────────────────────────
@@ -85,7 +94,8 @@ export interface SeasonWindow {
 
 /**
  * Las fechas sugeridas del año: una semana por estación y por Halloween, la
- * Semana Santa para Pascuas y las fiestas del 8 de diciembre a Reyes. Si
+ * Semana Santa para Pascuas, las fiestas del 8 de diciembre al 2 de enero y
+ * Reyes del 3 al 6. Si
  * Pascuas le cae encima al otoño (en 2027 y en 2029), el otoño se sugiere la
  * semana siguiente.
  */
@@ -97,7 +107,8 @@ function windowsOf(year: number): Record<Season, SeasonWindow> {
         autumn = { start: addDaysToKey(easter, 1), end: addDaysToKey(easter, 7) };
     }
     return {
-        CHRISTMAS: { start: key(year, 12, 8), end: key(year + 1, 1, 6) },
+        CHRISTMAS: { start: key(year, 12, 8), end: key(year + 1, 1, 2) },
+        EPIPHANY: { start: key(year, 1, 3), end: key(year, 1, 6) },
         SUMMER: { start: key(year, 1, 7), end: key(year, 1, 13) },
         EASTER: holyWeek,
         AUTUMN: autumn,

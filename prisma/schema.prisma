@@ -23,6 +23,7 @@ enum InstitutePlan {
 // apaga a mano el super administrador, de a una (ver `src/lib/seasons.ts`).
 enum Season {
   CHRISTMAS
+  EPIPHANY
   SUMMER
   EASTER
   AUTUMN

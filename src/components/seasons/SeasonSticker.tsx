@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { Season } from "@/lib/seasons";
 import { useSeason } from "./useSeason";
+import { GOLD, GREEN, RED } from "./shapes";
 
 /** Una copa chica: el borde en el origen y el pie 27,5 más abajo. */
 function Glass({ x, y, rotate }: { x: number; y: number; rotate: number }) {
@@ -26,6 +27,26 @@ const DRAWINGS: Partial<Record<Season, ReactNode>> = {
             <Glass x={13.6} y={7} rotate={16} />
             <Glass x={22.4} y={7} rotate={-16} />
             <path d="M18 5 L18 1.2 M14.9 5.5 L13 2.6 M21.1 5.5 L23 2.6" fill="none" stroke="#f5b301" strokeWidth={1.7} strokeLinecap="round" />
+        </>
+    ),
+    // La corona de los Reyes, dorada, con sus tres piedras.
+    EPIPHANY: (
+        <>
+            <path
+                d="M7.5 25 L5.6 12.2 L12.2 17.4 L18 8.6 L23.8 17.4 L30.4 12.2 L28.5 25 Z"
+                fill={GOLD}
+                stroke="currentColor"
+                strokeWidth={1.7}
+                strokeLinejoin="round"
+            />
+            <rect x={7} y={25} width={22} height={4.6} rx={1.3} fill={GOLD} stroke="currentColor" strokeWidth={1.7} />
+            <circle cx={5.6} cy={10.6} r={1.7} fill={GOLD} stroke="currentColor" strokeWidth={1.4} />
+            <circle cx={18} cy={6.8} r={1.9} fill={GOLD} stroke="currentColor" strokeWidth={1.4} />
+            <circle cx={30.4} cy={10.6} r={1.7} fill={GOLD} stroke="currentColor" strokeWidth={1.4} />
+            <circle cx={12.5} cy={27.3} r={1.2} fill={GREEN} />
+            <circle cx={18} cy={27.3} r={1.4} fill={RED} />
+            <circle cx={23.5} cy={27.3} r={1.2} fill={GREEN} />
+            <path d="M11.4 21.6 L13.2 20.2" stroke="#ffffff" strokeWidth={1.2} strokeLinecap="round" opacity={0.8} />
         </>
     ),
 };

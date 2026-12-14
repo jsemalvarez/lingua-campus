@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useTransition, type CSSProperties } from "react";
-import { AlertCircle, CheckCircle2, Egg, Flower, Ghost, Info, Leaf, Lock, Snowflake, Sun, Wine, X, type LucideIcon } from "lucide-react";
+import { AlertCircle, CheckCircle2, Crown, Egg, Flower, Ghost, Info, Leaf, Lock, Snowflake, Sun, Wine, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { turnSeasonOffAction, turnSeasonOffForAllAction, turnSeasonOnAction, turnSeasonOnForAllAction } from "../actions";
 import { DESIGNED_SEASONS, SEASONS, SEASON_INFO, seasonTint as tint, type Season } from "@/lib/seasons";
 
 const ICONS: Record<Season, LucideIcon> = {
     CHRISTMAS: Wine,
+    EPIPHANY: Crown,
     SUMMER: Sun,
     EASTER: Egg,
     AUTUMN: Leaf,
@@ -36,8 +37,15 @@ function joinNames(names: string[]): string {
 
 const plural = (n: number) => (n === 1 ? "instituto" : "institutos");
 
-/** El color de la temática para escribir: el oscuro en modo claro y el propio en el oscuro. */
-const inkVars = (s: Season) => ({ "--ink": SEASON_INFO[s].ink, "--hue": SEASON_INFO[s].color }) as CSSProperties;
+/**
+ * El color de la temática para escribir: el oscuro en modo claro (`--ink`) y el
+ * propio en el oscuro (`--hue`), salvo que tenga uno para la noche. `--color` es
+ * el propio, para el ícono en modo claro.
+ */
+const inkVars = (s: Season) => {
+    const { ink, color, night } = SEASON_INFO[s];
+    return { "--ink": ink, "--hue": night ?? color, "--color": color } as CSSProperties;
+};
 
 /**
  * La tabla de la pestaña «Temáticas»: una columna por temática (cuántos la tienen,
@@ -166,7 +174,7 @@ export function ThemesTable({ institutes, suggested }: { institutes: ThemeInstit
             )}
 
             <div className="rounded-xl border border-border/60 bg-card shadow-md overflow-x-auto">
-                <table className="w-full min-w-[1180px] border-separate border-spacing-0 text-sm">
+                <table className="w-full min-w-[1280px] border-separate border-spacing-0 text-sm">
                     <thead>
                         <tr>
                             <th scope="col" className={cn("sticky left-0 z-10 w-[20%] p-4 text-left align-bottom border-b border-border/60", headBg)}>
@@ -178,11 +186,14 @@ export function ThemesTable({ institutes, suggested }: { institutes: ThemeInstit
                                 const designed = DESIGNED_SEASONS.includes(s);
                                 const count = countOf(s);
                                 return (
-                                    <th key={s} scope="col" className={cn("w-[11.4%] px-2 py-4 align-top text-center font-normal border-b border-l border-border/60", headBg)}>
+                                    <th key={s} scope="col" className={cn("w-[10%] px-2 py-4 align-top text-center font-normal border-b border-l border-border/60", headBg)}>
                                         <div className="flex flex-col items-center gap-2" style={inkVars(s)}>
                                             <span
-                                                className="size-[34px] rounded-[10px] flex items-center justify-center"
-                                                style={{ backgroundColor: tint(color, designed ? 0.12 : 0.05), color: designed ? color : tint(color, 0.4) }}
+                                                className={cn(
+                                                    "size-[34px] rounded-[10px] flex items-center justify-center",
+                                                    designed && "text-[var(--color)] dark:text-[var(--hue)]",
+                                                )}
+                                                style={{ backgroundColor: tint(color, designed ? 0.12 : 0.05), color: designed ? undefined : tint(color, 0.4) }}
                                             >
                                                 <Icon size={18} />
                                             </span>

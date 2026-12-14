@@ -1,6 +1,13 @@
 "use client";
 
+import type { Season } from "@/lib/seasons";
 import { useSeason } from "./useSeason";
+
+/** El saludo de cada temporada, antes del nombre: «¡Felices fiestas, Ana!». */
+const HELLO: Partial<Record<Season, string>> = {
+    CHRISTMAS: "¡Felices fiestas",
+    EPIPHANY: "¡Felices Reyes",
+};
 
 /**
  * La bajada del «Resumen del instituto» («Bienvenido/a de nuevo, Ana. Las principales
@@ -9,10 +16,11 @@ import { useSeason } from "./useSeason";
  */
 export function SeasonGreeting({ name }: { name: string }) {
     const season = useSeason();
-    if (season === "CHRISTMAS") {
+    const hello = season ? HELLO[season] : undefined;
+    if (hello) {
         return (
             <>
-                <span className="font-semibold text-[#1f7a64] dark:text-primary">¡Felices fiestas, {name}!</span> Las principales novedades, al día.
+                <span className="font-semibold text-[#1f7a64] dark:text-primary">{hello}, {name}!</span> Las principales novedades, al día.
             </>
         );
     }

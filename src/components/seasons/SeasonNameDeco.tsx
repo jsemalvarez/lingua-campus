@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { Season } from "@/lib/seasons";
 import { useSeason } from "./useSeason";
+import { GOLD, GOLD_EDGE, GREEN, RED, round as r, starPoints } from "./shapes";
 
 /**
  * Espacio «Junto al nombre», el octavo: lo que cuelga del borde de arriba de la
@@ -17,9 +18,20 @@ import { useSeason } from "./useSeason";
  * Nada de esto recibe clics, y no se mece si el sistema pide menos movimiento.
  */
 
-const r = (n: number) => Math.round(n * 100) / 100;
+/** Cómo se mece cada pieza: cuánto tarda en ir y volver, y desde qué punto arranca. */
+interface Swing {
+    dur: number;
+    delay: number;
+}
 
-interface Bauble {
+/** La pieza se mece desde el punto de donde cuelga, (x, 0). */
+const swingStyle = (x: number, { dur, delay }: Swing) => ({
+    transformOrigin: `${x}px 0px`,
+    animationDuration: `${dur}s`,
+    animationDelay: `${delay}s`,
+});
+
+interface Bauble extends Swing {
     /** Dónde cuelga, en el ancho del dibujo. */
     x: number;
     /** El largo del hilo, desde el borde de la barra. */
@@ -27,23 +39,17 @@ interface Bauble {
     /** El radio de la pelotita. */
     radius: number;
     color: string;
-    /** Cuánto tarda en ir y volver, y desde qué punto arranca. */
-    dur: number;
-    delay: number;
     /** La franja blanca ondulada de la roja. */
     band?: boolean;
 }
 
 /** Una pelotita de Navidad colgada de un hilo que baja desde y = 0. */
-function BaubleShape({ x, len, radius, color, dur, delay, band }: Bauble) {
+function BaubleShape({ x, len, radius, color, band, ...swing }: Bauble) {
     const cy = len + 3.4 + radius;
     const hx = x - radius * 0.38;
     const hy = cy - radius * 0.36;
     return (
-        <g
-            className="season-swing"
-            style={{ transformOrigin: `${x}px 0px`, animationDuration: `${dur}s`, animationDelay: `${delay}s` }}
-        >
+        <g className="season-swing" style={swingStyle(x, swing)}>
             <path d={`M${x} 0 L${x} ${r(len + 0.5)}`} fill="none" stroke="currentColor" strokeWidth={1} opacity={0.7} />
             <rect x={r(x - 2.6)} y={len} width={5.2} height={3.8} rx={1} fill="#d19a00" />
             <circle cx={x} cy={r(cy)} r={radius} fill={color} />
@@ -69,9 +75,25 @@ function BaubleShape({ x, len, radius, color, dur, delay, band }: Bauble) {
     );
 }
 
-const GREEN = "#38b397";
-const RED = "#e5484d";
-const GOLD = "#f5b301";
+interface Star extends Swing {
+    x: number;
+    len: number;
+    /** El radio de las puntas. */
+    outer: number;
+}
+
+/** Una estrella de Reyes, con su brillo, colgada de un hilo que baja desde y = 0. */
+function StarShape({ x, len, outer, ...swing }: Star) {
+    const cy = len + outer * 0.95;
+    return (
+        <g className="season-swing" style={swingStyle(x, swing)}>
+            <path d={`M${x} 0 L${x} ${r(len + 1)}`} fill="none" stroke="currentColor" strokeWidth={1} opacity={0.7} />
+            <circle className="season-glow" cx={x} cy={r(cy)} r={r(outer * 1.5)} fill={GOLD} />
+            <polygon points={starPoints(x, cy, outer, outer * 0.43)} fill={GOLD} stroke={GOLD_EDGE} strokeWidth={0.8} strokeLinejoin="round" />
+            <circle cx={r(x - outer * 0.25)} cy={r(cy - outer * 0.2)} r={r(outer * 0.16)} fill="#ffffff" opacity={0.8} />
+        </g>
+    );
+}
 
 /**
  * Lo de cada temporada: `name`, el dibujo que va al lado del nombre (desde la
@@ -90,6 +112,25 @@ const DECO: Partial<Record<Season, { width: number; name: ReactNode; corner: Rea
             </>
         ),
         corner: <BaubleShape x={8} len={6} radius={5.8} color={RED} dur={3.8} delay={0} band />,
+    },
+    // Las dos estrellas que guían a los Reyes, una grande y una chica, y un destello.
+    EPIPHANY: {
+        width: 56,
+        name: (
+            <>
+                <StarShape x={12} len={14} outer={9} dur={4.2} delay={0} />
+                <StarShape x={33} len={8} outer={5.5} dur={3.5} delay={-1.6} />
+                <path
+                    className="season-glow"
+                    d="M44 22 L44 30 M40 26 L48 26"
+                    stroke={GOLD}
+                    strokeWidth={1.6}
+                    strokeLinecap="round"
+                    style={{ animationDelay: "-0.9s" }}
+                />
+            </>
+        ),
+        corner: <StarShape x={8} len={6} outer={6.8} dur={4} delay={0} />,
     },
 };
 

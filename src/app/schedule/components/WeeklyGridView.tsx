@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { Clock, MapPin, User, BookOpen, ClipboardCheck, Eye, Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { SCHEDULED_LESSON_TOPIC } from "@/lib/practice/draft";
 import { isPlanComplete } from "@/lib/lessonPlan/plan";
 import { cn } from "@/lib/utils";
@@ -130,9 +131,13 @@ export function WeeklyGridView({ schedules, daysMapping, weekDates, canOpenLesso
                                 <span className="text-[10px] font-black uppercase tracking-widest text-primary/70">
                                     {dayName}
                                 </span>
+                                {/* En modo oscuro, el color de la noche si la temática lo tiene (el azul de Reyes no se lee). */}
                                 <span
-                                    className={cn("text-[11px] font-bold", theme ? "whitespace-nowrap" : "text-muted-foreground/60")}
-                                    style={theme ? { color: theme.ink } : undefined}
+                                    className={cn(
+                                        "text-[11px] font-bold",
+                                        theme ? "whitespace-nowrap text-[var(--ink)] dark:text-[var(--night)]" : "text-muted-foreground/60"
+                                    )}
+                                    style={theme ? ({ "--ink": theme.ink, "--night": theme.night ?? theme.ink } as CSSProperties) : undefined}
                                 >
                                     {Number(columnDay)}/{Number(columnMonth)}
                                     {mark && ` · ${mark}`}
