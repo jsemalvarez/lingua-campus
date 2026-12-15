@@ -4615,15 +4615,16 @@ impaga de otro año.
    cuánto llevan pagado y cuánto falta.
 2. **Lo que falte pagar pasa a ser deuda el día que empieza el curso** (`Course.startDate`).
    **A confirmar con Patricia.**
+3. **Mientras la matrícula no tenga curso, queda como «Pago futuro», sin fecha**, igual que el examen sin
+   fecha. La toma al atarse al curso, cuando se inscribe al alumno.
 
 **No se toca código hasta tener esa respuesta.**
 
 ### Lo que hay que resolver al hacerlo
 
-- **La matrícula anticipada no tiene curso, así que no tiene fecha.** Nace suelta y recibe el curso cuando
-  se inscribe al alumno ([FIN-18](#fin-18)). **Sin decidir.** La propuesta es hacer lo mismo que con el
-  examen sin fecha: queda como «Pago futuro», sin vencimiento, y toma la fecha al atarse al curso. La fecha
-  de inicio ya es obligatoria en el curso ([FIN-28](#fin-28)).
+- **De dónde sale la fecha.** La matrícula anticipada nace sin curso y lo recibe cuando se inscribe al alumno
+  ([FIN-18](#fin-18)): desde ahí se lee `Course.startDate`, que ya es obligatoria ([FIN-28](#fin-28)). La que
+  nunca se ate a un curso no pasa nunca a deuda.
 - **El día del vencimiento no es igual al del examen.** El examen es pago futuro hasta su día, incluido.
   Acá lo definido es que el día que empieza el curso ya es deuda.
 - **La regla se cambia en un solo lugar pero en dos formas:** `feeStanding` y su espejo como filtro,
