@@ -13,6 +13,7 @@ import Image from "next/image";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { MessagesBell } from "@/components/layout/MessagesBell";
 import { RoleSwitcher } from "@/components/layout/RoleSwitcher";
+import { AccountMenu } from "@/components/layout/AccountMenu";
 import { StudyBackground } from "@/components/layout/StudyBackground";
 import { StudentQRModal } from "@/components/layout/StudentQRModal";
 import { isMinorStudent } from "@/lib/dates";
@@ -23,7 +24,9 @@ import { useSeason } from "@/components/seasons/useSeason";
 /**
  * Premium dashboard navigation bar.
  * Desktop: top sticky bar with logo + links + actions.
- * Mobile: simplified top bar (logo + theme + profile) + fixed bottom tab bar with icons.
+ * Mobile and tablet (below `lg`): top bar with logo, role switcher, messages,
+ * notifications and the account menu (profile, help, theme, sign out) + fixed
+ * bottom tab bar with icons.
  */
 export function Navbar({
     className,
@@ -63,6 +66,7 @@ export function Navbar({
     // `find` devolvía `undefined` siempre, en todos los navegadores, desde el
     // primer día.
     const activeRole = currentActiveRole;
+    const showHelp = activeRole === "ADMIN" || activeRole === "SECRETARY" || activeRole === "SUPERADMIN";
 
     // /messages is shown as an icon in the right-side actions area (desktop) and in the bottom tab (mobile).
     // It is intentionally excluded from allNavLinks to avoid appearing in the left desktop nav.
@@ -128,7 +132,9 @@ export function Navbar({
 
                     {/* Right side actions */}
                     <div className="flex items-center gap-2 sm:gap-3 ml-auto">
-                        <ThemeToggle variant="icon" />
+                        {/* Con sesión, debajo de `lg` el tema va adentro del menú de la cuenta; mientras
+                            la sesión carga tampoco se muestra, para que no aparezca y se vaya. */}
+                        <ThemeToggle variant="icon" className={status === "unauthenticated" ? undefined : "hidden lg:flex"} />
 
                         {status === "authenticated" ? (
                             <>
@@ -149,9 +155,11 @@ export function Navbar({
                                     </>
                                 )}
 
-                                {(activeRole === "ADMIN" || activeRole === "SECRETARY" || activeRole === "SUPERADMIN") && (
+                                {/* En la compu, ayuda, perfil y salir van sueltos; debajo de `lg` no
+                                    entran con el selector de rol y van juntos en el menú de la cuenta. */}
+                                {showHelp && (
                                     <Link href="/dashboard/help"
-                                        className="flex h-8 w-8 sm:h-9 sm:w-9 rounded-xl items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors border border-transparent hover:border-primary/20"
+                                        className="hidden lg:flex h-8 w-8 sm:h-9 sm:w-9 rounded-xl items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors border border-transparent hover:border-primary/20"
                                         title="Centro de Ayuda"
                                     >
                                         <HelpCircle size={20} />
@@ -159,7 +167,7 @@ export function Navbar({
                                 )}
 
                                 <Link href="/profile"
-                                    className="flex h-8 w-8 sm:h-9 sm:w-9 rounded-xl items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors border border-transparent hover:border-primary/20"
+                                    className="hidden lg:flex h-8 w-8 sm:h-9 sm:w-9 rounded-xl items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors border border-transparent hover:border-primary/20"
                                     title="Mi Perfil"
                                 >
                                     <UserCircle size={20} />
@@ -169,10 +177,13 @@ export function Navbar({
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => signOut({ callbackUrl: '/login' })}
-                                    className="text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/40 h-8 w-8 sm:h-9 sm:w-9 rounded-xl transition-colors"
+                                    className="hidden lg:inline-flex text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/40 h-8 w-8 sm:h-9 sm:w-9 rounded-xl transition-colors"
+                                    title="Cerrar sesión"
                                 >
                                     <LogOut size={17} />
                                 </Button>
+
+                                <AccountMenu showHelp={showHelp} className="lg:hidden" />
                             </>
                         ) : status === "unauthenticated" ? (
                             <Link href="/login" className="hidden sm:block">

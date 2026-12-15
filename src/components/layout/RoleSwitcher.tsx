@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { 
     ChevronDown, 
     ShieldCheck, 
@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { switchRoleAction } from "@/app/actions/roles";
 import { cn } from "@/lib/utils";
+import { useCloseOnOutside } from "@/components/layout/useCloseOnOutside";
 
 interface Props {
     currentRole: string;
@@ -30,6 +31,9 @@ const ROLE_LABELS: Record<string, { label: string, icon: any, color: string }> =
 export function RoleSwitcher({ currentRole, availableRoles }: Props) {
     const [isOpen, setIsOpen] = useState(false);
     const [isPending, startTransition] = useTransition();
+    const rootRef = useRef<HTMLDivElement>(null);
+    const close = useCallback(() => setIsOpen(false), []);
+    useCloseOnOutside(rootRef, isOpen, close);
 
     if (availableRoles.length <= 1) return null;
 
@@ -48,7 +52,7 @@ export function RoleSwitcher({ currentRole, availableRoles }: Props) {
     const Icon = currentRoleData.icon;
 
     return (
-        <div className="relative">
+        <div ref={rootRef} className="relative">
             <Button
                 variant="outline"
                 size="sm"
@@ -63,7 +67,6 @@ export function RoleSwitcher({ currentRole, availableRoles }: Props) {
 
             {isOpen && (
                 <>
-                    <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
                     <div className="absolute right-0 top-full mt-2 w-56 bg-card border border-border/60 shadow-xl rounded-2xl z-50 py-2 animate-in fade-in zoom-in-95 duration-200">
                         <div className="px-4 py-2 text-[11px] font-bold text-muted-foreground uppercase tracking-widest border-b border-border/40 mb-1">
                             Cambiar a Vista:

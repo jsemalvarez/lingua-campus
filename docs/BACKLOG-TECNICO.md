@@ -309,6 +309,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [BUG-41](#bug-41) | P3 · decisión del instituto | Publicar el boletín alcanza a los alumnos sin notas | [ ] |
 | [BUG-42](#bug-42) | P3 | Al alumno sin fecha de nacimiento el menú le escondía «Administración», pero la página lo dejaba entrar | [x] |
 | [BUG-43](#bug-43) | P3 | Los profes podían crear, editar y borrar aulas y niveles | [x] |
+| [BUG-44](#bug-44) | P3 | En el celular, la barra de arriba se desborda a quien tiene selector de rol | [x] |
 | [FEAT-01](#feat-01) | P2 | 🗣️ Adjuntar archivos en el primer mensaje de un hilo | [ ] |
 | [FEAT-02](#feat-02) | P2 | 🗣️ Paginar las clases del curso por mes | [x] |
 | [FEAT-03](#feat-03) | P3 | Saltar al mes de la clase recién creada o movida | [ ] |
@@ -9949,6 +9950,45 @@ de cada curso.
   muestran sólo con el rol activo de Dirección o Secretaría, como «Curso» y «Salidas».
 
 **Queda aparte.** El borrado de aulas y niveles es definitivo, no lógico. No se cambió acá.
+
+---
+
+<a id="bug-44"></a>
+## BUG-44 · En el celular, la barra de arriba se desborda a quien tiene selector de rol · **P3**
+
+**De dónde sale.** Del **2026-12-15**, de la prueba en stage de la tarjeta del saludo con Leticia Carbone
+(profe y secretaría). Ya estaba en producción.
+
+**Lo que pasaba.** La barra de arriba mostraba sueltos el tema, el selector de rol, mensajes, la campana,
+el centro de ayuda, el perfil y «Cerrar sesión». Con el selector, en 375 px hacían falta 410 px y había
+341: el perfil quedaba cortado y «Cerrar sesión», fuera de la pantalla. Tampoco entraba en 640 ni en 768;
+recién en 1024. Alcanza a quien tiene más de un rol y entra desde el celular o la tablet.
+
+### Hecho — 2026-12-15 · en `fix/barra-celular`, verificado por pantalla en local
+
+**Decidido por el dueño (15/12):** debajo de 1024 px, el perfil, el centro de ayuda, el tema y «Cerrar
+sesión» van a un menú detrás de las tres rayas. Mensajes, la campana y el selector de rol quedan a la
+vista. En la compu, todo igual que antes.
+
+- **El menú:** [`AccountMenu.tsx`](../src/components/layout/AccountMenu.tsx). «Centro de ayuda» aparece
+  sólo con el rol activo de Dirección, Secretaría o super administrador, como en la barra. Se cierra al
+  elegir, al cambiar de página, con Escape o al tocar afuera.
+- **La barra:** [`Navbar.tsx`](../src/components/layout/Navbar.tsx) esconde los sueltos debajo de `lg`.
+  El ícono del tema no aparece mientras carga la sesión, para que no parpadee.
+- **De paso:** los menús de la barra no se cerraban al tocar la página. El fondo invisible que los
+  cerraba (`fixed inset-0`) quedaba encerrado en la barra por su `backdrop-filter`. Ahora el menú de la
+  cuenta y el de roles escuchan el toque en toda la página
+  ([`useCloseOnOutside.ts`](../src/components/layout/useCloseOnOutside.ts)).
+- **Verificado en local** con Alexander (alumno) y Leticia (secretaría):
+  - en 375 px la barra entra justa y el menú trae «Mi perfil», «Centro de ayuda» (sólo Leticia),
+    «Tema» y «Cerrar sesión»;
+  - «Centro de ayuda» lleva a su página y el menú se cierra; el tema cambia desde el menú;
+  - los dos menús se cierran al tocar afuera, y el selector sigue cambiando de modo;
+  - en 768 entra con «Modo Secretaría» escrito; en 1366, igual que antes.
+
+**Ojo al probar en local.** Después de cambiar de rol, la barra dice «Lingua Campus» y no hay temática
+hasta recargar. Es del servidor de desarrollo: Next vuelve a pedir la página a `localhost`
+(`__NEXT_PRIVATE_ORIGIN`), que no es ningún instituto. En stage no pasa.
 
 ---
 
