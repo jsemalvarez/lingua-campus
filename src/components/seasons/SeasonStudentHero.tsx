@@ -13,6 +13,8 @@ import { ReyesScene } from "./ReyesScene";
  *   traducción, en lugar de «Inspiración de hoy»;
  * - el «Lugar libre» (espacio 4): un dibujo en lugar de la tarjeta «LEARNING».
  * El saludo (espacio 2) sale de `SEASON_HELLO`.
+ * En temporada, la tarjeta del tutor es igual a esta, y la de Dirección,
+ * Secretaría y profes (`SeasonStaffHeader`) usa el mismo dibujo, más chico.
  */
 
 /** La frase del día: el rótulo, la frase en inglés y su traducción. */
@@ -48,9 +50,9 @@ export function SeasonPhrase({ season }: { season: Season }) {
 }
 
 /** Las fiestas: fuegos artificiales y el brindis, sobre el azul del banner. */
-function ChristmasArt() {
+function ChristmasArt({ width }: { width: number }) {
     return (
-        <svg aria-hidden="true" width={340} height={250} viewBox="0 0 340 250" className="block">
+        <svg aria-hidden="true" width={width} height={Math.round((width * 250) / 340)} viewBox="0 0 340 250" className="block shrink-0">
             <Burst cx={82} cy={70} rad={54} color="#5fd3b5" delay={0} />
             <Burst cx={250} cy={56} rad={40} color="#fcd34d" delay={0.9} />
             <Burst cx={300} cy={170} rad={30} color="#8b8ef0" delay={1.8} />
@@ -66,15 +68,43 @@ function ChristmasArt() {
     );
 }
 
-const ART: Partial<Record<Season, () => ReactNode>> = {
-    CHRISTMAS: ChristmasArt,
-    EPIPHANY: () => <ReyesScene />,
+/**
+ * Dónde va el dibujo, y con eso su tamaño:
+ * - `side`: a la derecha de la tarjeta grande (alumno y tutor), en pantallas anchas;
+ * - `below`: debajo de la frase, en el celular: la escena de Reyes, que es apaisada, ocupa todo el ancho;
+ * - `low`: a la derecha de la tarjeta baja (Dirección, Secretaría y profes);
+ * - `lowBelow`: debajo del saludo de la tarjeta baja, en el celular.
+ */
+export type SeasonArtPlace = "side" | "below" | "low" | "lowBelow";
+
+const CHRISTMAS_WIDTH: Record<SeasonArtPlace, number> = { side: 340, below: 240, low: 230, lowBelow: 180 };
+const REYES_WIDE = "block w-full h-auto rounded-2xl border border-white/10";
+
+const ART: Partial<Record<Season, (place: SeasonArtPlace) => ReactNode>> = {
+    CHRISTMAS: (place) => <ChristmasArt width={CHRISTMAS_WIDTH[place]} />,
+    EPIPHANY: (place) =>
+        place === "side" ? <ReyesScene /> :
+        place === "low" ? <ReyesScene width={428} className="block rounded-2xl border border-white/10 shadow-2xl" /> :
+        <ReyesScene className={REYES_WIDE} />,
 };
 
-/** El dibujo del lugar libre del banner, o `null` si la temporada no tiene. */
-export function SeasonBannerArt({ season }: { season: Season }) {
+/** El dibujo del lugar libre de la tarjeta, o `null` si la temporada no tiene. */
+export function SeasonBannerArt({ season, place = "side" }: { season: Season; place?: SeasonArtPlace }) {
     const Art = ART[season];
-    return Art ? <Art /> : null;
+    return Art ? <>{Art(place)}</> : null;
+}
+
+/**
+ * El dibujo debajo de la frase, sólo en el celular y en pantallas medianas, donde
+ * no entra a la derecha. Navidad va centrado; Reyes, a todo el ancho.
+ */
+export function SeasonBelowArt({ season, place = "below", className = "lg:hidden mt-6" }: { season: Season | null; place?: "below" | "lowBelow"; className?: string }) {
+    if (!hasSeasonBannerArt(season)) return null;
+    return (
+        <div className={`${className} max-w-md flex justify-center`}>
+            <SeasonBannerArt season={season} place={place} />
+        </div>
+    );
 }
 
 export function hasSeasonBannerArt(season: Season | null): season is Season {

@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/dates";
 import { useSeason } from "@/components/seasons/useSeason";
 import { SEASON_HELLO } from "@/components/seasons/SeasonGreeting";
-import { SEASON_PHRASE, SeasonBannerArt, SeasonPhrase, hasSeasonBannerArt } from "@/components/seasons/SeasonStudentHero";
+import { SEASON_PHRASE, SeasonBannerArt, SeasonBelowArt, SeasonPhrase, hasSeasonBannerArt } from "@/components/seasons/SeasonStudentHero";
 
 dayjs.extend(relativeTime);
 
@@ -100,6 +100,8 @@ export function StudentDashboardV2View({
                      </div>
                   </div>
                   )}
+                  {/* En el celular el dibujo no entra a la derecha: va debajo de la frase. */}
+                  <SeasonBelowArt season={season} />
                </div>
 
                {/* Illustration Card */}

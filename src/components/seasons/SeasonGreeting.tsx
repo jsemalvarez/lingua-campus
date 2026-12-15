@@ -5,7 +5,8 @@ import { useSeason } from "./useSeason";
 
 /**
  * El saludo de cada temporada, antes del nombre: «¡Felices fiestas, Ana!». Lo
- * usan esta bajada y el banner del alumno.
+ * usan esta bajada y las tarjetas del saludo: la del alumno, la del tutor y la
+ * baja de Dirección, Secretaría y profes.
  */
 export const SEASON_HELLO: Partial<Record<Season, string>> = {
     CHRISTMAS: "¡Felices fiestas",
