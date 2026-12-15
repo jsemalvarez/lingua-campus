@@ -308,6 +308,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [BUG-40](#bug-40) | P3 | Textos viejos: categorías en clave, «Próxima Sesión» que ya pasó, «La cuota ya no existe» | [x] |
 | [BUG-41](#bug-41) | P3 · decisión del instituto | Publicar el boletín alcanza a los alumnos sin notas | [ ] |
 | [BUG-42](#bug-42) | P3 | Al alumno sin fecha de nacimiento el menú le escondía «Administración», pero la página lo dejaba entrar | [x] |
+| [BUG-43](#bug-43) | P3 | Los profes podían crear, editar y borrar aulas y niveles | [x] |
 | [FEAT-01](#feat-01) | P2 | 🗣️ Adjuntar archivos en el primer mensaje de un hilo | [ ] |
 | [FEAT-02](#feat-02) | P2 | 🗣️ Paginar las clases del curso por mes | [x] |
 | [FEAT-03](#feat-03) | P3 | Saltar al mes de la clase recién creada o movida | [ ] |
@@ -461,8 +462,8 @@ blancas por módulo, tomadas de lo que el menú ya decide
 
 | Constante | Roles | Módulos |
 |---|---|---|
-| `INSTITUTE_STAFF` | ADMIN, SECRETARY, TEACHER | cursos, clases, calendario, aulas, niveles, inscripciones, ficha del alumno |
-| `INSTITUTE_ADMINS` | ADMIN, SECRETARY | finanzas, altas y bajas de alumnos, plantillas de informes |
+| `INSTITUTE_STAFF` | ADMIN, SECRETARY, TEACHER | cursos, clases, calendario, ver aulas y niveles, inscripciones, ficha del alumno |
+| `INSTITUTE_ADMINS` | ADMIN, SECRETARY | finanzas, altas y bajas de alumnos, plantillas de informes, crear, editar y borrar aulas y niveles ([BUG-43](#bug-43)) |
 | `["ADMIN"]` | ADMIN | personal, tutores, liquidación de sueldos, configuración del instituto |
 
 **Agujeros concretos que esto cierra, además del principal:**
@@ -9914,6 +9915,40 @@ ni en el celular ni en la PC. Es el mismo criterio prudente que usa la firma ([F
 **A quién alcanza.** En los datos de prod del 01/12, a dos alumnas adultas activas sin fecha: Abril
 Dukard (Adults 4) y Milagros Giménez (Adults Level A2). No ven su estado de cuenta hasta que el instituto
 les cargue la fecha.
+
+---
+
+<a id="bug-43"></a>
+## BUG-43 · Los profes podían crear, editar y borrar aulas y niveles · **P3**
+
+**De dónde sale.** Del **2026-12-14**: lo notó el dueño mirando las vistas del profe para las temáticas.
+Ya estaba en producción.
+
+**Lo que pasaba.** En Cursos, el profe veía los botones «Niveles» y «Aulas», y las acciones del servidor
+lo dejaban crear, editar y borrar. No fue una decisión: en [SEC-01](#sec-01) los permisos se armaron
+copiando lo que mostraba el menú, y aulas y niveles quedaron con Cursos, que el profe sí usa. Los cursos
+y las salidas, en cambio, ya eran sólo de Dirección y Secretaría.
+
+**Por qué importa.** Las dos cosas son del instituto entero:
+- renombrar un nivel cambia el nivel de todos sus cursos, que es lo que ven alumnos y tutores
+  ([FEAT-37](#feat-37));
+- borrar un aula deja sin aula, sin aviso, a los cursos que la usaban (`ON DELETE SET NULL`).
+
+### Hecho — 2026-12-14 · en `fix/aulas-y-niveles`
+
+**Decidido por el dueño (14/12):** crear, editar y borrar aulas y niveles es de Dirección y Secretaría,
+como los cursos. El profe los sigue viendo donde los usa: el filtro de aulas del Calendario y el nivel
+de cada curso.
+
+- **El servidor:** las acciones de [`classrooms/actions.ts`](../src/app/courses/classrooms/actions.ts)
+  y [`levels/actions.ts`](../src/app/courses/levels/actions.ts) piden `INSTITUTE_ADMINS`. Sólo la
+  lectura de aulas sigue con `INSTITUTE_STAFF`.
+- **Las páginas** `/courses/levels` y `/courses/classrooms` también piden `INSTITUTE_ADMINS`: el
+  profe que entra por la dirección vuelve al Resumen.
+- **La pantalla:** en [Cursos](../src/app/courses/page.tsx), los botones «Niveles» y «Aulas» se
+  muestran sólo con el rol activo de Dirección o Secretaría, como «Curso» y «Salidas».
+
+**Queda aparte.** El borrado de aulas y niveles es definitivo, no lógico. No se cambió acá.
 
 ---
 

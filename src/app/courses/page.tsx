@@ -129,20 +129,25 @@ export default async function CoursesPage(props: PageProps) {
                                     </Button>
                                 </Link>
                             )}
-                            <Link href="/courses/levels">
-                                <Button variant="outline" className="flex items-center gap-2 h-11 px-4 border-border/60">
-                                    <Layers size={18} className="text-primary" />
-                                    <span className="hidden xs:inline">Niveles</span>
-                                    <span className="xs:hidden">Niv.</span>
-                                </Button>
-                            </Link>
-                            <Link href="/courses/classrooms">
-                                <Button variant="outline" className="flex items-center gap-2 h-11 px-4 border-border/60">
-                                    <MapPin size={18} className="text-primary" />
-                                    <span className="hidden xs:inline">Aulas</span>
-                                    <span className="xs:hidden">Aul.</span>
-                                </Button>
-                            </Link>
+                            {/* Niveles y aulas son del instituto entero, como los cursos: Dirección y secretaría (BUG-43). */}
+                            {(activeRole === "ADMIN" || activeRole === "SECRETARY") && (
+                                <>
+                                    <Link href="/courses/levels">
+                                        <Button variant="outline" className="flex items-center gap-2 h-11 px-4 border-border/60">
+                                            <Layers size={18} className="text-primary" />
+                                            <span className="hidden xs:inline">Niveles</span>
+                                            <span className="xs:hidden">Niv.</span>
+                                        </Button>
+                                    </Link>
+                                    <Link href="/courses/classrooms">
+                                        <Button variant="outline" className="flex items-center gap-2 h-11 px-4 border-border/60">
+                                            <MapPin size={18} className="text-primary" />
+                                            <span className="hidden xs:inline">Aulas</span>
+                                            <span className="xs:hidden">Aul.</span>
+                                        </Button>
+                                    </Link>
+                                </>
+                            )}
                         </div>
                     )}
                 </div>

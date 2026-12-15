@@ -2,10 +2,15 @@
 
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
+import { INSTITUTE_ADMINS, requireRole } from "@/lib/authz";
 
+/**
+ * Crear, editar y borrar niveles: sólo Dirección y Secretaría, como los cursos.
+ * Son del instituto entero: renombrar uno cambia el nivel de todos sus cursos,
+ * que es lo que ven alumnos y tutores (BUG-43).
+ */
 async function getAuthAndInstitute() {
-    const auth = await requireRole(INSTITUTE_STAFF);
+    const auth = await requireRole(INSTITUTE_ADMINS);
     if (!auth) return null;
     return { id: auth.userId, instituteId: auth.instituteId };
 }
