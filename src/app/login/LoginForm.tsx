@@ -11,6 +11,10 @@ import { Button } from "@/components/ui/Button";
 import { Eye, EyeOff, LogIn, AlertCircle } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useOnlineStatus } from "@/hooks/use-online-status";
+import { useSeason } from "@/components/seasons/useSeason";
+import { SeasonGarland } from "@/components/seasons/SeasonGarland";
+import { LoginFireworks, Toast } from "@/components/seasons/SeasonFireworks";
+import { ReyesScene } from "@/components/seasons/ReyesScene";
 
 interface LoginFormProps {
     institute?: {
@@ -27,6 +31,7 @@ export default function LoginForm({ institute }: LoginFormProps) {
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const router = useRouter();
+    const season = useSeason();
 
     const isOnline = useOnlineStatus();
 
@@ -70,10 +75,14 @@ export default function LoginForm({ institute }: LoginFormProps) {
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
                 <div className="absolute -top-40 -right-40 w-[30rem] h-[30rem] bg-primary/10 dark:bg-primary/5 rounded-full blur-[100px]" />
                 <div className="absolute -bottom-40 -left-40 w-[30rem] h-[30rem] bg-indigo-500/10 dark:bg-indigo-500/5 rounded-full blur-[100px]" />
+                {season === "CHRISTMAS" && <LoginFireworks />}
             </div>
 
             {/* Login Card */}
             <Card className="max-w-md w-full p-8 shadow-2xl shadow-primary/5 border-border/40 relative glass animate-in">
+                {/* La guirnalda de la temporada, colgada del borde de arriba de la tarjeta. */}
+                {season && <SeasonGarland swags={2} sag={15} className="absolute top-0 left-2.5 right-2.5 z-30" />}
+
                 {/* Logo & Header */}
                 <div className="text-center mb-8">
                     {institute?.logoUrl ? (
@@ -194,7 +203,25 @@ export default function LoginForm({ institute }: LoginFormProps) {
                     </Button>
                 </form>
 
-                <div className="mt-8 pt-6 border-t border-border/50 text-center">
+                <div className="mt-8 pt-6 border-t border-border/50 text-center flex flex-col items-center gap-2">
+                    {season === "CHRISTMAS" && (
+                        <p className="flex items-center gap-2 text-sm font-bold text-[#1f7a64] dark:text-primary">
+                            <Toast />
+                            ¡Felices fiestas!
+                        </p>
+                    )}
+                    {season === "EPIPHANY" && (
+                        <>
+                            {/*
+                              * El lugar libre de Reyes: la escena, sólo donde sobra lugar.
+                              * Suma unos 110 px de alto; en el celular o en una pantalla baja
+                              * haría correr la página (y en el celular la tarjeta sube hasta
+                              * quedar debajo del botón del tema), así que ahí queda el saludo solo.
+                              */}
+                            <ReyesScene width={320} className="hidden [@media(min-width:640px)_and_(min-height:740px)]:block w-full max-w-[320px] h-auto mb-1 rounded-2xl shadow-md" />
+                            <p className="text-sm font-bold text-[#1f7a64] dark:text-primary">¡Felices Reyes!</p>
+                        </>
+                    )}
                     <p className="text-xs font-medium text-muted-foreground">
                         {brandName} &copy; {instituteMonth().year} — Todos los derechos reservados
                     </p>

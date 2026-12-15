@@ -17,6 +17,9 @@ import {
 import { cn, getMonthName } from "@/lib/utils";
 import Link from "next/link";
 import { formatDate } from "@/lib/dates";
+import { useSeason } from "@/components/seasons/useSeason";
+import { SEASON_HELLO } from "@/components/seasons/SeasonGreeting";
+import { SeasonGuardianArt } from "@/components/seasons/SeasonGuardianHero";
 
 interface StudentAttendanceData {
     studentId: string;
@@ -143,6 +146,10 @@ export function GuardianDashboardView({
     const firstName = guardianName.split(" ")[0];
     const pendingCount = pendingReports.reduce((acc, kid) => acc + kid.reports.length, 0);
 
+    // En temporada cambian el saludo y el dibujo de la derecha; la bajada queda igual.
+    const season = useSeason();
+    const hello = season ? SEASON_HELLO[season] : undefined;
+
     // Lógica del Saludo Narrativo
     let narrativeGreeting = "Con gusto te presentamos el desempeño académico de los estudiantes.";
     if (students.length === 1) {
@@ -162,13 +169,16 @@ export function GuardianDashboardView({
             <main className="container mx-auto px-4 sm:px-6 py-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
 
                 {/* Header Section (Narrativo) */}
-                <div className="flex flex-col gap-2 max-w-4xl border-b border-border/50 pb-6">
-                    <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
-                        Hola {firstName}, qué bueno volver a verte.
-                    </h1>
-                    <p className="text-lg text-muted-foreground/90 font-medium">
-                        {narrativeGreeting}
-                    </p>
+                <div className="flex items-center justify-between gap-6 border-b border-border/50 pb-6">
+                    <div className="flex flex-col gap-2 max-w-4xl">
+                        <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
+                            {hello ? `${hello}, ${firstName}!` : `Hola ${firstName}, qué bueno volver a verte.`}
+                        </h1>
+                        <p className="text-lg text-muted-foreground/90 font-medium">
+                            {narrativeGreeting}
+                        </p>
+                    </div>
+                    <SeasonGuardianArt season={season} />
                 </div>
 
                 {/* Quick Select Alumnos (Proficiency replacement) */}

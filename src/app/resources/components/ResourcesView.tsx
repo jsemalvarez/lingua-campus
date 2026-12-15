@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { Dialog, DialogContent } from "@/components/ui/Dialog";
 import { markResourcesSeen } from "@/lib/resourcesSeen";
 import { cn } from "@/lib/utils";
+import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 import { TOOL_GROUPS, TOOLS, type Tool, type ToolChip, type ToolGroupId, type ToolId } from "../tools";
 import { ToolSketch, WordwallGamesSketch } from "./ToolSketch";
 
@@ -79,7 +80,7 @@ export function ResourcesView() {
                         Recursos
                     </span>
                     <h1 className="text-3xl font-extrabold tracking-tight text-foreground/90 sm:text-4xl lg:text-5xl">
-                        Herramientas para tus clases
+                        <SeasonTitle text="Herramientas para tus clases" />
                     </h1>
                     <p className={cn("max-w-2xl text-base leading-relaxed sm:text-lg", MUTED)}>
                         Doce herramientas con versión gratis, elegidas para clases de inglés. Si ya usás alguna, abrila desde

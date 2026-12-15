@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 import { Users, BookOpen, ChevronRight } from "lucide-react";
 import { MonthYearSelector } from "./components/MonthYearSelector";
+import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 
 export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
     // Solo ADMIN y SECRETARY pueden ver esta página administrativa
@@ -429,7 +430,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             <main className="container mx-auto px-4 sm:px-6 py-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
                 <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight">Finanzas</h1>
+                        <h1 className="text-3xl font-bold tracking-tight"><SeasonTitle text="Finanzas" /></h1>
                         <p className="text-muted-foreground mt-1">
                             Controla los ingresos por cuotas y los egresos de tu instituto en tiempo real.
                         </p>

@@ -7,6 +7,7 @@ import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { DEFAULT_PASSWORDS } from "@/lib/defaultPasswords";
 import { uniqueViolationFields, userMessageFor } from "@/lib/errors/report";
+import { DESIGNED_SEASONS, SEASONS, SEASON_INFO, isSeason } from "@/lib/seasons";
 
 export async function createInstituteAction(formData: FormData) {
     // Protección: solo SUPERADMIN puede ejecutar esta acción
@@ -144,5 +145,110 @@ export async function removeInstituteAdminAction(adminId: string, instituteId: s
         return { success: true };
     } catch (e) {
         return { success: false, error: await userMessageFor(e, "No se pudo eliminar el administrador.", { action: "plataforma.eliminar-admin" }) };
+    }
+}
+
+/**
+ * Prende una temática en el campus de un instituto. Una sola a la vez: si ya
+ * hay otra prendida, no se toca y se avisa cuál apagar primero. La condición va
+ * en el mismo `UPDATE`, así dos clics cruzados no dejan dos prendidas.
+ */
+export async function turnSeasonOnAction(instituteId: string, season: string) {
+    if (!await requireSuperadmin()) return { success: false, error: "No autorizado" };
+    if (!isSeason(season) || !DESIGNED_SEASONS.includes(season)) {
+        return { success: false, error: "Esa temática todavía no tiene su diseño en el campus." };
+    }
+
+    try {
+        const { count } = await prisma.institute.updateMany({
+            where: { id: instituteId, season: null },
+            data: { season, seasonSince: new Date() },
+        });
+        revalidatePath("/admin/tematicas");
+        if (count === 0) {
+            const current = await prisma.institute.findUnique({ where: { id: instituteId }, select: { season: true } });
+            if (!current) return { success: false, error: "No se encontró el instituto." };
+            if (current.season === season) return { success: true };
+            return { success: false, error: `Para prender otra, primero apagá ${SEASON_INFO[current.season!].name}.` };
+        }
+        return { success: true };
+    } catch (e) {
+        return { success: false, error: await userMessageFor(e, "No se pudo prender la temática.", { action: "plataforma.prender-temporada" }) };
+    }
+}
+
+/** Apaga la temática que está prendida; el campus vuelve a ser el de siempre. */
+export async function turnSeasonOffAction(instituteId: string, season: string) {
+    if (!await requireSuperadmin()) return { success: false, error: "No autorizado" };
+    if (!isSeason(season)) return { success: false, error: "Esa temática no existe." };
+
+    try {
+        await prisma.institute.updateMany({
+            where: { id: instituteId, season },
+            data: { season: null, seasonSince: null },
+        });
+
+        revalidatePath("/admin/tematicas");
+        return { success: true };
+    } catch (e) {
+        return { success: false, error: await userMessageFor(e, "No se pudo apagar la temática.", { action: "plataforma.apagar-temporada" }) };
+    }
+}
+
+/**
+ * «Prender en todos»: la prende en cada instituto que no tiene ninguna. El que
+ * ya tiene otra **se saltea** y se devuelve en `skipped`, para avisar cuál quedó
+ * afuera (lo decidió él el 13/12/2026: no se le cambia la que tiene). El que ya
+ * la tenía la conserva, con su fecha de siempre.
+ */
+export async function turnSeasonOnForAllAction(season: string) {
+    if (!await requireSuperadmin()) return { success: false as const, error: "No autorizado" };
+    if (!isSeason(season) || !DESIGNED_SEASONS.includes(season)) {
+        return { success: false as const, error: "Esa temática todavía no tiene su diseño en el campus." };
+    }
+
+    try {
+        await prisma.institute.updateMany({
+            where: { season: null },
+            data: { season, seasonSince: new Date() },
+        });
+        const others = SEASONS.filter((s) => s !== season);
+        const [total, withIt, skipped] = await Promise.all([
+            prisma.institute.count(),
+            prisma.institute.count({ where: { season } }),
+            prisma.institute.findMany({
+                where: { season: { in: others } },
+                select: { id: true, name: true, season: true },
+                orderBy: { name: "asc" },
+            }),
+        ]);
+
+        revalidatePath("/admin/tematicas");
+        return {
+            success: true as const,
+            total,
+            withIt,
+            skipped: skipped.map((i) => ({ id: i.id, name: i.name, season: i.season! })),
+        };
+    } catch (e) {
+        return { success: false as const, error: await userMessageFor(e, "No se pudo prender la temática en todos.", { action: "plataforma.prender-temporada-todos" }) };
+    }
+}
+
+/** «Apagar en todos»: la apaga donde esté prendida. Las otras temáticas no se tocan. */
+export async function turnSeasonOffForAllAction(season: string) {
+    if (!await requireSuperadmin()) return { success: false as const, error: "No autorizado" };
+    if (!isSeason(season)) return { success: false as const, error: "Esa temática no existe." };
+
+    try {
+        const { count } = await prisma.institute.updateMany({
+            where: { season },
+            data: { season: null, seasonSince: null },
+        });
+
+        revalidatePath("/admin/tematicas");
+        return { success: true as const, turnedOff: count };
+    } catch (e) {
+        return { success: false as const, error: await userMessageFor(e, "No se pudo apagar la temática en todos.", { action: "plataforma.apagar-temporada-todos" }) };
     }
 }

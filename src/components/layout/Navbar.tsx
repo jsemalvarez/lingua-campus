@@ -16,6 +16,9 @@ import { RoleSwitcher } from "@/components/layout/RoleSwitcher";
 import { StudyBackground } from "@/components/layout/StudyBackground";
 import { StudentQRModal } from "@/components/layout/StudentQRModal";
 import { isMinorStudent } from "@/lib/dates";
+import { SeasonGarland } from "@/components/seasons/SeasonGarland";
+import { SeasonLogoDeco, SeasonNameDeco } from "@/components/seasons/SeasonNameDeco";
+import { useSeason } from "@/components/seasons/useSeason";
 
 /**
  * Premium dashboard navigation bar.
@@ -42,6 +45,7 @@ export function Navbar({
     const pathname = usePathname();
     const { data: session, status } = useSession();
     const tenant = useTenant();
+    const season = useSeason();
 
     const brandName = tenant ? tenant.name : "Lingua Campus";
     const primaryColor = "#4F46E5";
@@ -110,12 +114,16 @@ export function Navbar({
 
                     {/* Logo */}
                     <Link href="/dashboard" className="flex items-center gap-2 group shrink-0">
-                        <div className="h-7 w-7 sm:h-8 sm:w-8 premium-gradient rounded-lg flex items-center justify-center text-white font-bold text-sm group-hover:scale-105 transition-transform shadow-sm">
+                        <div className="relative h-7 w-7 sm:h-8 sm:w-8 premium-gradient rounded-lg flex items-center justify-center text-white font-bold text-sm group-hover:scale-105 transition-transform shadow-sm">
                             {brandName.charAt(0).toUpperCase()}
+                            {/* En el celular, lo de la temporada cuelga sobre la esquina de la letra (espacio «Junto al nombre»). */}
+                            <SeasonLogoDeco className="md:hidden" />
                         </div>
                         <span className="text-lg sm:text-xl font-bold tracking-tight text-foreground/90 group-hover:text-primary transition-colors">
                             {brandName.split(' ')[0]} <span className="text-primary hidden sm:inline">{brandName.split(' ').slice(1).join(' ')}</span>
                         </span>
+                        {/* Desde la tablet, al lado del nombre. */}
+                        <SeasonNameDeco className="hidden md:block" />
                     </Link>
 
                     {/* Right side actions */}
@@ -180,6 +188,12 @@ export function Navbar({
                         ) : null}
                     </div>
                 </div>
+
+                {/* La guirnalda de la temporada cuelga del borde de abajo de la barra,
+                    desde el menú de la izquierda hasta la otra punta (espacio «Franja»). */}
+                {season && (
+                    <SeasonGarland className={cn("absolute top-full right-0 left-0", status === "authenticated" && "md:left-20")} />
+                )}
             </nav>
 
             {/* RESPONSIVE BOTTOM / LEFT SIDEBAR */}

@@ -91,6 +91,8 @@ export type DateStyle =
     | "dayNumber"
     /** 20/10 */
     | "numericDayMonth"
+    /** 8/12, sin ceros: las fechas de las temporadas */
+    | "numericDayMonthShort"
     /** 20/10/26 */
     | "numeric"
     /** 20/10/2026 */
@@ -113,6 +115,7 @@ export function formatDate(value: Date | string, kind: DateKind, style: DateStyl
         case "month": return shortMonth;
         case "dayNumber": return pad(day);
         case "numericDayMonth": return `${pad(day)}/${pad(month)}`;
+        case "numericDayMonthShort": return `${day}/${month}`;
         case "numeric": return `${pad(day)}/${pad(month)}/${String(year).slice(-2)}`;
         case "numericFull": return `${pad(day)}/${pad(month)}/${year}`;
     }
@@ -126,6 +129,23 @@ export function formatTime(value: Date | string): string {
         minute: "2-digit",
         hour12: false,
     }).format(new Date(value));
+}
+
+/**
+ * Un tramo de días, sin ceros y sin año: «21 al 28/3» si los dos caen en el
+ * mismo mes, «8/12 al 6/1» si no. Recibe `YYYY-MM-DD`.
+ */
+export function formatDayRange(startKey: string, endKey: string): string {
+    const start = dayFromKey(startKey);
+    const end = dayFromKey(endKey);
+    const sameMonth = startKey.slice(0, 7) === endKey.slice(0, 7);
+    const from = sameMonth ? String(dateParts(start, "day").day) : formatDate(start, "day", "numericDayMonthShort");
+    return `${from} al ${formatDate(end, "day", "numericDayMonthShort")}`;
+}
+
+/** `YYYY-MM-DD` del día que está `n` días después (o antes, si es negativo). */
+export function addDaysToKey(key: string, n: number): string {
+    return dayKey(new Date(dayFromKey(key).getTime() + n * 86_400_000));
 }
 
 // ─── Hoy, el mes y sus límites ───────────────────────────────────────────────

@@ -106,7 +106,7 @@ export default async function RootLayout({
   const host = headersList.get("host") || "";
   const institute = await getTenantByHost(host);
   
-  const tenant = institute ? { name: institute.name, logoUrl: institute.logoUrl, plan: institute.plan } : null;
+  const tenant = institute ? { name: institute.name, logoUrl: institute.logoUrl, plan: institute.plan, season: institute.season } : null;
 
   return (
     <html lang="es" suppressHydrationWarning className="scroll-smooth">
