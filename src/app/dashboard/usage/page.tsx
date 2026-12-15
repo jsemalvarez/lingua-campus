@@ -248,7 +248,7 @@ export default async function UsagePage({
                     </span>
                     <h1 className="text-3xl font-bold tracking-tight mt-1">Panel de uso</h1>
                     <p className="text-muted-foreground mt-1">
-                        Cómo se usa el sistema. Los números del instituto están en el Panel de Control.
+                        Cómo se usa el sistema. Los números del instituto están en el Resumen.
                     </p>
                 </div>
 

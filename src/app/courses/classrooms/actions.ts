@@ -2,16 +2,21 @@
 
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
+import { INSTITUTE_ADMINS, INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 
-async function getAuthAndInstitute() {
-    const auth = await requireRole(INSTITUTE_STAFF);
+/**
+ * Ver las aulas: todo el personal. Crearlas, editarlas y borrarlas: sólo
+ * Dirección y Secretaría, como los cursos. Son del instituto entero: borrar
+ * una deja sin aula a los cursos que la usaban (BUG-43).
+ */
+async function getAuthAndInstitute(allowed: Parameters<typeof requireRole>[0] = INSTITUTE_ADMINS) {
+    const auth = await requireRole(allowed);
     if (!auth) return null;
     return { id: auth.userId, instituteId: auth.instituteId };
 }
 
 export async function getClassroomsAction() {
-    const user = await getAuthAndInstitute();
+    const user = await getAuthAndInstitute(INSTITUTE_STAFF);
     if (!user) return [];
 
     return await prisma.classroom.findMany({

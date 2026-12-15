@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
-import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
+import { INSTITUTE_ADMINS, requireRole } from "@/lib/authz";
 import { Navbar } from "@/components/layout/Navbar";
 import { Home, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -8,7 +8,9 @@ import Link from "next/link";
 import { ClassroomManager } from "./ClassroomManager";
 
 export default async function ClassroomsPage() {
-    const user = await requireRole(INSTITUTE_STAFF);
+    // Sólo Dirección y Secretaría: el profe no tiene el botón, y si entra por la
+    // dirección vuelve al Resumen (BUG-43).
+    const user = await requireRole(INSTITUTE_ADMINS);
     if (!user) redirect("/dashboard");
 
     const classrooms = await prisma.classroom.findMany({

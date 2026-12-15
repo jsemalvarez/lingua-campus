@@ -19,6 +19,19 @@ enum InstitutePlan {
   PREMIUM
 }
 
+// La temática de temporada que se ve en el campus de un instituto. La prende y la
+// apaga a mano el super administrador, de a una (ver `src/lib/seasons.ts`).
+enum Season {
+  CHRISTMAS
+  EPIPHANY
+  SUMMER
+  EASTER
+  AUTUMN
+  WINTER
+  SPRING
+  HALLOWEEN
+}
+
 model Institute {
   id          String   @id @default(cuid())
   name        String
@@ -44,6 +57,10 @@ model Institute {
   grossIncome String?
   activityStartDate DateTime? @db.Date
   status      String   @default("ACTIVE") // ACTIVE, INACTIVE
+  // La temporada prendida y desde cuándo (un momento). Vacías = el campus como
+  // siempre. Una sola a la vez: para prender otra, primero se apaga esta.
+  season      Season?
+  seasonSince DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

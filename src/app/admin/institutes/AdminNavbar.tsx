@@ -38,6 +38,9 @@ export function AdminNavbar({ newErrors = 0 }: { newErrors?: number }) {
             <SectionLink href="/admin/institutes" active={pathname.startsWith("/admin/institutes")}>
                 Institutos
             </SectionLink>
+            <SectionLink href="/admin/tematicas" active={pathname.startsWith("/admin/tematicas")}>
+                Temáticas
+            </SectionLink>
             <SectionLink href="/admin/errors" active={pathname.startsWith("/admin/errors")}>
                 Errores
                 {newErrors > 0 && (

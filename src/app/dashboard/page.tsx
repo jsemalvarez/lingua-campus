@@ -16,7 +16,6 @@ import {
     Clock,
     Plus,
     ClipboardCheck,
-    Activity,
     Check
 } from "lucide-react";
 import prisma from "@/lib/prisma";
@@ -27,6 +26,7 @@ import { formatDate, formatTime, instituteMonth, instituteToday, isMinorStudent,
 import { StudentsChart } from "./components/StudentsChart";
 import { AnnualFinanceChartServer } from "./components/AnnualFinanceChartServer";
 import { PlaygroundChartServer } from "./components/PlaygroundChartServer";
+import { SeasonStaffHeader } from "@/components/seasons/SeasonStaffHeader";
 
 import { GuardianDashboardView } from "./components/GuardianDashboardView";
 import { getActiveRole } from "@/lib/roles";
@@ -481,17 +481,11 @@ export default async function DashboardPage() {
             <div className="min-h-screen bg-background pb-24">
                 <Navbar currentActiveRole={activeRole} />
                 <main className="container mx-auto px-4 sm:px-6 py-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                            <span className="text-sm font-semibold text-primary/80 uppercase tracking-wider">
-                                {user.institute?.name || "Instituto"}
-                            </span>
-                            <h1 className="text-3xl font-bold tracking-tight mt-1">Panel de Control</h1>
-                            <p className="text-muted-foreground mt-1">
-                                Bienvenido/a de nuevo, {user.name.split(" ")[0]}. Esto está pasando hoy.
-                            </p>
-                        </div>
-                    </div>
+                    <SeasonStaffHeader
+                        instituteName={user.institute?.name || "Instituto"}
+                        title="Resumen de tus clases"
+                        name={user.name.split(" ")[0]}
+                    />
 
                     {/* Stats Grid */}
                     <div className="grid gap-4 md:grid-cols-2">
@@ -802,31 +796,13 @@ export default async function DashboardPage() {
         <div className="min-h-screen bg-background">
             <Navbar currentActiveRole={activeRole} />
             <main className="container mx-auto px-4 sm:px-6 py-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <span className="text-sm font-semibold text-primary/80 uppercase tracking-wider">
-                            {user.institute?.name || "Instituto"}
-                        </span>
-                        <h1 className="text-3xl font-bold tracking-tight mt-1">Panel de Control</h1>
-                        <p className="text-muted-foreground mt-1">
-                            Bienvenido/a de nuevo, {user.name.split(" ")[0]}. Esto está pasando hoy.
-                        </p>
-                    </div>
-
-                    {/* El panel de uso es secundario —seguimiento, no trabajo diario—
-                        así que entra por acá y no por el menú, con la misma forma que
-                        los accesos de Finanzas (FEAT-11). */}
-                    {!isSecretary && (
-                        <div className="flex flex-wrap items-center gap-3">
-                            <Link href="/dashboard/usage">
-                                <Button variant="outline" className="flex items-center gap-2 border-primary/30 text-primary hover:bg-primary/5">
-                                    <Activity size={16} />
-                                    Uso del sistema
-                                </Button>
-                            </Link>
-                        </div>
-                    )}
-                </div>
+                {/* «Uso del sistema» es sólo de Dirección (FEAT-11). */}
+                <SeasonStaffHeader
+                    instituteName={user.institute?.name || "Instituto"}
+                    title="Resumen del instituto"
+                    name={user.name.split(" ")[0]}
+                    showUsage={!isSecretary}
+                />
 
                 {/* Stats Grid */}
                 <div className={`grid gap-4 md:grid-cols-2 ${stats.length === 3 ? "lg:grid-cols-3" :

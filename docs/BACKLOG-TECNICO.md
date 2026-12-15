@@ -308,6 +308,8 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [BUG-40](#bug-40) | P3 | Textos viejos: categorías en clave, «Próxima Sesión» que ya pasó, «La cuota ya no existe» | [x] |
 | [BUG-41](#bug-41) | P3 · decisión del instituto | Publicar el boletín alcanza a los alumnos sin notas | [ ] |
 | [BUG-42](#bug-42) | P3 | Al alumno sin fecha de nacimiento el menú le escondía «Administración», pero la página lo dejaba entrar | [x] |
+| [BUG-43](#bug-43) | P3 | Los profes podían crear, editar y borrar aulas y niveles | [x] |
+| [BUG-44](#bug-44) | P3 | En el celular, la barra de arriba se desborda a quien tiene selector de rol | [x] |
 | [FEAT-01](#feat-01) | P2 | 🗣️ Adjuntar archivos en el primer mensaje de un hilo | [ ] |
 | [FEAT-02](#feat-02) | P2 | 🗣️ Paginar las clases del curso por mes | [x] |
 | [FEAT-03](#feat-03) | P3 | Saltar al mes de la clase recién creada o movida | [ ] |
@@ -461,8 +463,8 @@ blancas por módulo, tomadas de lo que el menú ya decide
 
 | Constante | Roles | Módulos |
 |---|---|---|
-| `INSTITUTE_STAFF` | ADMIN, SECRETARY, TEACHER | cursos, clases, calendario, aulas, niveles, inscripciones, ficha del alumno |
-| `INSTITUTE_ADMINS` | ADMIN, SECRETARY | finanzas, altas y bajas de alumnos, plantillas de informes |
+| `INSTITUTE_STAFF` | ADMIN, SECRETARY, TEACHER | cursos, clases, calendario, ver aulas y niveles, inscripciones, ficha del alumno |
+| `INSTITUTE_ADMINS` | ADMIN, SECRETARY | finanzas, altas y bajas de alumnos, plantillas de informes, crear, editar y borrar aulas y niveles ([BUG-43](#bug-43)) |
 | `["ADMIN"]` | ADMIN | personal, tutores, liquidación de sueldos, configuración del instituto |
 
 **Agujeros concretos que esto cierra, además del principal:**
@@ -2283,6 +2285,22 @@ en `stage`). Lo que no permitía el sistema: ver después que hubo un descuento.
 | Anulaciones | sin ícono de forma de pago | igual |
 
 En oscuro y en claro. A 375 de ancho, el globo se abre al tocar y la página no se ensancha.
+
+**El dato, corregido en prod el 08/12/2026.** El dueño confirmó que el descuento fue un error: la
+familia pagó $30.000 y debe los otros $30.000. Se corrigió por SQL (el instituto no repara datos),
+ensayado antes en `stage` —que tenía las mismas filas por el clon del 01/12— y con un bloque que
+aborta si el cobro o la cuota no están como se esperaba:
+
+| | Antes | Después |
+|---|---|---|
+| Cobro `cmwuqlihg0002ih0885m8j59e` (24/11) | $27.000 + $30.000 de descuento, sin nota | $27.000, sin descuento, con la nota *«Se quitó el descuento de $30.000: se había cargado por error. Corregido el 08/12/2026.»* |
+| Cuota `cmvilrzwt0006jm08jft08osj` (examen) | $60.000 pagados, `PAID`, `datePaid` 24/11 | $30.000 pagados, `PARTIAL`, sin `datePaid` |
+| Asientos de caja | +$3.000 y +$27.000 | sin cambios: la plata que entró es la misma |
+
+La nota se ve en Movimientos con el ícono de «Nota / Motivo»: el renglón dejó de tener el 30.000
+violeta y queda dicho por qué. El examen del curso es el 18/12, así que los $30.000 son un pago
+futuro hasta esa fecha y el formulario de cobro vuelve a ofrecer la cuota. Ningún proceso avisa
+deudas a las familias por su cuenta.
 
 **Lo que sigue abierto de FIN-13:** el motivo del descuento, que no se guarda, y el operador en el
 pago mismo (hoy se lee del asiento).
@@ -9898,6 +9916,79 @@ ni en el celular ni en la PC. Es el mismo criterio prudente que usa la firma ([F
 **A quién alcanza.** En los datos de prod del 01/12, a dos alumnas adultas activas sin fecha: Abril
 Dukard (Adults 4) y Milagros Giménez (Adults Level A2). No ven su estado de cuenta hasta que el instituto
 les cargue la fecha.
+
+---
+
+<a id="bug-43"></a>
+## BUG-43 · Los profes podían crear, editar y borrar aulas y niveles · **P3**
+
+**De dónde sale.** Del **2026-12-14**: lo notó el dueño mirando las vistas del profe para las temáticas.
+Ya estaba en producción.
+
+**Lo que pasaba.** En Cursos, el profe veía los botones «Niveles» y «Aulas», y las acciones del servidor
+lo dejaban crear, editar y borrar. No fue una decisión: en [SEC-01](#sec-01) los permisos se armaron
+copiando lo que mostraba el menú, y aulas y niveles quedaron con Cursos, que el profe sí usa. Los cursos
+y las salidas, en cambio, ya eran sólo de Dirección y Secretaría.
+
+**Por qué importa.** Las dos cosas son del instituto entero:
+- renombrar un nivel cambia el nivel de todos sus cursos, que es lo que ven alumnos y tutores
+  ([FEAT-37](#feat-37));
+- borrar un aula deja sin aula, sin aviso, a los cursos que la usaban (`ON DELETE SET NULL`).
+
+### Hecho — 2026-12-14 · en `fix/aulas-y-niveles`
+
+**Decidido por el dueño (14/12):** crear, editar y borrar aulas y niveles es de Dirección y Secretaría,
+como los cursos. El profe los sigue viendo donde los usa: el filtro de aulas del Calendario y el nivel
+de cada curso.
+
+- **El servidor:** las acciones de [`classrooms/actions.ts`](../src/app/courses/classrooms/actions.ts)
+  y [`levels/actions.ts`](../src/app/courses/levels/actions.ts) piden `INSTITUTE_ADMINS`. Sólo la
+  lectura de aulas sigue con `INSTITUTE_STAFF`.
+- **Las páginas** `/courses/levels` y `/courses/classrooms` también piden `INSTITUTE_ADMINS`: el
+  profe que entra por la dirección vuelve al Resumen.
+- **La pantalla:** en [Cursos](../src/app/courses/page.tsx), los botones «Niveles» y «Aulas» se
+  muestran sólo con el rol activo de Dirección o Secretaría, como «Curso» y «Salidas».
+
+**Queda aparte.** El borrado de aulas y niveles es definitivo, no lógico. No se cambió acá.
+
+---
+
+<a id="bug-44"></a>
+## BUG-44 · En el celular, la barra de arriba se desborda a quien tiene selector de rol · **P3**
+
+**De dónde sale.** Del **2026-12-15**, de la prueba en stage de la tarjeta del saludo con Leticia Carbone
+(profe y secretaría). Ya estaba en producción.
+
+**Lo que pasaba.** La barra de arriba mostraba sueltos el tema, el selector de rol, mensajes, la campana,
+el centro de ayuda, el perfil y «Cerrar sesión». Con el selector, en 375 px hacían falta 410 px y había
+341: el perfil quedaba cortado y «Cerrar sesión», fuera de la pantalla. Tampoco entraba en 640 ni en 768;
+recién en 1024. Alcanza a quien tiene más de un rol y entra desde el celular o la tablet.
+
+### Hecho — 2026-12-15 · en `fix/barra-celular`, verificado por pantalla en local
+
+**Decidido por el dueño (15/12):** debajo de 1024 px, el perfil, el centro de ayuda, el tema y «Cerrar
+sesión» van a un menú detrás de las tres rayas. Mensajes, la campana y el selector de rol quedan a la
+vista. En la compu, todo igual que antes.
+
+- **El menú:** [`AccountMenu.tsx`](../src/components/layout/AccountMenu.tsx). «Centro de ayuda» aparece
+  sólo con el rol activo de Dirección, Secretaría o super administrador, como en la barra. Se cierra al
+  elegir, al cambiar de página, con Escape o al tocar afuera.
+- **La barra:** [`Navbar.tsx`](../src/components/layout/Navbar.tsx) esconde los sueltos debajo de `lg`.
+  El ícono del tema no aparece mientras carga la sesión, para que no parpadee.
+- **De paso:** los menús de la barra no se cerraban al tocar la página. El fondo invisible que los
+  cerraba (`fixed inset-0`) quedaba encerrado en la barra por su `backdrop-filter`. Ahora el menú de la
+  cuenta y el de roles escuchan el toque en toda la página
+  ([`useCloseOnOutside.ts`](../src/components/layout/useCloseOnOutside.ts)).
+- **Verificado en local** con Alexander (alumno) y Leticia (secretaría):
+  - en 375 px la barra entra justa y el menú trae «Mi perfil», «Centro de ayuda» (sólo Leticia),
+    «Tema» y «Cerrar sesión»;
+  - «Centro de ayuda» lleva a su página y el menú se cierra; el tema cambia desde el menú;
+  - los dos menús se cierran al tocar afuera, y el selector sigue cambiando de modo;
+  - en 768 entra con «Modo Secretaría» escrito; en 1366, igual que antes.
+
+**Ojo al probar en local.** Después de cambiar de rol, la barra dice «Lingua Campus» y no hay temática
+hasta recargar. Es del servidor de desarrollo: Next vuelve a pedir la página a `localhost`
+(`__NEXT_PRIVATE_ORIGIN`), que no es ningún instituto. En stage no pasa.
 
 ---
 

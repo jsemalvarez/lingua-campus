@@ -17,6 +17,9 @@ import {
 import { cn, getMonthName } from "@/lib/utils";
 import Link from "next/link";
 import { formatDate } from "@/lib/dates";
+import { useSeason } from "@/components/seasons/useSeason";
+import { SEASON_HELLO } from "@/components/seasons/SeasonGreeting";
+import { SeasonBannerArt, SeasonBelowArt, SeasonPhrase, hasSeasonBannerArt } from "@/components/seasons/SeasonStudentHero";
 
 interface StudentAttendanceData {
     studentId: string;
@@ -143,6 +146,10 @@ export function GuardianDashboardView({
     const firstName = guardianName.split(" ")[0];
     const pendingCount = pendingReports.reduce((acc, kid) => acc + kid.reports.length, 0);
 
+    // En temporada el encabezado pasa a ser la tarjeta del alumno; la bajada queda igual.
+    const season = useSeason();
+    const hello = season ? SEASON_HELLO[season] : undefined;
+
     // Lógica del Saludo Narrativo
     let narrativeGreeting = "Con gusto te presentamos el desempeño académico de los estudiantes.";
     if (students.length === 1) {
@@ -161,15 +168,48 @@ export function GuardianDashboardView({
         <div className="min-h-screen bg-background pb-20">
             <main className="container mx-auto px-4 sm:px-6 py-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
 
-                {/* Header Section (Narrativo) */}
-                <div className="flex flex-col gap-2 max-w-4xl border-b border-border/50 pb-6">
-                    <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
-                        Hola {firstName}, qué bueno volver a verte.
-                    </h1>
-                    <p className="text-lg text-muted-foreground/90 font-medium">
-                        {narrativeGreeting}
-                    </p>
+                {/* Header Section (Narrativo). Con una temática prendida es la tarjeta
+                    oscura del alumno, con la bajada adentro, la frase de la fecha y el
+                    dibujo; el resto del año, el encabezado de siempre. */}
+                {season && hello ? (
+                    <div className="mt-4 relative overflow-hidden rounded-[2.5rem] bg-slate-900 p-8 md:p-12 shadow-2xl min-h-[300px] flex flex-col justify-center">
+                        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-primary/20 rounded-full blur-[80px]" />
+                        <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-48 h-48 bg-accent/20 rounded-full blur-[60px]" />
+
+                        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
+                            <div className="max-w-2xl">
+                                <span className="inline-block px-4 py-1.5 rounded-full bg-white/10 text-white/70 text-[10px] font-black uppercase tracking-[0.2em] mb-6 backdrop-blur-sm border border-white/5">
+                                    {instituteName} • {formatDate(new Date(), "moment", "monthYear")}
+                                </span>
+                                <h1 className="text-4xl md:text-6xl font-black text-white tracking-tighter leading-[1.1]">
+                                    {hello},<br /> {firstName}!
+                                </h1>
+                                <p className="mt-5 text-base md:text-lg font-medium text-slate-300">
+                                    {narrativeGreeting}
+                                </p>
+                                <SeasonPhrase season={season} />
+                                {/* En el celular el dibujo no entra a la derecha: va debajo de la frase. */}
+                                <SeasonBelowArt season={season} />
+                            </div>
+                            {hasSeasonBannerArt(season) && (
+                                <div className="hidden lg:block shrink-0">
+                                    <SeasonBannerArt season={season} />
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                ) : (
+                <div className="flex items-center justify-between gap-6 border-b border-border/50 pb-6">
+                    <div className="flex flex-col gap-2 max-w-4xl">
+                        <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
+                            Hola {firstName}, qué bueno volver a verte.
+                        </h1>
+                        <p className="text-lg text-muted-foreground/90 font-medium">
+                            {narrativeGreeting}
+                        </p>
+                    </div>
                 </div>
+                )}
 
                 {/* Quick Select Alumnos (Proficiency replacement) */}
                 <div className="flex flex-wrap gap-3">

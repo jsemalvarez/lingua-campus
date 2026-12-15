@@ -13,14 +13,20 @@ import Image from "next/image";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { MessagesBell } from "@/components/layout/MessagesBell";
 import { RoleSwitcher } from "@/components/layout/RoleSwitcher";
+import { AccountMenu } from "@/components/layout/AccountMenu";
 import { StudyBackground } from "@/components/layout/StudyBackground";
 import { StudentQRModal } from "@/components/layout/StudentQRModal";
 import { isMinorStudent } from "@/lib/dates";
+import { SeasonGarland } from "@/components/seasons/SeasonGarland";
+import { SeasonLogoDeco, SeasonNameDeco } from "@/components/seasons/SeasonNameDeco";
+import { useSeason } from "@/components/seasons/useSeason";
 
 /**
  * Premium dashboard navigation bar.
  * Desktop: top sticky bar with logo + links + actions.
- * Mobile: simplified top bar (logo + theme + profile) + fixed bottom tab bar with icons.
+ * Mobile and tablet (below `lg`): top bar with logo, role switcher, messages,
+ * notifications and the account menu (profile, help, theme, sign out) + fixed
+ * bottom tab bar with icons.
  */
 export function Navbar({
     className,
@@ -42,6 +48,7 @@ export function Navbar({
     const pathname = usePathname();
     const { data: session, status } = useSession();
     const tenant = useTenant();
+    const season = useSeason();
 
     const brandName = tenant ? tenant.name : "Lingua Campus";
     const primaryColor = "#4F46E5";
@@ -59,6 +66,7 @@ export function Navbar({
     // `find` devolvía `undefined` siempre, en todos los navegadores, desde el
     // primer día.
     const activeRole = currentActiveRole;
+    const showHelp = activeRole === "ADMIN" || activeRole === "SECRETARY" || activeRole === "SUPERADMIN";
 
     // /messages is shown as an icon in the right-side actions area (desktop) and in the bottom tab (mobile).
     // It is intentionally excluded from allNavLinks to avoid appearing in the left desktop nav.
@@ -110,17 +118,23 @@ export function Navbar({
 
                     {/* Logo */}
                     <Link href="/dashboard" className="flex items-center gap-2 group shrink-0">
-                        <div className="h-7 w-7 sm:h-8 sm:w-8 premium-gradient rounded-lg flex items-center justify-center text-white font-bold text-sm group-hover:scale-105 transition-transform shadow-sm">
+                        <div className="relative h-7 w-7 sm:h-8 sm:w-8 premium-gradient rounded-lg flex items-center justify-center text-white font-bold text-sm group-hover:scale-105 transition-transform shadow-sm">
                             {brandName.charAt(0).toUpperCase()}
+                            {/* En el celular, lo de la temporada cuelga sobre la esquina de la letra (espacio «Junto al nombre»). */}
+                            <SeasonLogoDeco className="md:hidden" />
                         </div>
                         <span className="text-lg sm:text-xl font-bold tracking-tight text-foreground/90 group-hover:text-primary transition-colors">
                             {brandName.split(' ')[0]} <span className="text-primary hidden sm:inline">{brandName.split(' ').slice(1).join(' ')}</span>
                         </span>
+                        {/* Desde la tablet, al lado del nombre. */}
+                        <SeasonNameDeco className="hidden md:block" />
                     </Link>
 
                     {/* Right side actions */}
                     <div className="flex items-center gap-2 sm:gap-3 ml-auto">
-                        <ThemeToggle variant="icon" />
+                        {/* Con sesión, debajo de `lg` el tema va adentro del menú de la cuenta; mientras
+                            la sesión carga tampoco se muestra, para que no aparezca y se vaya. */}
+                        <ThemeToggle variant="icon" className={status === "unauthenticated" ? undefined : "hidden lg:flex"} />
 
                         {status === "authenticated" ? (
                             <>
@@ -141,9 +155,11 @@ export function Navbar({
                                     </>
                                 )}
 
-                                {(activeRole === "ADMIN" || activeRole === "SECRETARY" || activeRole === "SUPERADMIN") && (
+                                {/* En la compu, ayuda, perfil y salir van sueltos; debajo de `lg` no
+                                    entran con el selector de rol y van juntos en el menú de la cuenta. */}
+                                {showHelp && (
                                     <Link href="/dashboard/help"
-                                        className="flex h-8 w-8 sm:h-9 sm:w-9 rounded-xl items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors border border-transparent hover:border-primary/20"
+                                        className="hidden lg:flex h-8 w-8 sm:h-9 sm:w-9 rounded-xl items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors border border-transparent hover:border-primary/20"
                                         title="Centro de Ayuda"
                                     >
                                         <HelpCircle size={20} />
@@ -151,7 +167,7 @@ export function Navbar({
                                 )}
 
                                 <Link href="/profile"
-                                    className="flex h-8 w-8 sm:h-9 sm:w-9 rounded-xl items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors border border-transparent hover:border-primary/20"
+                                    className="hidden lg:flex h-8 w-8 sm:h-9 sm:w-9 rounded-xl items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors border border-transparent hover:border-primary/20"
                                     title="Mi Perfil"
                                 >
                                     <UserCircle size={20} />
@@ -161,10 +177,13 @@ export function Navbar({
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => signOut({ callbackUrl: '/login' })}
-                                    className="text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/40 h-8 w-8 sm:h-9 sm:w-9 rounded-xl transition-colors"
+                                    className="hidden lg:inline-flex text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/40 h-8 w-8 sm:h-9 sm:w-9 rounded-xl transition-colors"
+                                    title="Cerrar sesión"
                                 >
                                     <LogOut size={17} />
                                 </Button>
+
+                                <AccountMenu showHelp={showHelp} className="lg:hidden" />
                             </>
                         ) : status === "unauthenticated" ? (
                             <Link href="/login" className="hidden sm:block">
@@ -180,6 +199,12 @@ export function Navbar({
                         ) : null}
                     </div>
                 </div>
+
+                {/* La guirnalda de la temporada cuelga del borde de abajo de la barra,
+                    desde el menú de la izquierda hasta la otra punta (espacio «Franja»). */}
+                {season && (
+                    <SeasonGarland className={cn("absolute top-full right-0 left-0", status === "authenticated" && "md:left-20")} />
+                )}
             </nav>
 
             {/* RESPONSIVE BOTTOM / LEFT SIDEBAR */}

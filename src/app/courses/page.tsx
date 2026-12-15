@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 import { Plus, BookOpen, Layers, MapPin, Archive, CheckCircle2, FileSpreadsheet, Bus } from "lucide-react";
 import { CourseListClientRenderer } from "./components/CourseListClientRenderer";
+import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 
 const DAYS_OF_WEEK = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
@@ -95,7 +96,8 @@ export default async function CoursesPage(props: PageProps) {
                     <div>
                         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-2">
                             <BookOpen className="text-primary hidden sm:block" size={28} />
-                            Gestión de Cursos
+                            {/* En un span: el h1 es flex por el ícono, y el dibujito va con el texto. */}
+                            <span><SeasonTitle text="Gestión de Cursos" /></span>
                         </h1>
                         <p className="text-muted-foreground mt-1 text-sm sm:text-base">
                             Administra las clases, niveles, y profesores de tu instituto.
@@ -127,20 +129,25 @@ export default async function CoursesPage(props: PageProps) {
                                     </Button>
                                 </Link>
                             )}
-                            <Link href="/courses/levels">
-                                <Button variant="outline" className="flex items-center gap-2 h-11 px-4 border-border/60">
-                                    <Layers size={18} className="text-primary" />
-                                    <span className="hidden xs:inline">Niveles</span>
-                                    <span className="xs:hidden">Niv.</span>
-                                </Button>
-                            </Link>
-                            <Link href="/courses/classrooms">
-                                <Button variant="outline" className="flex items-center gap-2 h-11 px-4 border-border/60">
-                                    <MapPin size={18} className="text-primary" />
-                                    <span className="hidden xs:inline">Aulas</span>
-                                    <span className="xs:hidden">Aul.</span>
-                                </Button>
-                            </Link>
+                            {/* Niveles y aulas son del instituto entero, como los cursos: Dirección y secretaría (BUG-43). */}
+                            {(activeRole === "ADMIN" || activeRole === "SECRETARY") && (
+                                <>
+                                    <Link href="/courses/levels">
+                                        <Button variant="outline" className="flex items-center gap-2 h-11 px-4 border-border/60">
+                                            <Layers size={18} className="text-primary" />
+                                            <span className="hidden xs:inline">Niveles</span>
+                                            <span className="xs:hidden">Niv.</span>
+                                        </Button>
+                                    </Link>
+                                    <Link href="/courses/classrooms">
+                                        <Button variant="outline" className="flex items-center gap-2 h-11 px-4 border-border/60">
+                                            <MapPin size={18} className="text-primary" />
+                                            <span className="hidden xs:inline">Aulas</span>
+                                            <span className="xs:hidden">Aul.</span>
+                                        </Button>
+                                    </Link>
+                                </>
+                            )}
                         </div>
                     )}
                 </div>

@@ -29,6 +29,7 @@ Nada pendiente por ahora.
 
 | Referencia | Qué es | Fecha | Qué salió |
 |---|---|---|---|
+| [Classboost](#classboost) | Actividades con IA para profes, del equipo de Langboost | 07/12/2026 | Ideas sin decidir; refuerza [PED-15](BACKLOG-TECNICO.md#ped-15) |
 | [Mercado Pago para plataformas](#mercado-pago-para-plataformas) | Cómo cobra una plataforma en nombre de cada instituto | 21/11/2026 | [FEAT-34](BACKLOG-TECNICO.md#feat-34) |
 | [Read Along](#read-along) | Lectura en voz alta para chicos, de Google | 11/11/2026 | Corrección de a una palabra para el Speaking y [PED-14](BACKLOG-TECNICO.md#ped-14) |
 | [Acadeu](#acadeu-términos-y-condiciones) | Gestión escolar de Educaria, argentina | 10/11/2026 | Borrador de términos y privacidad |
@@ -41,6 +42,41 @@ Nada pendiente por ahora.
 | [Quinttos](#quinttos) | Gestión de institutos, argentina | 19/10/2026 | Contexto comercial |
 | [Mondly](#mondly-cem-english) | App de práctica de Pearson | 29/09/2026 | Vara para los precios |
 | [Gestión comparada por precio](#gestión-comparada-por-precio) | Cinco sistemas de gestión | 28/09/2026 | Tabla de precios |
+
+### Classboost
+
+[classboost.app](https://classboost.app) · relevada el 07/12/2026 desde afuera: su página, los planes
+y los términos. No tiene plan gratis, así que no se vio por dentro. Es del mismo equipo que
+[Langboost](#langboost): en sus términos el contacto es el Instagram @langboost_, y langboost.app ya
+no carga.
+
+- **Qué es:** actividades para profes de cualquier idioma, armadas a mano o con IA. El alumno las abre
+  con un link, sin cuenta. Su promesa: una actividad en 5 minutos, no en 2 horas.
+- **Los 8 formatos:**
+  - unir pares (la palabra con su traducción);
+  - fichas (la imagen adelante, la palabra atrás);
+  - cuestionario;
+  - completar (gramática dentro de una frase);
+  - ruleta (una pregunta al azar);
+  - clasificar en columnas («ser o estar», «un o una»);
+  - tablero de reacciones (imágenes para conversar);
+  - describir una imagen.
+- **Los extras:**
+  - **Clips:** fragmentos de videos de YouTube con nativos que dicen una palabra o una frase.
+  - **Music:** canciones con preguntas de escucha, como qué palabra se oye en el estribillo.
+- **Comunidad:** más de 460 plantillas hechas por profes. Lo que arma un profe aparece en «Explorá» y
+  en su perfil, con su nombre, salvo que lo oculte.
+- **Precio:** para el profe, en dólares y por Stripe: US$ 19,99 por mes, US$ 95,99 cada seis meses o
+  US$ 159,99 al año.
+- **Para quién:** el profe particular. La página le habla de ahorrar tiempo «para enfocarte en
+  marketing y ventas». No hay instituto, cursos ni familias.
+- **Para nosotros (sin decidir):**
+  - Sus formatos coinciden con los de [PED-15](BACKLOG-TECNICO.md#ped-15), y suma uno que no
+    estaba: clasificar en columnas, que sirve para gramática.
+  - Allá la actividad es suelta y para cualquiera; en el campus sale de la clase que se dio.
+  - Clips y Music sirven como ideas para la escucha. Clips se parece a YouGlish y PlayPhrase, que ya
+    están en Recursos.
+- **Falta ver:** el producto por dentro, que pide pagar la suscripción.
 
 ### Mercado Pago para plataformas
 
@@ -306,6 +342,9 @@ PHP y con licencia GPL: se miran las ideas, no se copia código.
 
 [langboost.app](https://langboost.app) · relevada el 03/10/2026 con una cuenta gratis (una clase por
 mes; la de octubre ya se usó).
+
+El 07/12/2026 langboost.app ya no cargaba, y el mismo equipo sigue con [Classboost](#classboost). Su
+Instagram es @langboost_.
 
 - **Qué hace:** con tema, nivel, duración y foco, sugiere vocabulario y objetivos, y arma la clase
   en cuatro momentos (Inicio, Actividad principal, Cierre, Tarea), con tres ideas por momento para

@@ -19,6 +19,9 @@ import relativeTime from "dayjs/plugin/relativeTime";
 import "dayjs/locale/es";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/dates";
+import { useSeason } from "@/components/seasons/useSeason";
+import { SEASON_HELLO } from "@/components/seasons/SeasonGreeting";
+import { SEASON_PHRASE, SeasonBannerArt, SeasonBelowArt, SeasonPhrase, hasSeasonBannerArt } from "@/components/seasons/SeasonStudentHero";
 
 dayjs.extend(relativeTime);
 
@@ -48,6 +51,10 @@ export function StudentDashboardV2View({
    const firstName = student.name.split(" ")[0];
    const nextSession = upcomingLessons[0];
    const attendanceRate = attendance.total > 0 ? Math.round((attendance.present / attendance.total) * 100) : null;
+
+   // En temporada cambian el saludo, la frase y el dibujo del banner; lo demás queda igual.
+   const season = useSeason();
+   const hello = season ? SEASON_HELLO[season] : undefined;
 
    const [motivationQuote, setMotivationQuote] = React.useState("");
 
@@ -80,8 +87,9 @@ export function StudentDashboardV2View({
                      Mi Espacio de Aprendizaje • {formatDate(new Date(), "moment", "monthYear")}
                   </span>
                   <h1 className="text-4xl md:text-6xl font-black text-white tracking-tighter mb-6 leading-[1.1]">
-                     ¿Qué tal tu día,<br /> {firstName}?
+                     {hello ? <>{hello},<br /> {firstName}!</> : <>¿Qué tal tu día,<br /> {firstName}?</>}
                   </h1>
+                  {season && SEASON_PHRASE[season] ? <SeasonPhrase season={season} /> : (
                   <div className="mt-6 p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm max-w-md flex gap-3 items-start group hover:bg-white/10 transition-all duration-300">
                      <Quote className="text-primary h-5 w-5 shrink-0 mt-0.5 opacity-80 group-hover:scale-110 transition-transform" />
                      <div className="space-y-1">
@@ -91,9 +99,17 @@ export function StudentDashboardV2View({
                         </p>
                      </div>
                   </div>
+                  )}
+                  {/* En el celular el dibujo no entra a la derecha: va debajo de la frase. */}
+                  <SeasonBelowArt season={season} />
                </div>
 
                {/* Illustration Card */}
+               {hasSeasonBannerArt(season) ? (
+                  <div className="hidden lg:block shrink-0">
+                     <SeasonBannerArt season={season} />
+                  </div>
+               ) : (
                <div className="hidden lg:block opacity-40 hover:opacity-100 transition-opacity duration-700">
                   <div className="w-40 h-64 bg-gradient-to-br from-primary to-accent rounded-3xl rotate-12 shadow-2xl relative overflow-hidden flex items-center justify-center border border-white/10">
                      <div className="p-6 text-white text-center">
@@ -103,6 +119,7 @@ export function StudentDashboardV2View({
                      </div>
                   </div>
                </div>
+               )}
             </div>
          </div>
 

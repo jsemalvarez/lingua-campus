@@ -38,6 +38,7 @@ import { GUARDIAN_SECTIONS, recordActivity } from "@/lib/activity";
 import { formatDate, instituteToday } from "@/lib/dates";
 import { feeStanding } from "@/lib/feeDue";
 import { UpcomingFeesSection } from "@/components/financials/UpcomingFeesSection";
+import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 
 export const dynamic = "force-dynamic";
 
@@ -140,7 +141,7 @@ export default async function GuardianPaymentsPage() {
                         <span className="text-sm font-bold text-primary/80 uppercase tracking-widest flex items-center gap-2">
                             <Wallet size={16} /> Panel Administrativo
                         </span>
-                        <h1 className="text-4xl font-extrabold tracking-tight">Estado de Cuenta</h1>
+                        <h1 className="text-4xl font-extrabold tracking-tight"><SeasonTitle text="Estado de Cuenta" /></h1>
                         <p className="text-muted-foreground font-medium">Control centralizado de cuotas, pagos y comprobantes.</p>
                     </div>
                 </header>

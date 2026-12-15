@@ -49,7 +49,9 @@ formulario. Las columnas de día no tienen `DEFAULT`: el `now()` de Postgres es 
 **Mostrar.** `formatDate(valor, "day" | "moment", estilo)`, con los estilos `short` (20 oct 2026),
 `long` (20 de octubre de 2026), `dayMonth`, `dayMonthLong`, `monthYear`, `weekdayDay`,
 `weekdayDayMonth` (martes 20 de octubre), `weekdayDayMonthShort` (mar 20 oct), `month`,
-`dayNumber`, `numericDayMonth`, `numeric` (20/10/26) y `numericFull` (20/10/2026). Los nombres
+`dayNumber`, `numericDayMonth`, `numericDayMonthShort` (8/12), `numeric` (20/10/26) y `numericFull` (20/10/2026).
+Un tramo de días sin año, como las fechas sugeridas de las temporadas, es `formatDayRange(desde, hasta)`
+(«21 al 28/3», «8/12 al 6/1»), y `addDaysToKey(clave, n)` corre un `YYYY-MM-DD`. Los nombres
 salen de listas propias: ni `dayjs.locale("es")`, que es global, ni `Intl` en castellano, que según
 la versión da «oct» u «oct.».
 
