@@ -174,10 +174,10 @@ export function ThemesTable({ institutes, suggested }: { institutes: ThemeInstit
             )}
 
             <div className="rounded-xl border border-border/60 bg-card shadow-md overflow-x-auto">
-                <table className="w-full min-w-[1280px] border-separate border-spacing-0 text-sm">
+                <table className="w-full min-w-[1200px] border-separate border-spacing-0 text-sm">
                     <thead>
                         <tr>
-                            <th scope="col" className={cn("sticky left-0 z-10 w-[20%] p-4 text-left align-bottom border-b border-border/60", headBg)}>
+                            <th scope="col" className={cn("sticky left-0 z-10 w-[16%] p-4 text-left align-bottom border-b border-border/60", headBg)}>
                                 <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Instituto</span>
                             </th>
                             {SEASONS.map((s) => {
@@ -186,7 +186,7 @@ export function ThemesTable({ institutes, suggested }: { institutes: ThemeInstit
                                 const designed = DESIGNED_SEASONS.includes(s);
                                 const count = countOf(s);
                                 return (
-                                    <th key={s} scope="col" className={cn("w-[10%] px-2 py-4 align-top text-center font-normal border-b border-l border-border/60", headBg)}>
+                                    <th key={s} scope="col" className={cn("w-[10.5%] px-2 py-4 align-top text-center font-normal border-b border-l border-border/60", headBg)}>
                                         <div className="flex flex-col items-center gap-2" style={inkVars(s)}>
                                             <span
                                                 className={cn(

@@ -28,17 +28,17 @@ export const SEASONS: Season[] = ["CHRISTMAS", "EPIPHANY", "SUMMER", "EASTER", "
 /**
  * `color`, el de la temporada; `ink`, uno más oscuro para escribir sobre su tinte;
  * `night`, para escribir en modo oscuro cuando el color no se lee sobre el fondo
- * negro (el azul de Reyes). Sin `night`, el modo oscuro usa los otros dos.
+ * negro (el azul de Reyes, el marrón de Pascuas). Sin `night`, el modo oscuro usa los otros dos.
  */
 export const SEASON_INFO: Record<Season, { name: string; color: string; ink: string; night?: string }> = {
     CHRISTMAS: { name: "Navidad y Año Nuevo", color: "#38b397", ink: "#1f7a64" },
     EPIPHANY: { name: "Reyes Magos", color: "#2e3192", ink: "#2e3192", night: "#a5b4fc" },
     SUMMER: { name: "Verano", color: "#f5b301", ink: "#a16207" },
-    EASTER: { name: "Pascuas", color: "#92400e", ink: "#92400e" },
+    EASTER: { name: "Pascuas", color: "#92400e", ink: "#92400e", night: "#fdba74" },
     AUTUMN: { name: "Otoño", color: "#ea580c", ink: "#c2410c" },
     WINTER: { name: "Invierno", color: "#0ea5e9", ink: "#0369a1" },
-    SPRING: { name: "Primavera", color: "#ec4899", ink: "#be185d" },
-    HALLOWEEN: { name: "Halloween", color: "#6d28d9", ink: "#6d28d9" },
+    SPRING: { name: "Primavera", color: "#ec4899", ink: "#be185d", night: "#f9a8d4" },
+    HALLOWEEN: { name: "Halloween", color: "#6d28d9", ink: "#6d28d9", night: "#c4b5fd" },
 };
 
 /** `#rrggbb` con transparencia, para los tintes de cada temporada. */
@@ -48,20 +48,34 @@ export function seasonTint(hex: string, alpha: number): string {
 }
 
 /**
- * Las que ya tienen su diseño en el campus. Las demás se ven en el panel, pero
- * su llave no se puede prender: prenderla no cambiaría nada a la vista.
+ * Las que ya tienen su diseño en el campus: desde el 15/12/2026, las ocho. Si se
+ * suma otra a `SEASONS`, hasta que entre acá se ve en el panel, pero su llave no
+ * se puede prender: prenderla no cambiaría nada a la vista.
  */
-export const DESIGNED_SEASONS: Season[] = ["CHRISTMAS", "EPIPHANY"];
+export const DESIGNED_SEASONS: Season[] = ["CHRISTMAS", "EPIPHANY", "SUMMER", "EASTER", "AUTUMN", "WINTER", "SPRING", "HALLOWEEN"];
 
 export function isSeason(value: unknown): value is Season {
     return typeof value === "string" && (SEASONS as string[]).includes(value);
 }
 
-/** Los días con nombre propio dentro de una temporada, por `MM-DD`: se marcan en el calendario. */
-export const SEASON_DAYS: Partial<Record<Season, Record<string, string>>> = {
+/** Los días con nombre propio que caen siempre en la misma fecha, por `MM-DD`. El de Pascuas se calcula. */
+const FIXED_DAYS: Partial<Record<Season, Record<string, string>>> = {
     CHRISTMAS: { "12-25": "Navidad", "01-01": "Año Nuevo" },
     EPIPHANY: { "01-06": "Reyes" },
+    SPRING: { "09-21": "Primavera" },
+    HALLOWEEN: { "10-31": "Halloween" },
 };
+
+/**
+ * El nombre del día `YYYY-MM-DD` dentro de una temporada, o `undefined` si es uno
+ * cualquiera: los que tienen se marcan en el calendario.
+ */
+export function seasonDayName(season: Season, dateKey: string): string | undefined {
+    if (season === "EASTER") {
+        return dateKey === easterSundayKey(dayFromKey(dateKey).getUTCFullYear()) ? "Pascua" : undefined;
+    }
+    return FIXED_DAYS[season]?.[dateKey.slice(5)];
+}
 
 // ─── Fechas sugeridas ────────────────────────────────────────────────────────
 

@@ -6,6 +6,8 @@ export const GOLD_EDGE = "#d19a00";
 export const GREEN = "#38b397";
 export const RED = "#e5484d";
 export const NAVY = "#2e3192";
+export const SKY = "#0ea5e9";
+export const CORAL = "#f97316";
 
 /** A dos decimales, para que el SVG no cargue números largos. */
 export const round = (n: number) => Math.round(n * 100) / 100;
