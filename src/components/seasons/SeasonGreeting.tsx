@@ -11,6 +11,12 @@ import { useSeason } from "./useSeason";
 export const SEASON_HELLO: Partial<Record<Season, string>> = {
     CHRISTMAS: "¡Felices fiestas",
     EPIPHANY: "¡Felices Reyes",
+    SUMMER: "¡Buen verano",
+    EASTER: "¡Felices Pascuas",
+    AUTUMN: "¡Feliz otoño",
+    WINTER: "¡Feliz invierno",
+    SPRING: "¡Feliz primavera",
+    HALLOWEEN: "¡Feliz Halloween",
 };
 
 /**

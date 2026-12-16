@@ -330,6 +330,90 @@ html.theme-transition *::after {
   transform-box: view-box;
   animation: season-swing 3.6s ease-in-out infinite;
 }
+/* El resplandor de las luces de una escena (el sol, el farol, las calabazas). */
+@keyframes season-halo {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.8; }
+}
+.season-halo {
+  opacity: 0.6;
+  animation: season-halo 3.4s ease-in-out infinite;
+}
+/* Las hojas, los pétalos y los copos que caen: quietos, quedan en el aire. */
+@keyframes season-fall {
+  0% { transform: translate(0, -26px) rotate(0); opacity: 0; }
+  12%, 85% { opacity: 1; }
+  100% { transform: translate(-16px, 52px) rotate(150deg); opacity: 0; }
+}
+.season-fall {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: season-fall 8s linear infinite;
+}
+/* Lo que va alrededor del dibujo en la tarjeta del saludo (`cardArt.tsx`): se abre,
+   se queda un rato y se va. Cada cosa tiene su centro en el origen. */
+@keyframes season-bloom {
+  0% { transform: scale(0.18) rotate(-50deg); opacity: 0; }
+  12% { opacity: 1; }
+  36%, 68% { transform: scale(1) rotate(0); opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: scale(0.18) rotate(24deg); opacity: 0; }
+}
+.season-bloom {
+  transform-origin: 0 0;
+  animation: season-bloom 5s ease-in-out infinite;
+}
+@keyframes season-hatch {
+  0% { transform: scale(0.18) rotate(-24deg); opacity: 0; }
+  12% { opacity: 1; }
+  30% { transform: scale(1) rotate(7deg); opacity: 1; }
+  40%, 68% { transform: scale(1) rotate(0); opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: scale(0.18) rotate(12deg); opacity: 0; }
+}
+.season-hatch {
+  transform-origin: 0 0;
+  animation: season-hatch 5s ease-in-out infinite;
+}
+/* Las hojas de Otoño, que caen meciéndose. */
+@keyframes season-leaf {
+  0% { transform: translate(-9px, -30px) rotate(-55deg); opacity: 0; }
+  16% { opacity: 1; }
+  50% { transform: translate(7px, 0) rotate(0); opacity: 1; }
+  82% { opacity: 1; }
+  100% { transform: translate(-9px, 32px) rotate(60deg); opacity: 0; }
+}
+.season-leaf {
+  transform-origin: 0 0;
+  animation: season-leaf 7s linear infinite;
+}
+/* Los fantasmitas de la tarjeta, que suben y se desvanecen. */
+@keyframes season-float {
+  0% { transform: translateY(16px) scale(0.8); opacity: 0; }
+  24% { opacity: 1; }
+  50% { transform: translateY(0) scale(1); opacity: 1; }
+  76% { opacity: 1; }
+  100% { transform: translateY(-16px) scale(0.92); opacity: 0; }
+}
+.season-float {
+  transform-origin: 0 0;
+  animation: season-float 6s ease-in-out infinite;
+}
+/* Las alas de las mariposas de Primavera. */
+@keyframes season-flap {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.62); }
+}
+.season-flap {
+  transform-origin: 0 0;
+  animation: season-flap 1.5s ease-in-out infinite;
+}
+/* El fantasmita de Halloween, que flota. */
+@keyframes season-bob {
+  0%, 100% { transform: translateY(-2.5px); }
+  50% { transform: translateY(2.5px); }
+}
+.season-bob { animation: season-bob 3.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .season-glow, .season-pop, .season-swing { animation: none; }
+  .season-glow, .season-pop, .season-swing, .season-halo, .season-fall, .season-bloom, .season-hatch, .season-leaf, .season-float, .season-flap, .season-bob { animation: none; }
 }

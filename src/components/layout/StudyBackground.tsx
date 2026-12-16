@@ -1,6 +1,6 @@
 "use client";
 
-import { Book, GraduationCap, Pencil, Globe, Lightbulb, Library, Edit3, Compass, Ruler, Calculator, Bookmark, Notebook, Backpack, Brain, Gift, Star, TreePine, Sun, Sparkles, PartyPopper, Wine, Candy, Music, type LucideIcon } from "lucide-react";
+import { Book, GraduationCap, Pencil, Globe, Lightbulb, Library, Edit3, Compass, Ruler, Calculator, Bookmark, Notebook, Backpack, Brain, Gift, Star, TreePine, Sun, Sparkles, PartyPopper, Wine, Candy, Music, Glasses, IceCreamCone, Sailboat, Shell, Waves, Egg, Rabbit, Carrot, Flower, Flower2, Sprout, Leaf, Umbrella, Nut, TreeDeciduous, Wind, BookOpenText, Snowflake, Coffee, MountainSnow, Soup, Flame, Cat, Bird, Ghost, MoonStar, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { useSeason } from "@/components/seasons/useSeason";
 import type { Season } from "@/lib/seasons";
@@ -48,6 +48,39 @@ const EstrellaFugaz = lineIcon(
   <><path d="m15.5 4 1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4Z" /><path d="M10 13 3 20M8 10l-5 3M13 16l-3 5" /></>
 );
 
+// La sombrilla de playa de Verano: el paraguas de lucide tiene mango de lluvia.
+const Sombrilla = lineIcon("Sombrilla", <path d="M3 12a9 9 0 0 1 18 0ZM12 12v9M12 3V2M8 21h8" />);
+
+// Los que tampoco están en lucide, dibujados para el lienzo de las estaciones y de Halloween.
+const GorroDeLana = lineIcon(
+  "GorroDeLana",
+  <>
+    <path d="M4 17c0-7 3-11 8-11s8 4 8 11" />
+    <path d="M4 17h16a1.5 1.5 0 0 1 1.5 1.5v1A1.5 1.5 0 0 1 20 21H4a1.5 1.5 0 0 1-1.5-1.5v-1A1.5 1.5 0 0 1 4 17Z" />
+    <path d="m8 13.5 2-2 2 2 2-2 2 2" />
+    <circle cx={12} cy={4} r={2} />
+  </>
+);
+const Barrilete = lineIcon("Barrilete", <path d="M14 2 21 9 12 15 8 5ZM14 2 12 15M8 5l13 4M12 15c-1 3-4 1-5 4-.6 1.8-2.4 2.4-4 2" />);
+const Mariposa = lineIcon(
+  "Mariposa",
+  <>
+    <path d="M12 8c-1.5-4-5-5.5-8-4.5-1 4 .5 7.5 4 8.5M12 8c1.5-4 5-5.5 8-4.5 1 4-.5 7.5-4 8.5" />
+    <path d="M8 12c-3 .5-4 3-3 6 3 1 6-1 7-4M16 12c3 .5 4 3 3 6-3 1-6-1-7-4M12 7v11" />
+  </>
+);
+const Calabaza = lineIcon(
+  "Calabaza",
+  <>
+    <path d="M12 7c0-2 1-3.5 2.5-4.5M12 7C7 7 3 9.8 3 14s4 7 9 7 9-2.8 9-7-4-7-9-7Z" />
+    <path d="M12 7c-2.6 1.6-3.2 12.4 0 14M12 7c2.6 1.6 3.2 12.4 0 14" />
+  </>
+);
+const Murcielago = lineIcon(
+  "Murcielago",
+  <path d="M12 10.5c-1.2-1.6-2.6-2-3.6-1C7.4 7 4.8 6 2 7c1.6 1.2 2 3 1.6 5.5 1.8-1 3.4-.5 4 1.5 1.4-1.2 3.2-1 4.4 1 1.2-2 3-2.2 4.4-1 .6-2 2.2-2.5 4-1.5C20 10 20.4 8.2 22 7c-2.8-1-5.4 0-6.4 2.5-1-1-2.4-.6-3.6 1Z" />
+);
+
 /** Los catorce lugares del fondo: dónde va cada ícono, su tamaño, su color y cómo flota. */
 const SPOTS = [
   "top-[10%] left-[5%] w-16 h-16 text-primary animate-float-slow",
@@ -77,6 +110,13 @@ const SEASON_ICONS: Partial<Record<Season, BackgroundIcon[]>> = {
   // Corona, estrella fugaz, camello, regalo y el zapatito con pasto; los camellos y
   // los regalos, en los lugares grandes.
   EPIPHANY: [Corona, Camello, Star, Gift, Zapatito, EstrellaFugaz, Corona, Star, Camello, Zapatito, Star, EstrellaFugaz, Gift, Corona],
+  // La playa: la sombrilla y el velero, en los lugares grandes.
+  SUMMER: [Sun, Sombrilla, IceCreamCone, Sailboat, Shell, Waves, Glasses, Sun, Sombrilla, IceCreamCone, Shell, Waves, Sailboat, Sun],
+  EASTER: [Egg, Rabbit, Carrot, Flower, Sun, Sprout, Egg, Carrot, Rabbit, Egg, Sun, Flower, Sprout, Egg],
+  AUTUMN: [Leaf, Umbrella, Nut, TreeDeciduous, Wind, BookOpenText, Leaf, Nut, Leaf, Umbrella, Wind, Leaf, TreeDeciduous, BookOpenText],
+  WINTER: [Snowflake, GorroDeLana, Coffee, MountainSnow, Flame, Cat, Soup, Snowflake, Coffee, Snowflake, Flame, GorroDeLana, Cat, Soup],
+  SPRING: [Flower2, Mariposa, Bird, Barrilete, Sun, Flower, Sprout, Bird, Flower2, Barrilete, Sun, Flower, Mariposa, Sprout],
+  HALLOWEEN: [Ghost, Calabaza, Candy, Cat, MoonStar, Murcielago, Ghost, Candy, Calabaza, Murcielago, MoonStar, Ghost, Calabaza, Candy],
 };
 
 export function StudyBackground() {
