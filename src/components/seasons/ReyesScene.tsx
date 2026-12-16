@@ -27,9 +27,8 @@ const SKY: [number, number, number, number?][] = [
 ];
 
 /**
- * Reyes: los tres en camello, siguiendo la estrella por las dunas. Es el
- * «Lugar libre» de Reyes: va en el banner del alumno y en el saludo del tutor.
- * Lleva su propio cielo, así que sirve sobre fondo claro u oscuro.
+ * Reyes: los tres en camello, siguiendo la estrella por las dunas. Va en el pie
+ * del login y lleva su propio cielo, así que sirve sobre fondo claro u oscuro.
  */
 export function ReyesScene({ width = 380, className = "block rounded-2xl border border-white/10 shadow-2xl" }: { width?: number; className?: string }) {
     const night = `reyes-noche-${useId().replace(/:/g, "")}`;

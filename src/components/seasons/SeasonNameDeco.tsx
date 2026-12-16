@@ -4,15 +4,18 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { Season } from "@/lib/seasons";
 import { useSeason } from "./useSeason";
-import { GOLD, GOLD_EDGE, GREEN, RED, round as r, starPoints } from "./shapes";
+import { BunnyHead, Butterfly, GhostShape, LEAF_COLORS, PlaneLeaf, Snowflake } from "./pieces";
+import { GOLD, GOLD_EDGE, GREEN, RED, SKY, round as r, starPoints } from "./shapes";
 
 /**
- * Espacio «Junto al nombre», el octavo: lo que cuelga del borde de arriba de la
- * barra, al lado del nombre del instituto, en todas las pantallas y para todos.
+ * Espacio «Junto al nombre», el octavo: lo que va al lado del nombre del
+ * instituto, en todas las pantallas y para todos. En Navidad y en Reyes cuelga del
+ * borde de arriba de la barra; en las demás es una sola pieza, quieta y a la altura
+ * del nombre (lo pidió él el 15/12/2026, al ver el sol de Verano).
  *
  * En el celular no entra al lado del nombre (entre la primera palabra y el
  * primer ícono quedan 3 px, medido a 375 de ancho), así que ahí va una sola
- * pieza colgando sobre la esquina de la letra del logo. Lo eligió él el
+ * pieza sobre la esquina de la letra del logo. Lo eligió él el
  * 13/12/2026; el diseño está en el tablero «Junto al nombre» del lienzo.
  *
  * Nada de esto recibe clics, y no se mece si el sistema pide menos movimiento.
@@ -95,6 +98,81 @@ function StarShape({ x, len, outer, ...swing }: Star) {
     );
 }
 
+/** Una pieza quieta: dónde tiene el centro y cuánto mide del centro al borde. */
+interface Still {
+    x: number;
+    y: number;
+    radius: number;
+}
+
+/** El sol de Verano: no cuelga ni se mece; sólo brilla despacio. */
+function SunShape({ x, y, radius }: Still) {
+    const rays = Array.from({ length: 8 }, (_, i) => {
+        const angle = (i * Math.PI) / 4 + Math.PI / 8;
+        const at = (k: number) => `${r(x + Math.cos(angle) * radius * k)} ${r(y + Math.sin(angle) * radius * k)}`;
+        return `M${at(0.7)} L${at(1)}`;
+    });
+    return (
+        <>
+            <circle className="season-glow" cx={x} cy={y} r={r(radius * 1.45)} fill={GOLD} />
+            <path d={rays.join(" ")} fill="none" stroke={GOLD} strokeWidth={r(radius * 0.17)} strokeLinecap="round" />
+            <circle cx={x} cy={y} r={r(radius * 0.55)} fill={GOLD} stroke={GOLD_EDGE} strokeWidth={0.8} />
+            <circle cx={r(x - radius * 0.2)} cy={r(y - radius * 0.2)} r={r(radius * 0.14)} fill="#ffffff" opacity={0.8} />
+        </>
+    );
+}
+
+/** El conejito de Pascuas: las orejas para arriba, así que la cabeza va un poco más abajo. */
+function BunnyShape({ x, y, radius }: Still) {
+    return (
+        <g transform={`translate(${x} ${r(y + radius * 0.36)}) scale(${r(radius / 11.6)})`}>
+            <BunnyHead line="#94a3b8" w={1.1} />
+        </g>
+    );
+}
+
+function LeafShape({ x, y, radius }: Still) {
+    return (
+        <g transform={`translate(${x} ${r(y - radius * 0.04)}) rotate(16) scale(${r(radius / 10.8)})`}>
+            <PlaneLeaf {...LEAF_COLORS[0]} w={1.2} />
+        </g>
+    );
+}
+
+/** El copo de Invierno, que brilla despacio. */
+function FlakeShape({ x, y, radius }: Still) {
+    return (
+        <>
+            <circle className="season-glow" cx={x} cy={y} r={r(radius * 1.35)} fill="#7dd3fc" />
+            <Snowflake x={x} y={y} radius={radius} color={SKY} w={r(radius * 0.17)} />
+        </>
+    );
+}
+
+function ButterflyShape({ x, y, radius }: Still) {
+    return (
+        <g transform={`translate(${x} ${r(y + radius * 0.06)}) rotate(10) scale(${r(radius / 18)})`}>
+            <Butterfly top="#ec4899" bottom={GOLD} />
+        </g>
+    );
+}
+
+/** El fantasmita de Halloween, que brilla despacio. */
+function LittleGhost({ x, y, radius }: Still) {
+    return (
+        <>
+            <circle className="season-glow" cx={x} cy={y} r={r(radius * 1.35)} fill="#a78bfa" />
+            <g transform={`translate(${x} ${y}) rotate(6) scale(${r(radius / 11.4)})`}>
+                <GhostShape w={1.2} />
+            </g>
+        </>
+    );
+}
+
+/** Dónde va la pieza quieta: al lado del nombre, que va centrado en y = 32, y en la esquina del logo. */
+const BY_NAME: Still = { x: 16, y: 32, radius: 11 };
+const ON_CORNER: Still = { x: 10, y: 17, radius: 7.6 };
+
 /**
  * Lo de cada temporada: `name`, el dibujo que va al lado del nombre (desde la
  * tablet), con su ancho; `corner`, la pieza sola de la esquina del logo (en el
@@ -132,6 +210,12 @@ const DECO: Partial<Record<Season, { width: number; name: ReactNode; corner: Rea
         ),
         corner: <StarShape x={8} len={6} outer={6.8} dur={4} delay={0} />,
     },
+    SUMMER: { width: 32, name: <SunShape {...BY_NAME} />, corner: <SunShape {...ON_CORNER} /> },
+    EASTER: { width: 32, name: <BunnyShape {...BY_NAME} />, corner: <BunnyShape {...ON_CORNER} /> },
+    AUTUMN: { width: 32, name: <LeafShape {...BY_NAME} />, corner: <LeafShape {...ON_CORNER} /> },
+    WINTER: { width: 32, name: <FlakeShape {...BY_NAME} />, corner: <FlakeShape {...ON_CORNER} /> },
+    SPRING: { width: 32, name: <ButterflyShape {...BY_NAME} />, corner: <ButterflyShape {...ON_CORNER} /> },
+    HALLOWEEN: { width: 32, name: <LittleGhost {...BY_NAME} />, corner: <LittleGhost {...ON_CORNER} /> },
 };
 
 /** El color de los hilos: el mismo gris que el alambre de la guirnalda. */
@@ -160,8 +244,8 @@ export function SeasonNameDeco({ className }: { className?: string }) {
 }
 
 /**
- * Sobre la esquina de arriba a la derecha del logo, colgando del borde de la
- * barra. Va adentro del cuadrado del logo (que tiene que ser `relative`): en el
+ * Sobre la esquina de arriba a la derecha del logo. El dibujo arranca en el borde
+ * de la barra, de donde cuelga lo que cuelga. Va adentro del cuadrado del logo (que tiene que ser `relative`): en el
  * celular mide 28 px y está a 14 del borde; desde `sm`, 32 y a 16.
  */
 export function SeasonLogoDeco({ className }: { className?: string }) {

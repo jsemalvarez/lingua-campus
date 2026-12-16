@@ -8,7 +8,7 @@ import type { CSSProperties } from "react";
 import { SCHEDULED_LESSON_TOPIC } from "@/lib/practice/draft";
 import { isPlanComplete } from "@/lib/lessonPlan/plan";
 import { cn } from "@/lib/utils";
-import { SEASON_DAYS, SEASON_INFO, seasonTint } from "@/lib/seasons";
+import { SEASON_INFO, seasonDayName, seasonTint } from "@/lib/seasons";
 import { useSeason } from "@/components/seasons/useSeason";
 import { SeasonDrawing } from "@/components/seasons/SeasonSticker";
 
@@ -80,11 +80,10 @@ function dayKey(value: string | Date): string {
 export function WeeklyGridView({ schedules, daysMapping, weekDates, canOpenLessons = false }: WeeklyGridViewProps) {
     const weekDays = [1, 2, 3, 4, 5, 6, 0];
 
-    // En temporada, sus días con nombre propio (Navidad, Año Nuevo) se marcan en
+    // En temporada, sus días con nombre propio (Navidad, Pascua) se marcan en
     // la cabecera, con el dibujito arriba a la derecha (espacio «El día»).
     const season = useSeason();
-    const seasonDays = season ? SEASON_DAYS[season] : undefined;
-    const markOf = (date: string) => seasonDays?.[date.slice(5)];
+    const markOf = (date: string) => (season ? seasonDayName(season, date) : undefined);
     const weekHasMark = weekDates.some((d) => markOf(d));
 
     return (

@@ -1,10 +1,16 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ComponentType } from "react";
 import { Sparkles } from "lucide-react";
 import type { Season } from "@/lib/seasons";
+import { AutumnArt } from "./AutumnArt";
+import { BeachArt } from "./BeachArt";
+import { EasterArt } from "./EasterArt";
+import { HalloweenArt } from "./HalloweenArt";
+import { ReyesArt } from "./ReyesArt";
 import { Burst, Cheers } from "./SeasonFireworks";
-import { ReyesScene } from "./ReyesScene";
+import { SpringArt } from "./SpringArt";
+import { WinterArt } from "./WinterArt";
 
 /**
  * Lo de temporada del banner del alumno, que es siempre oscuro (los colores van
@@ -28,6 +34,36 @@ export const SEASON_PHRASE: Partial<Record<Season, { label: string; en: string; 
         label: "Para Reyes",
         en: "Happy Three Kings' Day!",
         es: "¡Felices Reyes!",
+    },
+    SUMMER: {
+        label: "Para el verano",
+        en: "Summer is here: sun, sea and ice cream!",
+        es: "Llegó el verano: sol, mar y helado.",
+    },
+    EASTER: {
+        label: "Para Pascuas",
+        en: "Let's go on an Easter egg hunt!",
+        es: "¡A buscar huevos de Pascua!",
+    },
+    AUTUMN: {
+        label: "Para el otoño",
+        en: "Autumn is here: golden leaves and a good book!",
+        es: "Llegó el otoño: hojas doradas y un buen libro.",
+    },
+    WINTER: {
+        label: "Para el invierno",
+        en: "Winter is here: scarves, soup and hot chocolate!",
+        es: "Llegó el invierno: bufandas, sopa y chocolate caliente.",
+    },
+    SPRING: {
+        label: "Para la primavera",
+        en: "Spring is in the air!",
+        es: "¡Ya se siente la primavera!",
+    },
+    HALLOWEEN: {
+        label: "Para Halloween",
+        en: "Trick or treat!",
+        es: "¡Dulce o truco!",
     },
 };
 
@@ -71,32 +107,39 @@ function ChristmasArt({ width }: { width: number }) {
 /**
  * Dónde va el dibujo, y con eso su tamaño:
  * - `side`: a la derecha de la tarjeta grande (alumno y tutor), en pantallas anchas;
- * - `below`: debajo de la frase, en el celular: la escena de Reyes, que es apaisada, ocupa todo el ancho;
+ * - `below`: debajo de la frase, en el celular;
  * - `low`: a la derecha de la tarjeta baja (Dirección, Secretaría y profes);
  * - `lowBelow`: debajo del saludo de la tarjeta baja, en el celular.
  */
 export type SeasonArtPlace = "side" | "below" | "low" | "lowBelow";
 
-const CHRISTMAS_WIDTH: Record<SeasonArtPlace, number> = { side: 340, below: 240, low: 230, lowBelow: 180 };
-const REYES_WIDE = "block w-full h-auto rounded-2xl border border-white/10";
-
-const ART: Partial<Record<Season, (place: SeasonArtPlace) => ReactNode>> = {
-    CHRISTMAS: (place) => <ChristmasArt width={CHRISTMAS_WIDTH[place]} />,
-    EPIPHANY: (place) =>
-        place === "side" ? <ReyesScene /> :
-        place === "low" ? <ReyesScene width={428} className="block rounded-2xl border border-white/10 shadow-2xl" /> :
-        <ReyesScene className={REYES_WIDE} />,
+/**
+ * El dibujo de cada temática (340 × 250): uno solo, apoyado en el azul de la
+ * tarjeta, con algo que aparece y se va alrededor. Los paisajes
+ * (`WIDE_SCENES`) van en el pie del login.
+ */
+const CARD_ART: Partial<Record<Season, ComponentType<{ width: number }>>> = {
+    CHRISTMAS: ChristmasArt,
+    EPIPHANY: ReyesArt,
+    SUMMER: BeachArt,
+    EASTER: EasterArt,
+    AUTUMN: AutumnArt,
+    WINTER: WinterArt,
+    SPRING: SpringArt,
+    HALLOWEEN: HalloweenArt,
 };
+
+const CARD_ART_WIDTH: Record<SeasonArtPlace, number> = { side: 340, below: 240, low: 230, lowBelow: 180 };
 
 /** El dibujo del lugar libre de la tarjeta, o `null` si la temporada no tiene. */
 export function SeasonBannerArt({ season, place = "side" }: { season: Season; place?: SeasonArtPlace }) {
-    const Art = ART[season];
-    return Art ? <>{Art(place)}</> : null;
+    const Art = CARD_ART[season];
+    return Art ? <Art width={CARD_ART_WIDTH[place]} /> : null;
 }
 
 /**
  * El dibujo debajo de la frase, sólo en el celular y en pantallas medianas, donde
- * no entra a la derecha. Navidad va centrado; Reyes, a todo el ancho.
+ * no entra a la derecha. Va centrado.
  */
 export function SeasonBelowArt({ season, place = "below", className = "lg:hidden mt-6" }: { season: Season | null; place?: "below" | "lowBelow"; className?: string }) {
     if (!hasSeasonBannerArt(season)) return null;
@@ -108,5 +151,5 @@ export function SeasonBelowArt({ season, place = "below", className = "lg:hidden
 }
 
 export function hasSeasonBannerArt(season: Season | null): season is Season {
-    return !!season && !!ART[season];
+    return !!season && !!CARD_ART[season];
 }

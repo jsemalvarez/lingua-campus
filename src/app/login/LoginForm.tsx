@@ -14,7 +14,9 @@ import { useOnlineStatus } from "@/hooks/use-online-status";
 import { useSeason } from "@/components/seasons/useSeason";
 import { SeasonGarland } from "@/components/seasons/SeasonGarland";
 import { LoginFireworks, Toast } from "@/components/seasons/SeasonFireworks";
-import { ReyesScene } from "@/components/seasons/ReyesScene";
+import { WIDE_SCENES } from "@/components/seasons/wideScenes";
+import { SEASON_HELLO } from "@/components/seasons/SeasonGreeting";
+import { SeasonDrawing } from "@/components/seasons/SeasonSticker";
 
 interface LoginFormProps {
     institute?: {
@@ -32,6 +34,7 @@ export default function LoginForm({ institute }: LoginFormProps) {
     const [showPassword, setShowPassword] = useState(false);
     const router = useRouter();
     const season = useSeason();
+    const FooterScene = season ? WIDE_SCENES[season] : undefined;
 
     const isOnline = useOnlineStatus();
 
@@ -210,16 +213,20 @@ export default function LoginForm({ institute }: LoginFormProps) {
                             ¡Felices fiestas!
                         </p>
                     )}
-                    {season === "EPIPHANY" && (
+                    {season && FooterScene && (
                         <>
                             {/*
-                              * El lugar libre de Reyes: la escena, sólo donde sobra lugar.
+                              * El lugar libre: la escena de la temática, sólo donde sobra lugar.
                               * Suma unos 110 px de alto; en el celular o en una pantalla baja
                               * haría correr la página (y en el celular la tarjeta sube hasta
                               * quedar debajo del botón del tema), así que ahí queda el saludo solo.
                               */}
-                            <ReyesScene width={320} className="hidden [@media(min-width:640px)_and_(min-height:740px)]:block w-full max-w-[320px] h-auto mb-1 rounded-2xl shadow-md" />
-                            <p className="text-sm font-bold text-[#1f7a64] dark:text-primary">¡Felices Reyes!</p>
+                            <FooterScene width={320} className="hidden [@media(min-width:640px)_and_(min-height:740px)]:block w-full max-w-[320px] h-auto mb-1 rounded-2xl shadow-md" />
+                            {/* El dibujito de la temática, el mismo de los títulos, como las copas de Navidad. */}
+                            <p className="flex items-center gap-2 text-sm font-bold text-[#1f7a64] dark:text-primary">
+                                <SeasonDrawing season={season} size={28} />
+                                {SEASON_HELLO[season]}!
+                            </p>
                         </>
                     )}
                     <p className="text-xs font-medium text-muted-foreground">
