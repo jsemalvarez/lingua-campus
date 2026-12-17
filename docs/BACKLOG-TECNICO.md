@@ -4614,11 +4614,11 @@ impaga de otro año.
 1. **La matrícula del año que viene figura en «Próximos pagos»**, como el derecho de examen y las salidas:
    cuánto llevan pagado y cuánto falta.
 2. **Lo que falte pagar pasa a ser deuda el día que empieza el curso** (`Course.startDate`).
-   **A confirmar con Patricia.**
+   **Confirmado el 2026-12-16.**
 3. **Mientras la matrícula no tenga curso, queda como «Pago futuro», sin fecha**, igual que el examen sin
    fecha. La toma al atarse al curso, cuando se inscribe al alumno.
 
-**No se toca código hasta tener esa respuesta.**
+**La regla está definida; falta hacerla.** Lo único sin decidir es con qué año abre el formulario, abajo.
 
 ### Lo que hay que resolver al hacerlo
 
@@ -4702,8 +4702,8 @@ recargo: en esas, el monto del historial no coincide con el del recibo.
 **Queda afuera el adelanto cargado directo como saldo a favor** (`registerAdvanceAction`). Es un ingreso suelto y
 no el pago de una cuota: no sale en el historial ni tiene recibo en el portal. En producción no se usó nunca.
 
-**Está todo definido; falta hacerlo.** No depende de la respuesta de Patricia en [FIN-38](#fin-38), ni lleva
-migración: los pagos ya se guardan uno por uno.
+**Está todo definido; falta hacerlo.** No lleva migración: los pagos ya se guardan uno por
+uno.
 
 **Relacionado.** [FIN-31](#fin-31) (qué dice el recibo), [BUG-16](#bug-16) (quién lo puede descargar),
 [FIN-38](#fin-38).
