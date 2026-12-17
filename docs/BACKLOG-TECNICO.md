@@ -4640,6 +4640,8 @@ impaga de otro año.
 - **Verificado en una copia de prod del 15/12**, con los números anotados antes de mirar: emitir $ 70.000 y cobrar
   $ 30.000 no movió la deuda total; en el portal, «Pago futuro» sin curso, la fecha con curso, pago futuro el día
   anterior y deuda de $ 40.000 el día que empieza.
+- **Verificado en stage el 2026-12-17** (`4788e1a`), con Dirección y una tutora: emitir una matrícula 2027 de $ 70.000 y
+  cobrar $ 30.000 dejó la deuda total igual, en $ 7.953.300, y en el portal salió en «Próximos pagos».
 
 ### Dónde se corrige una matrícula adelantada mal cargada
 
@@ -4755,6 +4757,17 @@ Sin migración: los pagos ya se guardaban uno por uno.
 - **Verificado en una copia de prod del 15/12**, con los números anotados antes de mirar: Dirección, una tutora y un
   alumno adulto, en la compu y en 375 px. Los tres casos salieron: el pago parcial con su recibo, la cuota pagada
   en dos veces y el saldo a favor marcado. Del recibo se comprobaron los datos; el PDF no se abrió.
+- **Verificado en stage el 2026-12-17** (`4788e1a`), con Dirección y una tutora, también en 375 px: los números
+  coincidieron con los anotados antes. El alumno adulto se vio sólo en local.
+
+### Encontrado en stage — 2026-12-17: el historial quedó corto
+
+**«Historial y Recibos» muestra diez renglones y no hay cómo ver el resto.** El tope ya estaba, pero contaba cuotas, y
+ahora cuenta pagos: entran menos meses. La tutora con la que se probó veía antes sus diez cuotas saldadas del año; ahora
+llega hasta agosto, y los recibos de marzo a junio y el de la matrícula 2026 le quedaron afuera.
+
+Medido en stage, sobre 174 tutores con pagos: 127 ya tenían más de diez cuotas saldadas, y 136 tienen más de diez
+pagos. En «Administración», el alumno adulto tiene el mismo tope, de cinco. **Falta resolverlo antes de promover.**
 
 **Relacionado.** [FIN-31](#fin-31) (qué dice el recibo), [BUG-16](#bug-16) (quién lo puede descargar),
 [FIN-38](#fin-38).
