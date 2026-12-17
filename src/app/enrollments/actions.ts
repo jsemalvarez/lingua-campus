@@ -3,7 +3,7 @@
 import prisma from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
+import { INSTITUTE_ADMINS, INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { ENROLLMENT_FEE_MONTH, EXAM_FEE_MONTH } from "@/lib/utils";
 import { finalExamLessonWrites, syncFinalExamLesson } from "@/lib/feeDue";
 import { instituteMonth } from "@/lib/dates";
@@ -217,7 +217,8 @@ export async function createEnrollmentAction(formData: FormData) {
 }
 
 export async function toggleExamRegistrationAction(enrollmentId: string, takesExam: boolean) {
-    const user = await requireRole(INSTITUTE_STAFF);
+    // Emite o saca una cuota: es de Dirección y secretaría, como en la pantalla.
+    const user = await requireRole(INSTITUTE_ADMINS);
     if (!user) return { success: false, error: "Sin permisos" };
 
     try {
@@ -261,7 +262,8 @@ export async function toggleExamRegistrationAction(enrollmentId: string, takesEx
  * la cantidad de sentencias no depende del tamaño del curso.
  */
 export async function setCourseExamRegistrationsAction(courseId: string, takingEnrollmentIds: string[]) {
-    const user = await requireRole(INSTITUTE_STAFF);
+    // Emite o saca una cuota: es de Dirección y secretaría, como en la pantalla.
+    const user = await requireRole(INSTITUTE_ADMINS);
     if (!user) return { success: false, error: "Sin permisos" };
 
     try {
