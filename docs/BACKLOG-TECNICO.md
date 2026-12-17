@@ -268,6 +268,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FIN-37](#fin-37) | P2 · antes de cerrar los cursos | «Finalizar curso» nunca se usó con alumnos, y en diciembre se usa en casi todos | [ ] |
 | [FIN-38](#fin-38) | P2 · antes del 1° de enero | La matrícula del año que viene, como próximo pago hasta que empieza el curso | [x] |
 | [FIN-39](#fin-39) | P2 | En Pagos, el tutor no ve lo que pagó a cuenta | [x] |
+| [FIN-40](#fin-40) | P2 | El monto de una cuota se corrige igual en todas las pantallas, tenga o no pagos | [ ] |
 | [BUG-01](#bug-01) | P1 | El alumno que entra con DNI no puede guardar prácticas | [x] |
 | [BUG-02](#bug-02) | P1 | Borrar una clase con prácticas hechas falla | [x] |
 | [BUG-03](#bug-03) | P1 | Vaciar las frases de una clase ya practicada falla | [x] |
@@ -4651,10 +4652,10 @@ cargarla tampoco sirve, porque la pestaña «Matrícula» rechaza una segunda an
 **Definido por el dueño (2026-12-17): se corrige desde Cobros.** Al elegir la cuota en «Pago de Cuotas Mensuales»,
 van al lado el lápiz y el tacho de Deudores, con las mismas reglas. Sirve también para el derecho de examen. El
 formulario ([`RegisterFeeForm`](../src/app/payments/components/RegisterFeeForm.tsx)) lo usan además las salidas y
-la pantalla «Pagos del examen» que se está haciendo en `feat/pagos-del-examen`: hay que ver qué muestra en cada una.
+la pantalla «Pagos del examen» ([FEAT-38](#feat-38)): hay que ver qué muestra en cada una.
 
-**Falta definir:** qué se puede corregir cuando ya hay algo pagado. Hoy el lápiz no deja cambiar el monto en ese
-caso, y en la matrícula va a ser lo más común. **Falta hacerlo.**
+**Con algo ya pagado también se corrige,** y con la misma regla en todas las pantallas: es [FIN-40](#fin-40), que
+incluye esto. **Falta hacerlo.**
 
 ### Lo que había que resolver al hacerlo
 
@@ -4757,6 +4758,57 @@ Sin migración: los pagos ya se guardaban uno por uno.
 
 **Relacionado.** [FIN-31](#fin-31) (qué dice el recibo), [BUG-16](#bug-16) (quién lo puede descargar),
 [FIN-38](#fin-38).
+
+---
+
+<a id="fin-40"></a>
+## FIN-40 · El monto de una cuota se corrige igual en todas las pantallas, tenga o no pagos · **P2**
+
+**De dónde sale (2026-12-17).** Al definir cómo se corrige una matrícula mal cargada ([FIN-38](#fin-38)), el dueño
+marcó que las acciones tienen que ser consistentes: si una deja cambiar el monto y otra pide anular primero, se
+confunde a quien la usa. La inconsistencia ya está. Con algo pagado, leído en el código:
+
+| Acción | Qué pasa hoy |
+|---|---|
+| Cambiar el precio de una salida (`updateOutingAction`) | Se puede: lo pagado de más va al saldo a favor, lo de menos queda debiendo. Lo muestra antes de guardar |
+| Cambiar el monto en Deudores (`editFeeAmountAction`) | No se puede, y el lápiz desaparece sin explicar por qué |
+| Sacar a un alumno de una salida (`removeOutingParticipantAction`) | Se puede, y pregunta cuánto se le cobra igual |
+| Borrar una cuota en Deudores (`deleteFeeAction`) | No se puede, y el tacho desaparece. El servidor sí lo explica, pero nadie llega a leerlo |
+| Apagar el examen en la ficha (`applyExamRegistration`) | Se apaga, la cuota pagada queda y no avisa |
+| Eliminar una inscripción | No se puede, y lo explica |
+
+### Definido por el dueño — 2026-12-17
+
+1. **La regla depende de qué está mal.** Si es lo que vale la cuota, se corrige el monto, **tenga o no pagos**, y
+   los pagos no se tocan. Si es el cobro (otro importe, otro alumno), se anula el pago.
+2. **Vale en todas las pantallas y para todas las cuotas,** con lo que ya hace Salidas: lo pagado de más va al saldo
+   a favor, lo de menos queda debiendo, y se ve cómo queda antes de guardar. Un descuento no se vuelve saldo.
+3. **Cada cambio queda registrado:** quién, cuándo, de cuánto a cuánto y por qué. Hoy el lápiz no deja rastro.
+
+**Por qué no anular primero.** Deshace un cobro que estaba bien: suma movimientos a la caja, el pago pasa a tener la
+fecha en que se rehace (el cobro no deja elegir otra), la familia ve desaparecer su pago, y cambiar el precio de una
+salida pediría anular los de todos. En la copia del 15/12, 37 de los 182 derechos de examen se pagaron en más de una vez.
+
+**Lo que se acepta.** El recibo que la familia ya tiene dice lo que faltaba con el monto viejo; si lo baja de nuevo,
+sale con el monto corregido. En Salidas ya es así, y el registro permite explicarlo.
+
+### Falta definir
+
+- **Borrar una cuota que ya tiene algo pagado,** y apagar el examen pagado, que es el mismo caso.
+
+### Al hacerlo
+
+- La cuenta ya existe y es de las salidas: `feeAtPrice` ([`outings.ts`](../src/lib/outings.ts)) y `repriceFee`
+  ([`outings/actions.ts`](../src/app/courses/outings/actions.ts)). Se comparte, no se copia.
+- **Lleva una migración aditiva** para el registro, al lado de `FeeDeletion` ([FEAT-10](#feat-10)), que tiene su
+  pantalla en `/payments/deletions` y es sólo de Dirección.
+- Si el monto baja, el alumno usa ese saldo y después el monto vuelve a subir, `takeBackCredit` lo rechaza y
+  nombra las cuotas pagadas con él. En Salidas ya es así.
+- El formulario de Cobros lo usan también las salidas y «Pagos del examen» ([FEAT-38](#feat-38)). En una cuota de
+  salida el lápiz no va: su precio es de la salida.
+
+**Relacionado.** [FIN-38](#fin-38), [FIN-33](#fin-33) (la cuota con pagos anulados), [SEC-03](#sec-03) (el rastro de
+lo borrado), [FEAT-36](#feat-36).
 
 ---
 
