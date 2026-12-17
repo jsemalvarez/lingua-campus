@@ -4628,11 +4628,12 @@ impaga de otro año.
 - **A la consulta que no traiga las dos fechas del curso, `feeStanding` no la deja compilar.** Sin la de inicio,
   toda matrícula quedaría en pago futuro para siempre y nadie se enteraría.
 - **La tarjeta dice «El curso empieza el 08/03/2027»**, no «Vence el»: ese día ya es deuda.
-- **La del que sigue en el mismo curso:** si el año de la matrícula todavía no llegó, es pago futuro aunque el
-  curso ya haya empezado, y va sin fecha. Pasa a deuda el 1° de enero, porque el curso ya está en marcha.
+- **Vale también para las emitidas en lote y para las de un curso del año en curso que todavía no empezó.** La
+  de un año que no llegó nunca es deuda, aunque su curso ya haya empezado; no debería darse, porque la matrícula
+  se ata a cursos que empiezan en su año ([FIN-14](#fin-14)).
 - **«Próximos pagos» va ordenado por fecha**, con lo que no tiene fecha al final.
 - **Al cobrar, la matrícula adelantada no se elige sola**: queda en la lista detrás de las cuotas, como el
-  examen.
+  examen. Hoy ya es así en diciembre; cambia en enero y febrero, cuando antes venía elegida.
 - **La Ayuda** lo cuenta en «Matrícula Anticipada».
 - **Verificado en una copia de prod del 15/12**, con los números anotados antes de mirar: emitir $ 70.000 y cobrar
   $ 30.000 no movió la deuda total; en el portal, «Pago futuro» sin curso, la fecha con curso, pago futuro el día
