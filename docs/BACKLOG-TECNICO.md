@@ -4686,13 +4686,14 @@ recargo: en esas, el monto del historial no coincide con el del recibo.
 1. **«Pagos Recientes» e «Historial y Recibos» muestran un renglón por pago**, también los parciales: la fecha,
    lo que la familia pagó (`Payment.amount`, el total del recibo) y su recibo. El descuento y el recargo no
    van en el renglón: los detalla el recibo. Es lo mismo que se hizo en [BUG-35](#bug-35).
+2. **En el «Detalle de Cuotas», la cuota con algo pagado a cuenta lleva la barra y «Pagado $ X de $ Y»**, como
+   en «Próximos pagos» ([`UpcomingFeesSection`](../src/components/financials/UpcomingFeesSection.tsx)). El
+   número grande sigue siendo lo que falta. La cuota sin ningún pago queda como está.
 
 **No se toca código todavía.**
 
 ### Falta definir
 
-- **El «Detalle de Cuotas»**, cuando la cuota tiene algo pagado a cuenta. La propuesta es que diga «Pagado $ X
-  de $ Y», como «Próximos pagos».
 - **El pago hecho con saldo a favor** (3 en producción). No es plata que entró ese día, pero si no figura, la
   familia no ve cómo se saldó la cuota.
 - **El alumno adulto y el perfil del hijo**: si llevan lo mismo.
