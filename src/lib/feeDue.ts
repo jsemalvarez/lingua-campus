@@ -2,8 +2,9 @@ import { Prisma } from "@prisma/client";
 import { instituteToday } from "@/lib/dates";
 
 /**
- * Cuándo una cuota es deuda. Dos cosas emitidas todavía no lo son: el derecho de
- * examen antes del examen, y la cuota de un mes que no llegó.
+ * Cuándo una cuota es deuda. Lo emitido que todavía no lo es: el derecho de examen
+ * antes del examen, la cuota de una salida antes de la salida, la matrícula antes de
+ * que empiece el curso y la cuota de un mes que no llegó.
  *
  * El derecho de examen:
  *
@@ -45,11 +46,59 @@ export function isUpcomingOutingFee(
 }
 
 /**
+ * La matrícula es un pago futuro hasta que empieza el curso, y **el día que empieza
+ * ya es deuda** (FIN-38). En eso no es como el examen, que es futuro hasta su día
+ * incluido. La del año que viene se paga por adelantado y de a partes; antes pasaba
+ * sola a deuda morosa el 1° de enero, con el curso empezando en marzo.
+ *
+ * - **Sin curso** —la anticipada, que se ata al inscribir al alumno— no hay fecha de
+ *   la que vencer, igual que el examen sin fecha. Tampoco si el curso no la tiene.
+ * - **La de un año que no llegó** no es deuda aunque su curso ya haya empezado: es la
+ *   del que sigue en el mismo curso al año siguiente.
+ */
+export function isUpcomingEnrollmentFee(
+    fee: { type: string; year: number },
+    courseStart: Date | null | undefined,
+    today: Date = instituteToday()
+): boolean {
+    if (fee.type !== "ENROLLMENT") return false;
+    if (!courseStart) return true;
+    return fee.year > today.getUTCFullYear() || courseStart.getTime() > today.getTime();
+}
+
+/**
+ * De una cuota, lo que hace falta para saber cuándo deja de ser un pago futuro. Las
+ * dos fechas del curso son obligatorias a propósito: a la consulta que no las traiga,
+ * la matrícula le daría siempre pago futuro, y así no compila.
+ */
+interface FeeWithDueDate {
+    type: string;
+    month: number;
+    year: number;
+    dueDate: Date | null;
+    enrollment: { course: { examDate: Date | null; startDate: Date | null } } | null;
+}
+
+/**
+ * La fecha que se le muestra a la familia en un pago futuro: el día del examen, el de
+ * la salida o el que empieza el curso. `null` si todavía no hay, y también si la
+ * matrícula del año que viene es de un curso que ya empezó: esa fecha ya pasó.
+ */
+export function upcomingFeeDate(fee: FeeWithDueDate, today: Date = instituteToday()): Date | null {
+    if (fee.type === "OUTING") return fee.dueDate;
+    if (fee.type === "EXAM") return fee.enrollment?.course.examDate ?? null;
+    if (fee.type !== "ENROLLMENT") return null;
+    const start = fee.enrollment?.course.startDate;
+    return start && start.getTime() > today.getTime() ? start : null;
+}
+
+/**
  * Lo mismo que `feeStanding`, como filtro de Prisma: se suma al `where` de una
  * consulta de cuotas para dejar afuera lo que todavía no es deuda.
  *
  * - el derecho de examen que no venció (`UPCOMING`);
  * - la cuota de una salida que todavía no pasó (`UPCOMING`, FEAT-36);
+ * - la matrícula de un curso que no empezó, o sin curso (`UPCOMING`, FIN-38);
  * - la cuota de un mes que todavía no llegó (`LATER`). Patricia puede generar
  *   noviembre y diciembre por adelantado, y eso no es deber noviembre en octubre.
  *
@@ -78,6 +127,16 @@ export function excludeNotYetDueFees(today: Date = instituteToday()): Prisma.Fee
             },
             {
                 NOT: {
+                    type: "ENROLLMENT",
+                    OR: [
+                        { enrollmentId: null },
+                        { year: { gt: currentYear } },
+                        { enrollment: { course: { OR: [{ startDate: null }, { startDate: { gt: today } }] } } }
+                    ]
+                }
+            },
+            {
+                NOT: {
                     OR: [
                         { year: { gt: currentYear } },
                         { year: currentYear, month: { gt: currentMonth } }
@@ -92,9 +151,10 @@ export function excludeNotYetDueFees(today: Date = instituteToday()): Prisma.Fee
  * Dónde cae una cuota impaga en el estado de cuenta que ven las familias y los
  * alumnos adultos:
  *
- * - `UPCOMING`: derecho de examen que todavía no venció, o cuota de una salida que
- *   todavía no pasó. Pago futuro.
- * - `OVERDUE`: de un mes anterior al actual, o de una salida que ya pasó. Deuda.
+ * - `UPCOMING`: derecho de examen que todavía no venció, cuota de una salida que
+ *   todavía no pasó, o matrícula de un curso que todavía no empezó. Pago futuro.
+ * - `OVERDUE`: de un mes anterior al actual, de una salida que ya pasó, o matrícula
+ *   de un curso que ya empezó. Deuda.
  * - `CURRENT`: del mes en curso.
  * - `LATER`: cuota de un mes que todavía no llegó, ya emitida. No es deuda.
  *
@@ -105,17 +165,9 @@ export function excludeNotYetDueFees(today: Date = instituteToday()): Prisma.Fee
  */
 export type FeeStanding = "UPCOMING" | "OVERDUE" | "CURRENT" | "LATER";
 
-export function feeStanding(
-    fee: {
-        type: string;
-        month: number;
-        year: number;
-        dueDate?: Date | null;
-        enrollment?: { course?: { examDate?: Date | null } | null } | null;
-    },
-    today: Date = instituteToday()
-): FeeStanding {
-    if (isUpcomingExamFee(fee, fee.enrollment?.course?.examDate, today)) return "UPCOMING";
+export function feeStanding(fee: FeeWithDueDate, today: Date = instituteToday()): FeeStanding {
+    if (isUpcomingExamFee(fee, fee.enrollment?.course.examDate, today)) return "UPCOMING";
+    if (isUpcomingEnrollmentFee(fee, fee.enrollment?.course.startDate, today)) return "UPCOMING";
     if (fee.type === "OUTING") return isUpcomingOutingFee(fee, today) ? "UPCOMING" : "OVERDUE";
 
     const currentYear = today.getUTCFullYear();
@@ -133,32 +185,26 @@ export function feeStanding(
  * noviembre impago: de los cinco cobros de diciembre hechos del 7 al 19/11, cuatro
  * se anularon (FIN-35).
  *
- * **Lo que todavía no es deuda no se elige solo** —la cuota de un mes que no llegó y
- * el derecho de examen, que se va pagando de a partes—. Si el alumno está al día,
+ * **Lo que todavía no es deuda no se elige solo** —la cuota de un mes que no llegó, el
+ * derecho de examen y la matrícula adelantada, que se van pagando de a partes—. Si el alumno está al día,
  * quien cobra dice qué está cobrando. Dos de esos cuatro cobros anulados se hicieron
  * menos de un minuto después de cobrar noviembre: no era un problema de orden.
  */
-export function orderForCollection<
-    T extends {
-        type: string;
-        month: number;
-        year: number;
-        dueDate?: Date | null;
-        enrollment?: { course?: { examDate?: Date | null } | null } | null;
-    }
->(fees: T[], today: Date = instituteToday()): { fees: T[]; suggested: T | null } {
+export function orderForCollection<T extends FeeWithDueDate>(
+    fees: T[],
+    today: Date = instituteToday()
+): { fees: T[]; suggested: T | null } {
     const rank: Record<FeeStanding, number> = { OVERDUE: 0, CURRENT: 0, LATER: 1, UPCOMING: 2 };
     // Cuándo vence, contado en meses. La cuota, desde que empieza su mes. La matrícula va
     // con mes 0: antes que las cuotas de su año. El derecho de examen también tiene mes 0,
     // pero vence el día del examen: después que la cuota de ese mes. La salida, igual,
-    // el día de la salida.
+    // el día de la salida, y la matrícula adelantada, el día que empieza el curso; si
+    // todavía no tiene curso, cuenta desde enero de su año.
     const due = (fee: T) => {
-        const examDate = fee.type === "EXAM" ? fee.enrollment?.course?.examDate
-            : fee.type === "OUTING" ? fee.dueDate
-            : null;
-        return examDate
-            ? examDate.getUTCFullYear() * 12 + examDate.getUTCMonth() + 1 + examDate.getUTCDate() / 32
-            : fee.year * 12 + fee.month;
+        const date = upcomingFeeDate(fee, today);
+        if (date) return date.getUTCFullYear() * 12 + date.getUTCMonth() + 1 + date.getUTCDate() / 32;
+        const noDate = isUpcomingEnrollmentFee(fee, fee.enrollment?.course.startDate, today);
+        return fee.year * 12 + (noDate ? 1 : fee.month);
     };
 
     const sorted = [...fees].sort(

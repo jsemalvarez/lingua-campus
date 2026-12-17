@@ -6,7 +6,10 @@ import { Navbar } from "@/components/layout/Navbar";
 import { getActiveRole } from "@/lib/roles";
 import { StudentAdministrationView } from "../dashboard/components/StudentAdministrationView";
 import { instituteToday, isMinorStudent } from "@/lib/dates";
-import { feeStanding } from "@/lib/feeDue";
+import { feeStanding, upcomingFeeDate } from "@/lib/feeDue";
+import { paymentRows } from "@/lib/paymentRows";
+import { formatFeeLabel } from "@/lib/utils";
+import { familyCourseName } from "@/lib/courseLabel";
 
 export default async function StudentAdministrationPage() {
     const session = await getServerSession(authOptions);
@@ -32,9 +35,9 @@ export default async function StudentAdministrationPage() {
                 orderBy: [{ year: 'desc' }, { month: 'desc' }],
                 include: {
                     payments: { where: { status: "VALID" } },
-                    // La fecha del examen es el vencimiento del derecho de examen, y el
-                    // nombre va en la etiqueta: la matrícula es por curso (FIN-19).
-                    enrollment: { select: { course: { select: { examDate: true, name: true, level: true } } } },
+                    // Las fechas del examen y del inicio son los vencimientos del derecho de
+                    // examen y de la matrícula, y el nombre va en la etiqueta (FIN-19).
+                    enrollment: { select: { course: { select: { examDate: true, startDate: true, name: true, level: true } } } },
                     // La cuota de una salida se nombra con la salida (FEAT-36).
                     outing: { select: { name: true } }
                 }
@@ -53,6 +56,12 @@ export default async function StudentAdministrationPage() {
     }
 
     const today = instituteToday();
+    const fees = student.fees.map(f => ({
+        ...f,
+        label: formatFeeLabel(f.type, f.month, f.year, f.outing?.name ?? (f.enrollment ? familyCourseName(f.enrollment.course) : null)),
+        standing: feeStanding(f, today),
+        upcomingDate: upcomingFeeDate(f, today)
+    }));
 
     return (
         <div className="min-h-screen bg-background">
@@ -61,7 +70,8 @@ export default async function StudentAdministrationPage() {
                 mismo hoy y la misma regla que el portal de las familias. */}
             <StudentAdministrationView
                 student={student}
-                fees={student.fees.map(f => ({ ...f, standing: feeStanding(f, today) }))}
+                fees={fees}
+                payments={paymentRows(fees, f => ({ label: f.label, studentName: student.name }))}
             />
         </div>
     );
