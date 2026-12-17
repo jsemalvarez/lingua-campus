@@ -1,14 +1,12 @@
 import { redirect } from "next/navigation";
 import { INSTITUTE_ADMINS, requireRole } from "@/lib/authz";
 import prisma from "@/lib/prisma";
-import { Navbar } from "@/components/layout/Navbar";
 import { Card } from "@/components/ui/Card";
-import { DollarSign, Wallet, Calendar, AlertCircle, TrendingUp, ArrowUpRight, ArrowDownLeft, Calculator, Sparkles, Percent, Coins, Trash2 } from "lucide-react";
+import { AlertCircle, TrendingUp, ArrowUpRight, ArrowDownLeft, Calculator, Percent, Coins } from "lucide-react";
 
 import { RegisterIncomesForm } from "./components/RegisterIncomesForm";
 import { RegisterOutgoingsForm } from "./components/RegisterOutgoingsForm";
 import { TransactionTable } from "./components/TransactionTable";
-import { GenerateFeesButton } from "./components/GenerateFeesButton";
 import { CollectionChart } from "./components/CollectionChart";
 import { formatFeeLabel } from "@/lib/utils";
 import { expenseLabel, incomeLabel } from "@/lib/cashCategories";
@@ -19,9 +17,8 @@ import { COLLECTION_GROUPS, COLLECTION_GROUP_LABELS, collectionGroup, collection
 import { DebtChart } from "./components/DebtChart";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
-import { Users, BookOpen, ChevronRight, FileCheck } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { MonthYearSelector } from "./components/MonthYearSelector";
-import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 
 export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
     // Solo ADMIN y SECRETARY pueden ver esta página administrativa
@@ -424,270 +421,198 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     const allTransactions = filteredTransactions.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
     return (
-        <div className="min-h-screen bg-background pb-20">
-            <Navbar currentActiveRole={user.activeRole} />
-
-            <main className="container mx-auto px-4 sm:px-6 py-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight"><SeasonTitle text="Finanzas" /></h1>
-                        <p className="text-muted-foreground mt-1">
-                            Controla los ingresos por cuotas y los egresos de tu instituto en tiempo real.
-                        </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3">
-                        <Link href="/payments/debtors">
-                            <Button variant="outline" className="flex items-center gap-2 border-amber-500/30 text-amber-600 hover:bg-amber-50">
-                                <AlertCircle size={16} />
-                                Ver Deudores
-                            </Button>
-                        </Link>
-                        {/* Quién pagó el examen final y quién no (FEAT-38). La secretaría también
-                            entra: cobra desde ahí, sin ver las sumas. */}
-                        <Link href="/payments/exam">
-                            <Button variant="outline" className="flex items-center gap-2 border-purple-500/30 text-purple-600 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-950/40">
-                                <FileCheck size={16} />
-                                Pagos del examen
-                            </Button>
-                        </Link>
-                        {/* Lo que entró, por forma de pago. Es de la dirección: la
-                            secretaría no ve los totales de la caja. */}
-                        {!isSecretary && (
-                            <Link href={`/payments/collections?year=${currentYear}&month=${currentMonth}`}>
-                                <Button variant="outline" className="flex items-center gap-2 border-emerald-600/40 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40">
-                                    <ArrowUpRight size={16} />
-                                    Ver Cobros
-                                </Button>
-                            </Link>
-                        )}
-                        {/* El detalle de lo que sale, que en esta tabla queda repartido
-                            entre los cobros. La secretaría no ve egresos (SEC-03), así
-                            que tampoco ve el acceso. Ver FEAT-31. */}
-                        {!isSecretary && (
-                            <Link href="/payments/expenses">
-                                <Button variant="outline" className="flex items-center gap-2 border-rose-500/30 text-rose-600 hover:bg-rose-50">
-                                    <ArrowDownLeft size={16} />
-                                    Ver Gastos
-                                </Button>
-                            </Link>
-                        )}
-                        {!isSecretary && (
-                            <Link href="/payments/payroll">
-                                <Button variant="outline" className="flex items-center gap-2 border-indigo-500/30 text-indigo-600 hover:bg-indigo-50">
-                                    <DollarSign size={16} />
-                                    Pago de Sueldos
-                                </Button>
-                            </Link>
-                        )}
-                        {/* Seguimiento de lo que la secretaría dio de baja: es control
-                            del dueño, así que el acceso no se le muestra a ella. La
-                            pantalla lo verifica por su cuenta con `requireRole`. */}
-                        {!isSecretary && (
-                            <Link href="/payments/deletions">
-                                <Button variant="outline" className="flex items-center gap-2 border-rose-500/30 text-rose-600 hover:bg-rose-50">
-                                    <Trash2 size={16} />
-                                    Cuotas Eliminadas
-                                </Button>
-                            </Link>
-                        )}
-                        {!isSecretary && <GenerateFeesButton />}
-
-                    </div>
-                </header>
-
-                {/* Selector de Fecha */}
-                {!isSecretary && (
-                    <div className="flex justify-end mb-4">
-                        <MonthYearSelector currentMonth={currentMonth} currentYear={currentYear} />
-                    </div>
-                )}
-
-                {/* Bloques Estadísticos (KPIs) - Row 1 */}
-                {!isSecretary && (
-                    <div className="grid gap-4 md:grid-cols-3 mb-6 items-stretch">
-                        {primaryStats.map((stat: any, i) => (
-                            <Card key={i} className={`p-6 border-border/40 hover:shadow-md transition-shadow border-l-4 flex flex-col justify-between ${stat.borderColor}`}>
-                                <div className="flex flex-col gap-3">
-                                    <div className={`${stat.bg} ${stat.color} w-fit p-3 rounded-xl`}>
-                                        <stat.icon size={24} />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
-                                        <h3 className="text-2xl font-bold mt-1 tracking-tight">{stat.value}</h3>
-                                    </div>
-                                </div>
-                                {stat.breakdown && (
-                                    <div className="mt-4 pt-3 border-t border-border/40 space-y-1.5">
-                                        {stat.breakdown.map((item: any, idx: number) => (
-                                            <div key={idx} className="flex justify-between items-center text-xs">
-                                                <span className="text-muted-foreground">{item.key}</span>
-                                                <span className="font-semibold text-foreground/80">{item.val}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                                {stat.methods && (
-                                    <div className="mt-3 pt-3 border-t border-border/40 space-y-1.5">
-                                        {stat.methods.map((m: (typeof collectedMethods)[number]) => (
-                                            <Link
-                                                key={m.group}
-                                                href={m.href}
-                                                aria-label={`Ver los cobros de ${m.label.toLowerCase()} de ${monthLabel}`}
-                                                className={`flex justify-between items-center gap-2 min-h-11 px-3 rounded-lg border text-[13px] font-semibold transition-colors ${
-                                                    m.group === "efectivo" ? "border-emerald-600/25 bg-emerald-50/60 text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/30 dark:text-emerald-400"
-                                                    : m.group === "transferencia" ? "border-indigo-600/25 bg-indigo-50/60 text-indigo-700 hover:bg-indigo-50 dark:bg-indigo-950/30 dark:text-indigo-300"
-                                                    : m.group === "otras" ? "border-amber-600/25 bg-amber-50/60 text-amber-700 hover:bg-amber-50 dark:bg-amber-950/30 dark:text-amber-400"
-                                                    : "border-dashed border-zinc-400 text-zinc-700 hover:bg-muted/40 dark:text-zinc-300"
-                                                }`}
-                                            >
-                                                <span>{m.label}</span>
-                                                <span className="flex items-center gap-1.5 text-foreground tabular-nums">
-                                                    {m.val}
-                                                    <ChevronRight size={15} className="text-muted-foreground" />
-                                                </span>
-                                            </Link>
-                                        ))}
-                                    </div>
-                                )}
-                            </Card>
-                        ))}
-                    </div>
-                )}
-
-                {/* Bloques Estadísticos (KPIs) - Row 2 (Adjustments) */}
-                {!isSecretary && (
-                    <div className="grid gap-4 md:grid-cols-2 mb-6">
-                        {adjustmentStats.map((stat: any, i) => (
-                            <Card key={i} className={`p-5 border-border/40 hover:shadow-md transition-shadow border-l-4 ${stat.borderColor}`}>
-                                <div className="flex items-center gap-4">
-                                    <div className={`${stat.bg} ${stat.color} p-3 rounded-xl`}>
-                                        <stat.icon size={22} />
-                                    </div>
-                                    <div>
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{stat.label}</p>
-                                        <h3 className="text-2xl font-bold mt-0.5 tracking-tight">{stat.value}</h3>
-                                        <p className="text-[11px] text-muted-foreground mt-0.5">{stat.description}</p>
-                                    </div>
-                                </div>
-                            </Card>
-                        ))}
-                    </div>
-                )}
-
-                {/* Bloques Estadísticos (KPIs) - Row 3 (Charts & Health) */}
-                {!isSecretary && (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2 mb-8">
-                        {secondaryStats.map((stat: any, i) => (
-                            <Card key={i} className={`p-6 border-border/40 hover:shadow-md transition-shadow border-l-4 ${stat.borderColor}`}>
-                                <div className="h-full flex flex-col justify-between gap-4">
-                                    <div className="flex items-center justify-between">
-                                        <div className={`${stat.bg} ${stat.color} p-2.5 rounded-xl`}>
-                                            <stat.icon size={20} />
-                                        </div>
-                                        <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${stat.badgeColor}`}>{stat.badgeText}</span>
-                                    </div>
-
-                                    <div className="flex justify-between items-end gap-4">
-                                        <div className="flex-1">
-                                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{stat.label}</p>
-
-                                            {stat.chartType === "COLLECTION" ? (
-                                                <div className="mt-2 flex items-stretch font-bold tracking-tight h-8 sm:h-9 select-none text-[10px] sm:text-lg">
-                                                    <div className="flex items-center px-2 sm:px-3 border border-blue-600/50 rounded-l-lg text-emerald-600 bg-transparent">
-                                                        ${feesCollectedThisMonth.toLocaleString("es-AR")}
-                                                    </div>
-                                                    <div className="flex items-center justify-center px-2 bg-muted border-y border-blue-600/50 sm:text-xs text-muted-foreground font-medium">
-                                                        +
-                                                    </div>
-                                                    <div className="flex items-center px-2 sm:px-3 border border-blue-600/50 text-amber-500 bg-transparent">
-                                                        ${Math.max(0, totalToCollect - feesCollectedThisMonth).toLocaleString("es-AR")}
-                                                    </div>
-                                                    <div className="flex items-center justify-center px-2 bg-muted border-y border-blue-600/50 sm:text-xs text-muted-foreground font-medium">
-                                                        =
-                                                    </div>
-                                                    <div className="flex items-center px-3 sm:px-4 bg-blue-600 text-white rounded-r-lg shadow-sm">
-                                                        ${totalToCollect.toLocaleString("es-AR")}
-                                                    </div>
-                                                </div>
-                                            ) : stat.chartType === "DEBT" ? (
-                                                <div className="mt-2 flex items-stretch font-bold tracking-tight h-8 sm:h-9 select-none text-[10px] sm:text-lg">
-                                                    <div className="flex items-center px-2 sm:px-3 border border-rose-500 rounded-l-lg text-rose-600 bg-transparent">
-                                                        ${historicalDebt.toLocaleString("es-AR")}
-                                                    </div>
-                                                    <div className="flex items-center justify-center px-2 bg-muted border-y border-rose-500 sm:text-xs text-muted-foreground font-medium">
-                                                        +
-                                                    </div>
-                                                    <div className="flex items-center px-2 sm:px-3 border border-rose-500 text-amber-500 bg-transparent">
-                                                        ${currentMonthDebt.toLocaleString("es-AR")}
-                                                    </div>
-                                                    <div className="flex items-center justify-center px-2 bg-muted border-y border-rose-500 sm:text-xs text-muted-foreground font-medium">
-                                                        =
-                                                    </div>
-                                                    <div className="flex items-center px-3 sm:px-4 bg-rose-600 text-white rounded-r-lg shadow-sm">
-                                                        ${totalDebt.toLocaleString("es-AR")}
-                                                    </div>
-                                                </div>
-                                            ) : (
-                                                <h3 className={`text-xl font-bold mt-1 tracking-tight ${stat.color}`}>{stat.value}</h3>
-                                            )}
-                                        </div>
-
-                                        {stat.chartType === "COLLECTION" && (
-                                            <div className="w-1/4">
-                                                <CollectionChart
-                                                    totalToCollect={totalToCollect}
-                                                    totalCollected={feesCollectedThisMonth}
-                                                />
-                                            </div>
-                                        )}
-
-                                        {stat.chartType === "DEBT" && (
-                                            <div className="w-1/4">
-                                                <DebtChart
-                                                    historicalDebt={historicalDebt}
-                                                    currentMonthDebt={currentMonthDebt}
-                                                />
-                                            </div>
-                                        )}
-
-                                        {!stat.chartType && (
-                                            <Link href="/payments/debtors">
-                                                <Button variant="ghost" size="sm" className="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50">
-                                                    Ver Detalle
-                                                </Button>
-                                            </Link>
-                                        )}
-                                    </div>
-                                </div>
-                            </Card>
-                        ))}
-                    </div>
-                )}
-
-                <div className="grid gap-6 lg:grid-cols-3 items-start">
-                    {/* Caja FUERTE Izquierda: Formularios para Agregar Dinero / Gastos */}
-                    <div className="lg:col-span-1 space-y-6">
-                        <Card className="p-5 border-border/40 border-l-4 border-l-emerald-500 bg-emerald-500/5">
-                            <RegisterIncomesForm students={students} />
-                        </Card>
-
-                        {!isSecretary && (
-                            <Card className="p-5 border-border/40 border-l-4 border-l-rose-500 bg-rose-500/5">
-                                <RegisterOutgoingsForm employees={employees} />
-                            </Card>
-                        )}
-                    </div>
-
-                    {/* CENTRO-DERECHA: El libro contable de vida (Buscador y Tabla) */}
-                    <TransactionTable 
-                        transactions={allTransactions} 
-                        totalPages={totalPages}
-                        currentPage={currentPage}
-                        searchQuery={searchQuery}
-                    />
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {/* Selector de Fecha */}
+            {!isSecretary && (
+                <div className="mb-4">
+                    <MonthYearSelector currentMonth={currentMonth} currentYear={currentYear} />
                 </div>
-            </main>
+            )}
+
+            {/* Bloques Estadísticos (KPIs) - Row 1 */}
+            {!isSecretary && (
+                <div className="grid gap-4 md:grid-cols-3 mb-6 items-stretch">
+                    {primaryStats.map((stat: any, i) => (
+                        <Card key={i} className={`p-6 border-border/40 hover:shadow-md transition-shadow border-l-4 flex flex-col justify-between ${stat.borderColor}`}>
+                            <div className="flex flex-col gap-3">
+                                <div className={`${stat.bg} ${stat.color} w-fit p-3 rounded-xl`}>
+                                    <stat.icon size={24} />
+                                </div>
+                                <div>
+                                    <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
+                                    <h3 className="text-2xl font-bold mt-1 tracking-tight">{stat.value}</h3>
+                                </div>
+                            </div>
+                            {stat.breakdown && (
+                                <div className="mt-4 pt-3 border-t border-border/40 space-y-1.5">
+                                    {stat.breakdown.map((item: any, idx: number) => (
+                                        <div key={idx} className="flex justify-between items-center text-xs">
+                                            <span className="text-muted-foreground">{item.key}</span>
+                                            <span className="font-semibold text-foreground/80">{item.val}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                            {stat.methods && (
+                                <div className="mt-3 pt-3 border-t border-border/40 space-y-1.5">
+                                    {stat.methods.map((m: (typeof collectedMethods)[number]) => (
+                                        <Link
+                                            key={m.group}
+                                            href={m.href}
+                                            aria-label={`Ver los cobros de ${m.label.toLowerCase()} de ${monthLabel}`}
+                                            className={`flex justify-between items-center gap-2 min-h-11 px-3 rounded-lg border text-[13px] font-semibold transition-colors ${
+                                                m.group === "efectivo" ? "border-emerald-600/25 bg-emerald-50/60 text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/30 dark:text-emerald-400"
+                                                : m.group === "transferencia" ? "border-indigo-600/25 bg-indigo-50/60 text-indigo-700 hover:bg-indigo-50 dark:bg-indigo-950/30 dark:text-indigo-300"
+                                                : m.group === "otras" ? "border-amber-600/25 bg-amber-50/60 text-amber-700 hover:bg-amber-50 dark:bg-amber-950/30 dark:text-amber-400"
+                                                : "border-dashed border-zinc-400 text-zinc-700 hover:bg-muted/40 dark:text-zinc-300"
+                                            }`}
+                                        >
+                                            <span>{m.label}</span>
+                                            <span className="flex items-center gap-1.5 text-foreground tabular-nums">
+                                                {m.val}
+                                                <ChevronRight size={15} className="text-muted-foreground" />
+                                            </span>
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
+                        </Card>
+                    ))}
+                </div>
+            )}
+
+            {/* Bloques Estadísticos (KPIs) - Row 2 (Adjustments) */}
+            {!isSecretary && (
+                <div className="grid gap-4 md:grid-cols-2 mb-6">
+                    {adjustmentStats.map((stat: any, i) => (
+                        <Card key={i} className={`p-5 border-border/40 hover:shadow-md transition-shadow border-l-4 ${stat.borderColor}`}>
+                            <div className="flex items-center gap-4">
+                                <div className={`${stat.bg} ${stat.color} p-3 rounded-xl`}>
+                                    <stat.icon size={22} />
+                                </div>
+                                <div>
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{stat.label}</p>
+                                    <h3 className="text-2xl font-bold mt-0.5 tracking-tight">{stat.value}</h3>
+                                    <p className="text-[11px] text-muted-foreground mt-0.5">{stat.description}</p>
+                                </div>
+                            </div>
+                        </Card>
+                    ))}
+                </div>
+            )}
+
+            {/* Bloques Estadísticos (KPIs) - Row 3 (Charts & Health) */}
+            {!isSecretary && (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2 mb-8">
+                    {secondaryStats.map((stat: any, i) => (
+                        <Card key={i} className={`p-6 border-border/40 hover:shadow-md transition-shadow border-l-4 ${stat.borderColor}`}>
+                            <div className="h-full flex flex-col justify-between gap-4">
+                                <div className="flex items-center justify-between">
+                                    <div className={`${stat.bg} ${stat.color} p-2.5 rounded-xl`}>
+                                        <stat.icon size={20} />
+                                    </div>
+                                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${stat.badgeColor}`}>{stat.badgeText}</span>
+                                </div>
+
+                                <div className="flex justify-between items-end gap-4">
+                                    <div className="flex-1">
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{stat.label}</p>
+
+                                        {stat.chartType === "COLLECTION" ? (
+                                            <div className="mt-2 flex items-stretch font-bold tracking-tight h-8 sm:h-9 select-none text-[10px] sm:text-lg">
+                                                <div className="flex items-center px-2 sm:px-3 border border-blue-600/50 rounded-l-lg text-emerald-600 bg-transparent">
+                                                    ${feesCollectedThisMonth.toLocaleString("es-AR")}
+                                                </div>
+                                                <div className="flex items-center justify-center px-2 bg-muted border-y border-blue-600/50 sm:text-xs text-muted-foreground font-medium">
+                                                    +
+                                                </div>
+                                                <div className="flex items-center px-2 sm:px-3 border border-blue-600/50 text-amber-500 bg-transparent">
+                                                    ${Math.max(0, totalToCollect - feesCollectedThisMonth).toLocaleString("es-AR")}
+                                                </div>
+                                                <div className="flex items-center justify-center px-2 bg-muted border-y border-blue-600/50 sm:text-xs text-muted-foreground font-medium">
+                                                    =
+                                                </div>
+                                                <div className="flex items-center px-3 sm:px-4 bg-blue-600 text-white rounded-r-lg shadow-sm">
+                                                    ${totalToCollect.toLocaleString("es-AR")}
+                                                </div>
+                                            </div>
+                                        ) : stat.chartType === "DEBT" ? (
+                                            <div className="mt-2 flex items-stretch font-bold tracking-tight h-8 sm:h-9 select-none text-[10px] sm:text-lg">
+                                                <div className="flex items-center px-2 sm:px-3 border border-rose-500 rounded-l-lg text-rose-600 bg-transparent">
+                                                    ${historicalDebt.toLocaleString("es-AR")}
+                                                </div>
+                                                <div className="flex items-center justify-center px-2 bg-muted border-y border-rose-500 sm:text-xs text-muted-foreground font-medium">
+                                                    +
+                                                </div>
+                                                <div className="flex items-center px-2 sm:px-3 border border-rose-500 text-amber-500 bg-transparent">
+                                                    ${currentMonthDebt.toLocaleString("es-AR")}
+                                                </div>
+                                                <div className="flex items-center justify-center px-2 bg-muted border-y border-rose-500 sm:text-xs text-muted-foreground font-medium">
+                                                    =
+                                                </div>
+                                                <div className="flex items-center px-3 sm:px-4 bg-rose-600 text-white rounded-r-lg shadow-sm">
+                                                    ${totalDebt.toLocaleString("es-AR")}
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <h3 className={`text-xl font-bold mt-1 tracking-tight ${stat.color}`}>{stat.value}</h3>
+                                        )}
+                                    </div>
+
+                                    {stat.chartType === "COLLECTION" && (
+                                        <div className="w-1/4">
+                                            <CollectionChart
+                                                totalToCollect={totalToCollect}
+                                                totalCollected={feesCollectedThisMonth}
+                                            />
+                                        </div>
+                                    )}
+
+                                    {stat.chartType === "DEBT" && (
+                                        <div className="w-1/4">
+                                            <DebtChart
+                                                historicalDebt={historicalDebt}
+                                                currentMonthDebt={currentMonthDebt}
+                                            />
+                                        </div>
+                                    )}
+
+                                    {!stat.chartType && (
+                                        <Link href="/payments/debtors">
+                                            <Button variant="ghost" size="sm" className="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50">
+                                                Ver Detalle
+                                            </Button>
+                                        </Link>
+                                    )}
+                                </div>
+                            </div>
+                        </Card>
+                    ))}
+                </div>
+            )}
+
+            <div className="grid gap-6 lg:grid-cols-3 items-start">
+                {/* Caja FUERTE Izquierda: Formularios para Agregar Dinero / Gastos */}
+                <div className="lg:col-span-1 space-y-6">
+                    <Card className="p-5 border-border/40 border-l-4 border-l-emerald-500 bg-emerald-500/5">
+                        <RegisterIncomesForm students={students} />
+                    </Card>
+
+                    {!isSecretary && (
+                        <Card className="p-5 border-border/40 border-l-4 border-l-rose-500 bg-rose-500/5">
+                            <RegisterOutgoingsForm employees={employees} />
+                        </Card>
+                    )}
+                </div>
+
+                {/* CENTRO-DERECHA: El libro contable de vida (Buscador y Tabla) */}
+                <TransactionTable 
+                    transactions={allTransactions} 
+                    totalPages={totalPages}
+                    currentPage={currentPage}
+                    searchQuery={searchQuery}
+                />
+            </div>
         </div>
     );
 }

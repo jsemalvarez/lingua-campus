@@ -1,11 +1,9 @@
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
-import { Navbar } from "@/components/layout/Navbar";
 import { requireRole } from "@/lib/authz";
-import { ArrowLeft, Trash2 } from "lucide-react";
-import Link from "next/link";
 import { formatFeeLabel } from "@/lib/utils";
 import { DeletionsClient } from "./DeletionsClient";
+import { SectionHeading } from "../components/SectionHeading";
 
 export default async function FeeDeletionsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
     // Sólo ADMIN, igual que la liquidación de sueldos. La secretaría borra —la
@@ -64,30 +62,13 @@ export default async function FeeDeletionsPage({ searchParams }: { searchParams:
     }));
 
     return (
-        <div className="min-h-screen bg-background pb-20">
-            <Navbar currentActiveRole={user.activeRole} />
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <SectionHeading title="Cuotas Eliminadas">
+                Las deudas que se dieron de baja, con quién las eliminó y por qué. Ya no se le
+                cobran al alumno.
+            </SectionHeading>
 
-            <main className="container mx-auto px-4 sm:px-6 py-8 max-w-5xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <header className="mb-8">
-                    <Link
-                        href="/payments"
-                        className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary transition-colors mb-4"
-                    >
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        Volver a Finanzas
-                    </Link>
-                    <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
-                        <Trash2 className="text-rose-600" size={28} />
-                        Cuotas Eliminadas
-                    </h1>
-                    <p className="text-muted-foreground mt-1">
-                        Las deudas que se dieron de baja, con quién las eliminó y por qué. Ya no se le
-                        cobran al alumno.
-                    </p>
-                </header>
-
-                <DeletionsClient rows={rows} year={year} month={month} />
-            </main>
+            <DeletionsClient rows={rows} year={year} month={month} />
         </div>
     );
 }
