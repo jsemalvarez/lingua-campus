@@ -32,7 +32,6 @@ function getFeeLabel(fee: { type: string; month: number; year: number; outing?: 
     // La salida no tiene curso: se nombra con la salida (FEAT-36).
     return formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name ?? (course ? familyCourseName(course) : null));
 }
-import { ReceiptDownloadButton } from "@/components/financials/ReceiptDownloadButton";
 import { getActiveRole } from "@/lib/roles";
 import { GUARDIAN_SECTIONS, recordActivity } from "@/lib/activity";
 import { formatDate, instituteToday } from "@/lib/dates";
@@ -42,6 +41,7 @@ import { UpcomingFeesSection } from "@/components/financials/UpcomingFeesSection
 import { FeeProgress } from "@/components/financials/FeeProgress";
 import { CreditPaymentTag } from "@/components/financials/CreditPaymentTag";
 import { SeasonTitle } from "@/components/seasons/SeasonSticker";
+import { PaymentHistory } from "./PaymentHistory";
 
 export const dynamic = "force-dynamic";
 
@@ -344,56 +344,7 @@ export default async function GuardianPaymentsPage() {
                 </div>
 
                 {/* BOTTOM: TRANSACTION HISTORY (Full Width) */}
-                <section className="space-y-6 pt-6">
-                    <div className="flex items-center justify-between px-2">
-                        <h3 className="text-2xl font-black tracking-tight flex items-center gap-2">
-                            <Receipt size={24} className="text-emerald-500" /> Historial y Recibos
-                        </h3>
-                    </div>
-
-                    <Card className="p-0 border-y-0 border-r-0 border-l-4 border-l-emerald-500 shadow-2xl bg-card rounded-[2.5rem] overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b border-border/50 text-left bg-muted/30">
-                                        <th className="p-6 text-xs font-black uppercase tracking-widest text-muted-foreground">Alumno / Concepto</th>
-                                        <th className="p-6 text-xs font-black uppercase tracking-widest text-muted-foreground">Fecha de Pago</th>
-                                        <th className="p-6 text-xs font-black uppercase tracking-widest text-muted-foreground text-right">Monto</th>
-                                        <th className="p-6 text-xs font-black uppercase tracking-widest text-muted-foreground text-center">Recibo</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border/30">
-                                    {payments.slice(0, 10).map(payment => (
-                                        <tr key={`hist-row-${payment.id}`} className="hover:bg-muted/10 transition-colors group">
-                                            <td className="p-6">
-                                                <p className="text-[10px] font-bold text-muted-foreground uppercase mb-0.5">{payment.studentName}</p>
-                                                <p className="font-black">{payment.label}</p>
-                                                {payment.withCredit && <CreditPaymentTag />}
-                                            </td>
-                                            <td className="p-6">
-                                                <span className="text-muted-foreground font-medium">{formatDate(payment.date, "moment", "numericFull")}</span>
-                                            </td>
-                                            <td className="p-6 text-right">
-                                                <span className="font-black text-emerald-600">
-                                                    {formatter.format(payment.amount)}
-                                                </span>
-                                            </td>
-                                            <td className="p-6 text-center">
-                                                {payment.withCredit ? <span className="text-muted-foreground">—</span> : (
-                                                    <ReceiptDownloadButton 
-                                                        paymentId={payment.id}
-                                                        variant="ghost" 
-                                                        className="hover:bg-emerald-500/10 text-emerald-600 rounded-xl" 
-                                                    />
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </Card>
-                </section>
+                <PaymentHistory payments={payments} />
 
                 {/* DECORATIVE FOOTER LOGO */}
                 <div className="flex justify-center opacity-10 pb-10">
