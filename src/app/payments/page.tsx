@@ -19,7 +19,7 @@ import { COLLECTION_GROUPS, COLLECTION_GROUP_LABELS, collectionGroup, collection
 import { DebtChart } from "./components/DebtChart";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
-import { Users, BookOpen, ChevronRight } from "lucide-react";
+import { Users, BookOpen, ChevronRight, FileCheck } from "lucide-react";
 import { MonthYearSelector } from "./components/MonthYearSelector";
 import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 
@@ -441,6 +441,14 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                             <Button variant="outline" className="flex items-center gap-2 border-amber-500/30 text-amber-600 hover:bg-amber-50">
                                 <AlertCircle size={16} />
                                 Ver Deudores
+                            </Button>
+                        </Link>
+                        {/* Quién pagó el examen final y quién no (FEAT-38). La secretaría también
+                            entra: cobra desde ahí, sin ver las sumas. */}
+                        <Link href="/payments/exam">
+                            <Button variant="outline" className="flex items-center gap-2 border-purple-500/30 text-purple-600 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-950/40">
+                                <FileCheck size={16} />
+                                Pagos del examen
                             </Button>
                         </Link>
                         {/* Lo que entró, por forma de pago. Es de la dirección: la

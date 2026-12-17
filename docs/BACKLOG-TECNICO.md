@@ -266,8 +266,8 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FIN-35](#fin-35) | P1 | El cobro elige sola la cuota más nueva | [x] |
 | [FIN-36](#fin-36) | P2 | Anular un adelanto no le saca el saldo a favor al alumno | [x] |
 | [FIN-37](#fin-37) | P2 · antes de cerrar los cursos | «Finalizar curso» nunca se usó con alumnos, y en diciembre se usa en casi todos | [ ] |
-| [FIN-38](#fin-38) | P2 · antes del 1° de enero | La matrícula del año que viene, como próximo pago hasta que empieza el curso | [ ] |
-| [FIN-39](#fin-39) | P2 | En Pagos, el tutor no ve lo que pagó a cuenta | [ ] |
+| [FIN-38](#fin-38) | P2 · antes del 1° de enero | La matrícula del año que viene, como próximo pago hasta que empieza el curso | [x] |
+| [FIN-39](#fin-39) | P2 | En Pagos, el tutor no ve lo que pagó a cuenta | [x] |
 | [BUG-01](#bug-01) | P1 | El alumno que entra con DNI no puede guardar prácticas | [x] |
 | [BUG-02](#bug-02) | P1 | Borrar una clase con prácticas hechas falla | [x] |
 | [BUG-03](#bug-03) | P1 | Vaciar las frases de una clase ya practicada falla | [x] |
@@ -349,6 +349,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FEAT-35](#feat-35) | P3 | Preguntarle al campus por el instituto y que conteste con los datos de las pantallas | [ ] |
 | [FEAT-36](#feat-36) | P2 | Salidas: armarlas como un curso, cargar quiénes van y saber quién pagó | [ ] |
 | [FEAT-37](#feat-37) | P2 | Alumnos y tutores ven el nivel del curso, no su nombre interno | [ ] |
+| [FEAT-38](#feat-38) | P2 | Ver por pantalla quién pagó el examen final, quién pagó una parte y quién no | [x] |
 | [ARQ-01](#arq-01) | P2 | Multi-tenancy manual: FK e índices faltantes | [ ] |
 | [ARQ-02](#arq-02) | P2 | Pooling de conexiones Prisma/Supabase | [ ] |
 | [ARQ-03](#arq-03) | P2 | Dominios hardcodeados en `tenant.ts` | [ ] |
@@ -4593,7 +4594,7 @@ curso, que tampoco tiene camino propio).
 **De dónde sale (2026-12-15).** El dueño preguntó cómo ve la familia la matrícula 2027 que se paga por
 adelantado: si se emite de $ 70.000 y pagan $ 30.000, ¿figura como deuda o como pago futuro?
 
-**Hoy, ninguna de las dos.** Leído en el código, igual en prod y en stage; no visto por pantalla:
+**Antes del arreglo, ninguna de las dos.** Leído en el código, igual en prod y en stage:
 
 | Dónde | Matrícula 2027 de $ 70.000 con $ 30.000 pagados |
 |---|---|
@@ -4614,13 +4615,48 @@ impaga de otro año.
 1. **La matrícula del año que viene figura en «Próximos pagos»**, como el derecho de examen y las salidas:
    cuánto llevan pagado y cuánto falta.
 2. **Lo que falte pagar pasa a ser deuda el día que empieza el curso** (`Course.startDate`).
-   **A confirmar con Patricia.**
+   **Confirmado el 2026-12-16.**
 3. **Mientras la matrícula no tenga curso, queda como «Pago futuro», sin fecha**, igual que el examen sin
    fecha. La toma al atarse al curso, cuando se inscribe al alumno.
+4. **En noviembre y diciembre, la pestaña «Matrícula» de Cobros abre con el año que viene ya elegido**; el resto
+   del año, con el año en curso. El otro año sigue en la lista (2026-12-16).
 
-**No se toca código hasta tener esa respuesta.**
+### Hecho — 2026-12-17 · en `feat/pagos-de-la-familia`, verificado por pantalla en local
 
-### Lo que hay que resolver al hacerlo
+- **La regla:** `isUpcomingEnrollmentFee` y `upcomingFeeDate` en [`feeDue.ts`](../src/lib/feeDue.ts), y su
+  espejo en `excludeNotYetDueFees`. Las dos formas se compararon sobre las 2.368 cuotas de la copia en diez
+  fechas, del 16/12/2026 al 01/01/2028: ninguna diferencia.
+- **A la consulta que no traiga las dos fechas del curso, `feeStanding` no la deja compilar.** Sin la de inicio,
+  toda matrícula quedaría en pago futuro para siempre y nadie se enteraría.
+- **La tarjeta dice «El curso empieza el 08/03/2027»**, no «Vence el»: ese día ya es deuda.
+- **Vale también para las emitidas en lote y para las de un curso del año en curso que todavía no empezó.** La
+  de un año que no llegó nunca es deuda, aunque su curso ya haya empezado; no debería darse, porque la matrícula
+  se ata a cursos que empiezan en su año ([FIN-14](#fin-14)).
+- **«Próximos pagos» va ordenado por fecha**, con lo que no tiene fecha al final.
+- **Al cobrar, la matrícula adelantada no se elige sola**: queda en la lista detrás de las cuotas, como el
+  examen. Hoy ya es así en diciembre; cambia en enero y febrero, cuando antes venía elegida.
+- **La Ayuda** lo cuenta en «Matrícula Anticipada».
+- **Verificado en una copia de prod del 15/12**, con los números anotados antes de mirar: emitir $ 70.000 y cobrar
+  $ 30.000 no movió la deuda total; en el portal, «Pago futuro» sin curso, la fecha con curso, pago futuro el día
+  anterior y deuda de $ 40.000 el día que empieza.
+
+### Dónde se corrige una matrícula adelantada mal cargada
+
+**El problema.** El monto de una cuota se cambia, y la cuota se borra,
+sólo desde Deudores ([`PendingFeeActions`](../src/app/payments/debtors/PendingFeeActions.tsx)), y ahí no figura lo
+que todavía no es deuda. Antes la matrícula aparecía el 1° de enero; ahora, el día que empieza el curso. Al derecho
+de examen ya le pasa lo mismo. Mientras tanto, la mal cargada no se puede arreglar desde el campus: volver a
+cargarla tampoco sirve, porque la pestaña «Matrícula» rechaza una segunda anticipada del mismo año.
+
+**Definido por el dueño (2026-12-17): se corrige desde Cobros.** Al elegir la cuota en «Pago de Cuotas Mensuales»,
+van al lado el lápiz y el tacho de Deudores, con las mismas reglas. Sirve también para el derecho de examen. El
+formulario ([`RegisterFeeForm`](../src/app/payments/components/RegisterFeeForm.tsx)) lo usan además las salidas y
+la pantalla «Pagos del examen» que se está haciendo en `feat/pagos-del-examen`: hay que ver qué muestra en cada una.
+
+**Falta definir:** qué se puede corregir cuando ya hay algo pagado. Hoy el lápiz no deja cambiar el monto en ese
+caso, y en la matrícula va a ser lo más común. **Falta hacerlo.**
+
+### Lo que había que resolver al hacerlo
 
 - **De dónde sale la fecha.** La matrícula anticipada nace sin curso y lo recibe cuando se inscribe al alumno
   ([FIN-18](#fin-18)): desde ahí se lee `Course.startDate`, que ya es obligatoria ([FIN-28](#fin-28)). La que
@@ -4630,10 +4666,10 @@ impaga de otro año.
 - **La regla se cambia en un solo lugar pero en dos formas:** `feeStanding` y su espejo como filtro,
   `excludeNotYetDueFees`. Con eso cambian a la vez el portal del tutor, el campus del alumno adulto, Finanzas
   y Deudores. Las consultas que hoy leen sólo `examDate` del curso tienen que leer también `startDate`.
-- **El formulario de matrícula anticipada abre con el año en curso elegido**
-  ([`RegisterEnrollmentFeeForm`](../src/app/payments/components/RegisterEnrollmentFeeForm.tsx)). En diciembre,
-  si no lo cambian a 2027, sale una matrícula 2026 y la familia la ve como «Deuda Morosa» en el momento. Sin
-  decidir.
+- **El año del formulario es sólo el de la pestaña «Matrícula»**
+  ([`RegisterEnrollmentFeeForm`](../src/app/payments/components/RegisterEnrollmentFeeForm.tsx)), que hoy abre
+  siempre con el año en curso. Si en diciembre no lo cambian a 2027, sale una matrícula 2026 y la familia la ve
+  como «Deuda Morosa» en el momento. El cobro de cuotas no pide año: cada cuota de la lista ya lo dice.
 
 **Relacionado.** [FIN-08](#fin-08) (el vencimiento de la cuota), [FIN-15](#fin-15) y [FIN-18](#fin-18) (la
 matrícula anticipada), [FIN-39](#fin-39) (el pago parcial), [FEAT-36](#feat-36) (las salidas, que ya van en
@@ -4647,7 +4683,7 @@ matrícula anticipada), [FIN-39](#fin-39) (el pago parcial), [FEAT-36](#feat-36)
 **De dónde sale (2026-12-15).** Pregunta del dueño, al definir [FIN-38](#fin-38): si un tutor hace un pago
 parcial, ¿no lo puede ver en ningún lado?
 
-**Lo ve, pero no donde lo buscaría.** Leído en el código, no visto por pantalla:
+**Lo veía, pero no donde lo buscaría.** Leído en el código, antes del arreglo:
 
 | Dónde | Qué ve de un pago parcial |
 |---|---|
@@ -4669,16 +4705,55 @@ parcial, ¿no lo puede ver en ningún lado?
 solo recibo, aunque se haya pagado en varias veces. La consulta trae los pagos sin orden, así que tampoco es
 seguro cuál.
 
+**Y ese renglón no dice lo que la familia pagó.** Muestra `Fee.paidAmount`, que es lo descontado de la cuota:
+lo que entró, más el descuento y menos el recargo. Una cuota de $ 72.000 pagada con $ 7.200 de descuento
+figura en $ 72.000, y el recibo y la transferencia dicen $ 64.800.
+
 **El alumno adulto está igual** en Administración
 ([`StudentAdministrationView.tsx`](../src/app/dashboard/components/StudentAdministrationView.tsx)), y no
 tiene perfil donde mirar.
 
 **Medido en producción el 2026-12-15:** 8 cuotas a medio pagar (6 exámenes y 2 mensuales) y 61 saldadas en
-más de un pago (34 exámenes y 27 mensuales).
+más de un pago (34 exámenes y 27 mensuales). De las 2.176 saldadas con algún pago, 1.200 tienen descuento o
+recargo: en esas, el monto del historial no coincide con el del recibo.
 
-**Sin decidir.** La propuesta es que «Pagos Recientes» e «Historial y Recibos» muestren **pagos** y no cuotas
-saldadas —un renglón por pago, con su fecha, su monto y su recibo—, que es lo que se hizo en
-[BUG-35](#bug-35); y que el «Detalle de Cuotas» diga «Pagado $ X de $ Y» cuando hay algo a cuenta.
+### Definido por el dueño — 2026-12-16
+
+1. **«Pagos Recientes» e «Historial y Recibos» muestran un renglón por pago**, también los parciales: la fecha,
+   lo que la familia pagó (`Payment.amount`, el total del recibo) y su recibo. El descuento y el recargo no
+   van en el renglón: los detalla el recibo. Es lo mismo que se hizo en [BUG-35](#bug-35).
+2. **En el «Detalle de Cuotas», la cuota con algo pagado a cuenta lleva la barra y «Pagado $ X de $ Y»**, como
+   en «Próximos pagos» ([`UpcomingFeesSection`](../src/components/financials/UpcomingFeesSection.tsx)). El
+   número grande sigue siendo lo que falta. La cuota sin ningún pago queda como está.
+3. **El pago hecho con saldo a favor va como un renglón más, marcado «Con saldo a favor» y sin recibo.** La
+   plata ya tiene el suyo: el del pago que sobró, que dice «A saldo a favor del alumno». Hay tres en producción;
+   sin el renglón, la familia vería un pago chico para una cuota entera.
+4. **El alumno adulto, en Administración, lleva lo mismo:** un renglón por pago, la barra y el saldo a favor
+   marcado.
+5. **El perfil del hijo también:** «Últimos Pagos Registrados» muestra los últimos cinco **pagos**, cada uno con
+   su fecha y su recibo, y ya no mira las últimas cinco cuotas emitidas. La pantalla la usan también Dirección y
+   Secretaría y cambia para todos. El tutor ve el nivel ([`familyCourseName`](../src/lib/courseLabel.ts),
+   [FEAT-37](#feat-37)); el personal sigue con el nombre del curso.
+
+**Queda afuera el adelanto cargado directo como saldo a favor** (`registerAdvanceAction`). Es un ingreso suelto y
+no el pago de una cuota: no sale en el historial ni tiene recibo en el portal. En producción no se usó nunca.
+
+### Hecho — 2026-12-17 · en `feat/pagos-de-la-familia`, verificado por pantalla en local
+
+Sin migración: los pagos ya se guardaban uno por uno.
+
+- **Los renglones** salen de [`paymentRows.ts`](../src/lib/paymentRows.ts), para el tutor y para el adulto; la
+  barra, de [`FeeProgress`](../src/components/financials/FeeProgress.tsx), la misma que usa «Próximos pagos»; la
+  marca, de [`CreditPaymentTag`](../src/components/financials/CreditPaymentTag.tsx).
+- **En «Historial y Recibos» se sacó la columna que decía «PAGADO»**: cada renglón es un pago.
+- **El perfil** consulta los pagos y no las cuotas. El curso que ve el tutor, en la tarjeta y en los pagos, es el
+  nivel.
+- **De paso, en el celular:** la página se ensanchaba a 476 px en una pantalla de 375 y los montos quedaban
+  cortados, en Pagos y en Administración. Ya estaba en producción. La tarjeta de cuota del adulto quedó acomodada
+  como la del tutor, y en «Pagos Recientes» el nombre de lo que se pagó se lee entero.
+- **Verificado en una copia de prod del 15/12**, con los números anotados antes de mirar: Dirección, una tutora y un
+  alumno adulto, en la compu y en 375 px. Los tres casos salieron: el pago parcial con su recibo, la cuota pagada
+  en dos veces y el saldo a favor marcado. Del recibo se comprobaron los datos; el PDF no se abrió.
 
 **Relacionado.** [FIN-31](#fin-31) (qué dice el recibo), [BUG-16](#bug-16) (quién lo puede descargar),
 [FIN-38](#fin-38).
@@ -11289,6 +11364,54 @@ Children 3». Para la familia es lo correcto; para adentro sigue el nombre.
 **En prod falta corregir «Adolesnts 1»** desde Niveles, una vez promovido esto. En la copia ya está corregido.
 
 **Relacionado.** [FIN-19](#fin-19) (la etiqueta de la cuota), [FIN-33](#fin-33) (el curso en el recibo).
+
+---
+
+<a id="feat-38"></a>
+## FEAT-38 · Ver por pantalla quién pagó el examen final, quién pagó una parte y quién no · **P2**
+
+**Pedido del dueño (2026-12-16).** Saber quién pagó el examen final, quién debe una parte y quién no pagó.
+Se armó primero en un Excel, sacado de la base de producción, porque el campus no lo mostraba junto: había
+que entrar curso por curso o alumno por alumno, y Deudores lo lista recién después del día del examen.
+
+### Hecho — 2026-12-17 · `5dd35b5`, verificado por pantalla en una copia local
+
+**Estado: resuelto; falta subirlo a stage y promoverlo.** El lienzo se aprobó el mismo día, antes del código.
+
+- **La pantalla:** [`/payments/exam`](../src/app/payments/exam/page.tsx), con el botón **«Pagos del examen»**
+  en Finanzas. Va en Finanzas y con ese nombre a propósito: en Cursos ya está «Examen final», que es donde
+  se carga, y dos botones iguales confundían. El examen se sigue cargando como siempre.
+- **Por curso**, un círculo por alumno —lleno pagó, a medias pagó una parte, vacío no pagó—, y las mismas
+  personas en tres listas. Desde cada renglón se cobra con el formulario de siempre
+  ([`RegisterFeeForm`](../src/app/payments/components/RegisterFeeForm.tsx)), como en las salidas
+  ([FEAT-36](#feat-36)).
+- **«Sin cargar»:** los cursos con precio de examen y nadie anotado. El curso que todavía no empezó no está:
+  rinde el examen del año que viene.
+- **«A revisar»:** los que dejaron el curso con el examen impago, que no suman en «Falta cobrar», y los que
+  cursan sin tenerlo cargado. Se resuelven desde la ficha del alumno.
+- **La secretaría no ve sumas** (decidido por el dueño el 17/12): ni lo cobrado, ni lo que falta, ni el total
+  de cada curso. Ve lo que debe cada alumno, para cobrarle. El servidor no le manda los totales.
+- **El año es el del último examen emitido**, no el del calendario: en enero se sigue viendo lo que quedó
+  impago de diciembre, hasta que se cargue el siguiente.
+
+**De paso, un permiso.** Anotar o sacar a un alumno del examen emite o borra una cuota, y las dos acciones
+([`enrollments/actions.ts`](../src/app/enrollments/actions.ts)) le aceptaban el pedido a un docente, aunque
+la pantalla no se lo ofreciera. Ahora piden Dirección o secretaría. Inscribir a un alumno en un curso sigue
+abierto al docente: no se tocó.
+
+**Verificación**, con lo esperado anotado antes, sobre el backup de producción del 15/12:
+
+| | Predicho | |
+|---|---|---|
+| Dirección | 174 alumnos de 25 cursos; $ 8.613.000 cobrados y $ 1.552.000 de 29 alumnos por cobrar | Coincidió, y curso por curso |
+| Cobrar los $ 25.000 que faltaban en Children 4 TM | $ 8.638.000 y $ 1.527.000 de 28; el curso pasa a «Completos» | Coincidió, sin recargar |
+| Un curso sin cargar, dos fechas y un descuento de $ 30.000 | 169 de 24 cursos, $ 8.358.000 cobrados, «14 al 18/12» | Coincidió |
+| Secretaría | Sin sumas, tampoco en lo que manda el servidor; puede anotar al examen | Coincidió |
+| Docente | No entra; con una pestaña vieja de Dirección, «Sin permisos» y la base igual | Coincidió |
+
+También en el celular (390 px, sin desborde) y en claro y oscuro.
+
+**Relacionado.** [FIN-17](#fin-17) (un examen por año), [FIN-13](#fin-13) (el descuento aparte de la plata).
 
 ---
 
