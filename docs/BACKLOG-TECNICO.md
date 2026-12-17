@@ -4770,7 +4770,7 @@ llega hasta agosto, y los recibos de marzo a junio y el de la matrícula 2026 le
 Medido en stage, sobre 174 tutores con pagos: 127 ya tenían más de diez cuotas saldadas, y 136 tienen más de diez
 pagos. En «Administración», el alumno adulto tiene el mismo tope, de cinco.
 
-**Resuelto el mismo día** (`5cc5c65`, en `feat/pagos-de-la-familia`; falta pasarlo a stage y promover). El dueño eligió
+**Resuelto el mismo día** (`5cc5c65`, en stage desde el 2026-12-17 con `2556e80`; falta promover). El dueño eligió
 páginas, como en Movimientos, y no un botón que traiga todo: con cincuenta pagos la pantalla se hacía interminable.
 
 - Debajo del último renglón, «Anterior», «Página 1 de 2» y «Siguiente»: de a diez el tutor, de a cinco el alumno
@@ -4778,7 +4778,8 @@ páginas, como en Movimientos, y no un botón que traiga todo: con cincuenta pag
 - La tarjeta del alumno adulto pasa de «Pagos Recientes» a «Historial y Recibos»: ya no muestra sólo los últimos.
 - **En el celular, la tabla del tutor pasa a lista**, como en Movimientos. Antes el monto quedaba cortado y el recibo,
   fuera de la pantalla, había que deslizar para encontrarlo. Ya estaba así en producción.
-- Verificado en la copia local con una tutora (15 pagos) y un alumno adulto (9), en la compu y en el celular. Los
+- Verificado en la copia local con una tutora (15 pagos) y un alumno adulto (9), en la compu y en el celular, y en
+  stage con la tutora: están los cinco recibos que faltaban. La descarga del PDF no se probó. Los
   botones van en `PaymentPager.tsx`, compartidos por las dos pantallas.
 
 **Relacionado.** [FIN-31](#fin-31) (qué dice el recibo), [BUG-16](#bug-16) (quién lo puede descargar),
