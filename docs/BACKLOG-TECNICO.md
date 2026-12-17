@@ -349,6 +349,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FEAT-35](#feat-35) | P3 | Preguntarle al campus por el instituto y que conteste con los datos de las pantallas | [ ] |
 | [FEAT-36](#feat-36) | P2 | Salidas: armarlas como un curso, cargar quiénes van y saber quién pagó | [ ] |
 | [FEAT-37](#feat-37) | P2 | Alumnos y tutores ven el nivel del curso, no su nombre interno | [ ] |
+| [FEAT-38](#feat-38) | P2 | Ver por pantalla quién pagó el examen final, quién pagó una parte y quién no | [x] |
 | [ARQ-01](#arq-01) | P2 | Multi-tenancy manual: FK e índices faltantes | [ ] |
 | [ARQ-02](#arq-02) | P2 | Pooling de conexiones Prisma/Supabase | [ ] |
 | [ARQ-03](#arq-03) | P2 | Dominios hardcodeados en `tenant.ts` | [ ] |
@@ -11363,6 +11364,54 @@ Children 3». Para la familia es lo correcto; para adentro sigue el nombre.
 **En prod falta corregir «Adolesnts 1»** desde Niveles, una vez promovido esto. En la copia ya está corregido.
 
 **Relacionado.** [FIN-19](#fin-19) (la etiqueta de la cuota), [FIN-33](#fin-33) (el curso en el recibo).
+
+---
+
+<a id="feat-38"></a>
+## FEAT-38 · Ver por pantalla quién pagó el examen final, quién pagó una parte y quién no · **P2**
+
+**Pedido del dueño (2026-12-16).** Saber quién pagó el examen final, quién debe una parte y quién no pagó.
+Se armó primero en un Excel, sacado de la base de producción, porque el campus no lo mostraba junto: había
+que entrar curso por curso o alumno por alumno, y Deudores lo lista recién después del día del examen.
+
+### Hecho — 2026-12-17 · `5dd35b5`, verificado por pantalla en una copia local
+
+**Estado: resuelto; falta subirlo a stage y promoverlo.** El lienzo se aprobó el mismo día, antes del código.
+
+- **La pantalla:** [`/payments/exam`](../src/app/payments/exam/page.tsx), con el botón **«Pagos del examen»**
+  en Finanzas. Va en Finanzas y con ese nombre a propósito: en Cursos ya está «Examen final», que es donde
+  se carga, y dos botones iguales confundían. El examen se sigue cargando como siempre.
+- **Por curso**, un círculo por alumno —lleno pagó, a medias pagó una parte, vacío no pagó—, y las mismas
+  personas en tres listas. Desde cada renglón se cobra con el formulario de siempre
+  ([`RegisterFeeForm`](../src/app/payments/components/RegisterFeeForm.tsx)), como en las salidas
+  ([FEAT-36](#feat-36)).
+- **«Sin cargar»:** los cursos con precio de examen y nadie anotado. El curso que todavía no empezó no está:
+  rinde el examen del año que viene.
+- **«A revisar»:** los que dejaron el curso con el examen impago, que no suman en «Falta cobrar», y los que
+  cursan sin tenerlo cargado. Se resuelven desde la ficha del alumno.
+- **La secretaría no ve sumas** (decidido por el dueño el 17/12): ni lo cobrado, ni lo que falta, ni el total
+  de cada curso. Ve lo que debe cada alumno, para cobrarle. El servidor no le manda los totales.
+- **El año es el del último examen emitido**, no el del calendario: en enero se sigue viendo lo que quedó
+  impago de diciembre, hasta que se cargue el siguiente.
+
+**De paso, un permiso.** Anotar o sacar a un alumno del examen emite o borra una cuota, y las dos acciones
+([`enrollments/actions.ts`](../src/app/enrollments/actions.ts)) le aceptaban el pedido a un docente, aunque
+la pantalla no se lo ofreciera. Ahora piden Dirección o secretaría. Inscribir a un alumno en un curso sigue
+abierto al docente: no se tocó.
+
+**Verificación**, con lo esperado anotado antes, sobre el backup de producción del 15/12:
+
+| | Predicho | |
+|---|---|---|
+| Dirección | 174 alumnos de 25 cursos; $ 8.613.000 cobrados y $ 1.552.000 de 29 alumnos por cobrar | Coincidió, y curso por curso |
+| Cobrar los $ 25.000 que faltaban en Children 4 TM | $ 8.638.000 y $ 1.527.000 de 28; el curso pasa a «Completos» | Coincidió, sin recargar |
+| Un curso sin cargar, dos fechas y un descuento de $ 30.000 | 169 de 24 cursos, $ 8.358.000 cobrados, «14 al 18/12» | Coincidió |
+| Secretaría | Sin sumas, tampoco en lo que manda el servidor; puede anotar al examen | Coincidió |
+| Docente | No entra; con una pestaña vieja de Dirección, «Sin permisos» y la base igual | Coincidió |
+
+También en el celular (390 px, sin desborde) y en claro y oscuro.
+
+**Relacionado.** [FIN-17](#fin-17) (un examen por año), [FIN-13](#fin-13) (el descuento aparte de la plata).
 
 ---
 
