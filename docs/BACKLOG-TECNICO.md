@@ -11519,7 +11519,9 @@ para recién ahí ir a otra.
 
 ### Hecho — 2026-12-17 · `6277c29`, verificado por pantalla en una copia local
 
-**Estado: en `stage` local, sin subir.** El lienzo se aprobó el mismo día, antes del código.
+**Estado: en stage desde el 2026-12-17 (`935541e`), vista ahí como Dirección; falta promover.** Las siete secciones
+abren, la barra responde al instante y los importes son los de su base. «Generar cuotas» se miró sin emitir. El lienzo
+se aprobó el mismo día, antes del código.
 
 - **La barra** ([`FinanceSections`](../src/app/payments/components/FinanceSections.tsx)): Resumen, Deudores, Examen,
   Cobros, Gastos, Sueldos y Eliminadas, en el mismo lugar en todas las pantallas y con la actual marcada. Reemplaza
