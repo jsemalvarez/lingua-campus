@@ -351,6 +351,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FEAT-36](#feat-36) | P2 | Salidas: armarlas como un curso, cargar quiénes van y saber quién pagó | [ ] |
 | [FEAT-37](#feat-37) | P2 | Alumnos y tutores ven el nivel del curso, no su nombre interno | [ ] |
 | [FEAT-38](#feat-38) | P2 | Ver por pantalla quién pagó el examen final, quién pagó una parte y quién no | [x] |
+| [FEAT-39](#feat-39) | P2 | Finanzas: una barra de secciones en lugar de los botones, y un solo «Generar cuotas» | [x] |
 | [ARQ-01](#arq-01) | P2 | Multi-tenancy manual: FK e índices faltantes | [ ] |
 | [ARQ-02](#arq-02) | P2 | Pooling de conexiones Prisma/Supabase | [ ] |
 | [ARQ-03](#arq-03) | P2 | Dominios hardcodeados en `tenant.ts` | [ ] |
@@ -11505,6 +11506,50 @@ abierto al docente: no se tocó.
 También en el celular (390 px, sin desborde) y en claro y oscuro.
 
 **Relacionado.** [FIN-17](#fin-17) (un examen por año), [FIN-13](#fin-13) (el descuento aparte de la plata).
+
+---
+
+<a id="feat-39"></a>
+## FEAT-39 · Finanzas: una barra de secciones en lugar de los botones, y un solo «Generar cuotas» · **P2**
+
+**Pedido del dueño (2026-12-17).** El encabezado de Finanzas había juntado una fila de botones del mismo peso: los que
+llevan a otra pantalla, mezclados con los que emiten plata. Desde cada pantalla se volvía con «Volver a Finanzas»
+para recién ahí ir a otra.
+
+### Hecho — 2026-12-17 · `6277c29`, verificado por pantalla en una copia local
+
+**Estado: en `stage` local, sin subir.** El lienzo se aprobó el mismo día, antes del código.
+
+- **La barra** ([`FinanceSections`](../src/app/payments/components/FinanceSections.tsx)): Resumen, Deudores, Examen,
+  Cobros, Gastos, Sueldos y Eliminadas, en el mismo lugar en todas las pantallas y con la actual marcada. Reemplaza
+  a los botones y al «Volver a Finanzas». Vive en el [`layout`](../src/app/payments/layout.tsx) del módulo, así que
+  al cambiar de sección no se vuelve a dibujar. En el celular es un renglón que se desliza.
+- **La secretaría** ve Resumen, Deudores y Examen. La barra ofrece, no autoriza: cada página sigue con su
+  `requireRole`. No cambió ningún permiso ni ningún número.
+- **«Generar cuotas»** ([`GenerateFeesButton`](../src/app/payments/components/GenerateFeesButton.tsx)) es uno solo,
+  con el mes o la matrícula adentro. Dice cuántas va a emitir **antes** de apretar —en la matrícula, a cuántas
+  inscripciones alcanza—, y eso ocupa el lugar de la ventana de confirmación. **Sin conteo no se emite**: mientras cuenta, o si falla, el botón queda frenado. Siguen los avisos
+  de [FIN-14](#fin-14), [FIN-16](#fin-16), [FIN-22](#fin-22) y [FIN-29](#fin-29).
+- **Un solo selector de mes** en el Resumen, el de las métricas. Antes había otro al lado, el de emitir, y se
+  confundían. Cobros se abre en el mes que se está mirando.
+- **Todas las secciones usan el ancho completo**, como el Resumen y Sueldos; las otras eran más angostas.
+
+**Verificación**, sobre el backup de producción del 15/12:
+
+| | Predicho | |
+|---|---|---|
+| Cinco cuotas de diciembre borradas a propósito | «Va a emitir 5 cuotas», y se emiten 5 por los mismos importes; 194 en total | Coincidió |
+| Una sola; diciembre completo; abril de 2027 | «Generar 1 cuota»; frenado; «todavía no empezó» | Coincidió |
+| Matrículas | 1 inscripción de 2027 y 192 de 2026 | Coincidió |
+| Sin red al contar | No deja emitir y ofrece «Probar de nuevo» | Coincidió |
+| Secretaría | Tres secciones, sin «Generar cuotas» ni métricas; las cuatro de Dirección la devuelven al inicio | Coincidió |
+
+También en 390, 768, 1024 y 1280 px, en claro y oscuro, y con la versión compilada.
+
+**Se vio de paso y no se tocó**, porque ya estaba: en el celular, Sueldos corta el renglón del período y el borde
+derecho de cada docente; y a 1024 px el gráfico de mora del Resumen se pasa 15 px del ancho.
+
+**Relacionado.** [FEAT-38](#feat-38) (la sección Examen), [FIN-14](#fin-14) (las dos emisiones).
 
 ---
 
