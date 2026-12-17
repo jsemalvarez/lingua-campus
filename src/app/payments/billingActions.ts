@@ -308,7 +308,7 @@ export async function getDebtorsReportAction() {
                         month: { lte: instituteMonth().month }
                     }
                 ],
-                // El derecho de examen vence con el examen, no con el mes 0.
+                // El derecho de examen y la matrícula no vencen con el mes 0 (`feeDue.ts`).
                 ...excludeNotYetDueFees(),
                 // La deuda del eliminado no aparece en Deudores ni suma en
                 // Finanzas; sus pagos sí (ARQ-20). La cuota no se toca: si

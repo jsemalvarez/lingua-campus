@@ -1,20 +1,31 @@
 import { Card } from "@/components/ui/Card";
 import { CalendarClock } from "lucide-react";
+import { formatDate } from "@/lib/dates";
+import { FeeProgress } from "./FeeProgress";
 
 export interface UpcomingFee {
     id: string;
+    type: string;
     label: string;
     studentName?: string;
     originalAmount: number;
     paidAmount: number;
-    /** El día del examen o de la salida; null si el curso todavía no tiene cargada la del examen. */
+    /** El día del examen, el de la salida o el que empieza el curso; null si todavía no hay (`upcomingFeeDate`). */
     dueDate: Date | null;
+}
+
+function dueText(fee: UpcomingFee): string {
+    if (!fee.dueDate) return "Pago futuro";
+    const date = formatDate(fee.dueDate, "day", "numericFull");
+    // «Vence el» diría que ese día todavía está a tiempo, y la matrícula es deuda desde
+    // el día que empieza el curso (FIN-38).
+    return fee.type === "ENROLLMENT" ? `El curso empieza el ${date}` : `Vence el ${date}`;
 }
 
 /**
  * Los pagos que todavía no vencen, fuera de la deuda: el derecho de examen antes
- * del examen y la cuota de una salida antes de la salida (FEAT-36). Se van pagando
- * de a partes, así que lo que importa ver es cuánto llevan y cuándo vence.
+ * del examen, la cuota de una salida antes de la salida (FEAT-36) y la matrícula
+ * antes de que empiece el curso (FIN-38). Se van pagando de a partes, así que lo que importa ver es cuánto llevan y cuándo vence.
  *
  * No usa hooks: lo arman tanto el portal de las familias (servidor) como el
  * estado de cuenta del alumno adulto (cliente).
@@ -23,9 +34,10 @@ export function UpcomingFeesSection({ fees }: { fees: UpcomingFee[] }) {
     if (fees.length === 0) return null;
 
     const formatter = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
-    // La fecha llega a medianoche UTC: leída en hora de Argentina caería el día
-    // anterior, así que se arma desde el texto ISO.
-    const formatDate = (d: Date) => new Date(d).toISOString().slice(0, 10).split("-").reverse().join("/");
+    // Primero lo que vence antes; lo que todavía no tiene fecha, al final.
+    const byDate = [...fees].sort(
+        (a, b) => (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity) || 0
+    );
 
     return (
         <section className="space-y-4">
@@ -38,11 +50,8 @@ export function UpcomingFeesSection({ fees }: { fees: UpcomingFee[] }) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {fees.map(fee => {
+                {byDate.map(fee => {
                     const remaining = Math.max(0, fee.originalAmount - fee.paidAmount);
-                    const progress = fee.originalAmount > 0
-                        ? Math.min(100, Math.round((fee.paidAmount / fee.originalAmount) * 100))
-                        : 0;
 
                     return (
                         <Card
@@ -56,7 +65,7 @@ export function UpcomingFeesSection({ fees }: { fees: UpcomingFee[] }) {
                                     )}
                                     <h4 className="text-lg font-black tracking-tight">{fee.label}</h4>
                                     <p className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded w-fit mt-1 bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-300">
-                                        {fee.dueDate ? `Vence el ${formatDate(fee.dueDate)}` : "Pago futuro"}
+                                        {dueText(fee)}
                                     </p>
                                 </div>
                                 <div className="text-right shrink-0">
@@ -65,14 +74,7 @@ export function UpcomingFeesSection({ fees }: { fees: UpcomingFee[] }) {
                                 </div>
                             </div>
 
-                            <div className="space-y-1.5">
-                                <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                                    <div className="h-full rounded-full bg-purple-500 transition-all" style={{ width: `${progress}%` }} />
-                                </div>
-                                <p className="text-xs text-muted-foreground font-medium">
-                                    Pagado {formatter.format(fee.paidAmount)} de {formatter.format(fee.originalAmount)}
-                                </p>
-                            </div>
+                            <FeeProgress paidAmount={fee.paidAmount} originalAmount={fee.originalAmount} barClassName="bg-purple-500" />
                         </Card>
                     );
                 })}

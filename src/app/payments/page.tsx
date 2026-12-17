@@ -170,7 +170,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                 { year: { lt: currentYear } },
                 { year: currentYear, month: { lte: currentMonth } }
             ],
-            // El derecho de examen vence con el examen, no con el mes 0.
+            // El derecho de examen y la matrícula no vencen con el mes 0 (`feeDue.ts`).
             ...excludeNotYetDueFees(),
             // La deuda del eliminado no suma, igual que en Deudores (ARQ-20).
             student: NOT_DELETED,

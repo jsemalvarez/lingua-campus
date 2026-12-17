@@ -127,8 +127,9 @@ export default async function HelpCenterPage() {
                                         </p>
                                         <ul className="list-disc list-inside space-y-1.5 text-xs text-muted-foreground ml-2">
                                             <li>En el panel de Finanzas, ve a la caja verde de la izquierda y haz clic en la pestaña <strong>"Matrícula"</strong>.</li>
-                                            <li>Busca al alumno, elige el año (Actual o Próximo) y el monto.</li>
+                                            <li>Busca al alumno, elige el año (Actual o Próximo) y el monto. En noviembre y diciembre ya viene elegido el próximo.</li>
                                             <li>Esto genera una deuda "Standalone". Cuando luego inscribas al alumno a un curso, el sistema <b>detectará que ya pagó/debe la matrícula</b> y las vinculará automáticamente.</li>
+                                            <li>La familia la ve en <strong>Próximos pagos</strong>, con lo que lleva pagado. El día que empieza el curso, lo que falte pasa a deuda.</li>
                                         </ul>
                                     </div>
 

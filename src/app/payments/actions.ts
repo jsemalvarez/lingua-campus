@@ -225,7 +225,7 @@ export async function getStudentPendingFeesAction(studentId: string) {
                 },
                 include: {
                     enrollment: {
-                        include: { course: { select: { name: true, examDate: true } } }
+                        include: { course: { select: { name: true, examDate: true, startDate: true } } }
                     },
                     // La cuota de una salida se nombra con la salida (FEAT-36).
                     outing: { select: { name: true } }
