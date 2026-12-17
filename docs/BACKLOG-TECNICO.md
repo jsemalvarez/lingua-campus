@@ -4639,12 +4639,21 @@ impaga de otro año.
   $ 30.000 no movió la deuda total; en el portal, «Pago futuro» sin curso, la fecha con curso, pago futuro el día
   anterior y deuda de $ 40.000 el día que empieza.
 
-### Falta decidir
+### Dónde se corrige una matrícula adelantada mal cargada
 
-**Dónde se corrige una matrícula adelantada mal cargada.** El monto de una cuota se cambia, y la cuota se borra,
+**El problema.** El monto de una cuota se cambia, y la cuota se borra,
 sólo desde Deudores ([`PendingFeeActions`](../src/app/payments/debtors/PendingFeeActions.tsx)), y ahí no figura lo
 que todavía no es deuda. Antes la matrícula aparecía el 1° de enero; ahora, el día que empieza el curso. Al derecho
-de examen ya le pasa lo mismo. Mientras tanto, la mal cargada no se puede arreglar desde el campus.
+de examen ya le pasa lo mismo. Mientras tanto, la mal cargada no se puede arreglar desde el campus: volver a
+cargarla tampoco sirve, porque la pestaña «Matrícula» rechaza una segunda anticipada del mismo año.
+
+**Definido por el dueño (2026-12-17): se corrige desde Cobros.** Al elegir la cuota en «Pago de Cuotas Mensuales»,
+van al lado el lápiz y el tacho de Deudores, con las mismas reglas. Sirve también para el derecho de examen. El
+formulario ([`RegisterFeeForm`](../src/app/payments/components/RegisterFeeForm.tsx)) lo usan además las salidas y
+la pantalla «Pagos del examen» que se está haciendo en `feat/pagos-del-examen`: hay que ver qué muestra en cada una.
+
+**Falta definir:** qué se puede corregir cuando ya hay algo pagado. Hoy el lápiz no deja cambiar el monto en ese
+caso, y en la matrícula va a ser lo más común. **Falta hacerlo.**
 
 ### Lo que había que resolver al hacerlo
 
