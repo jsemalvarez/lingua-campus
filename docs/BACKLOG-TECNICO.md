@@ -4692,15 +4692,18 @@ recargo: en esas, el monto del historial no coincide con el del recibo.
 3. **El pago hecho con saldo a favor va como un renglón más, marcado «Con saldo a favor» y sin recibo.** La
    plata ya tiene el suyo: el del pago que sobró, que dice «A saldo a favor del alumno». Hay tres en producción;
    sin el renglón, la familia vería un pago chico para una cuota entera.
+4. **El alumno adulto, en Administración, lleva lo mismo:** un renglón por pago, la barra y el saldo a favor
+   marcado.
+5. **El perfil del hijo también:** «Últimos Pagos Registrados» muestra los últimos cinco **pagos**, cada uno con
+   su fecha y su recibo, y ya no mira las últimas cinco cuotas emitidas. La pantalla la usan también Dirección y
+   Secretaría y cambia para todos. El tutor ve el nivel ([`familyCourseName`](../src/lib/courseLabel.ts),
+   [FEAT-37](#feat-37)); el personal sigue con el nombre del curso.
 
 **Queda afuera el adelanto cargado directo como saldo a favor** (`registerAdvanceAction`). Es un ingreso suelto y
 no el pago de una cuota: no sale en el historial ni tiene recibo en el portal. En producción no se usó nunca.
 
-**No se toca código todavía.**
-
-### Falta definir
-
-- **El alumno adulto y el perfil del hijo**: si llevan lo mismo.
+**Está todo definido; falta hacerlo.** No depende de la respuesta de Patricia en [FIN-38](#fin-38), ni lleva
+migración: los pagos ya se guardan uno por uno.
 
 **Relacionado.** [FIN-31](#fin-31) (qué dice el recibo), [BUG-16](#bug-16) (quién lo puede descargar),
 [FIN-38](#fin-38).
