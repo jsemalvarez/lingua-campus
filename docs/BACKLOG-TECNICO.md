@@ -4792,12 +4792,25 @@ salida pediría anular los de todos. En la copia del 15/12, 37 de los 182 derech
 **Lo que se acepta.** El recibo que la familia ya tiene dice lo que faltaba con el monto viejo; si lo baja de nuevo,
 sale con el monto corregido. En Salidas ya es así, y el registro permite explicarlo.
 
+4. **Borrar una cuota con algo pagado también se puede:** la plata pasa al saldo a favor, el pago y su recibo no se
+   tocan, y el aviso dice el monto antes de confirmar. Si la plata se devolvió, se anula el pago y después se borra.
+   Apagar el examen de quien ya pagó algo hace lo mismo.
+
+**La anulación no se saca de ningún lado.** Se siguen anulando pagos, ingresos, gastos y lo pagado con saldo a favor. Lo
+que cambia es que deja de ser un paso previo para corregir o borrar una cuota. En la copia del 15/12 hay 38 pagos
+anulados. En 32 la misma cuota tiene después otro cobro, y en 27 de ésos cambió el descuento o el recargo: ahí lo
+que estaba mal era el cobro, y se sigue anulando igual.
+
 ### Falta definir
 
-- **Borrar una cuota que ya tiene algo pagado,** y apagar el examen pagado, que es el mismo caso.
+- **La cuota ya saldada.** Cobros y Deudores listan sólo lo que falta pagar, así que el lápiz no la alcanza. Es el caso
+  de una matrícula cargada con el precio del año anterior y pagada entera. La única pantalla donde Dirección la ve es
+  Movimientos, por su pago, al lado de «Anular».
 
 ### Al hacerlo
 
+- **Con pagos válidos la fila no se puede borrar** (`Payment.feeId` es RESTRICT): queda en $ 0, como al sacar a alguien
+  de una salida sin cobrarle, y con su registro en `FeeDeletion`. Al saldo va la plata sin el recargo ni el descuento.
 - La cuenta ya existe y es de las salidas: `feeAtPrice` ([`outings.ts`](../src/lib/outings.ts)) y `repriceFee`
   ([`outings/actions.ts`](../src/app/courses/outings/actions.ts)). Se comparte, no se copia.
 - **Lleva una migración aditiva** para el registro, al lado de `FeeDeletion` ([FEAT-10](#feat-10)), que tiene su
