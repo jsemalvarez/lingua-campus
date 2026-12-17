@@ -53,8 +53,8 @@ export function isUpcomingOutingFee(
  *
  * - **Sin curso** —la anticipada, que se ata al inscribir al alumno— no hay fecha de
  *   la que vencer, igual que el examen sin fecha. Tampoco si el curso no la tiene.
- * - **La de un año que no llegó** no es deuda aunque su curso ya haya empezado: es la
- *   del que sigue en el mismo curso al año siguiente.
+ * - **La de un año que no llegó** no es deuda aunque su curso ya haya empezado. No
+ *   debería darse: la matrícula se ata a cursos que empiezan en su año (FIN-14).
  */
 export function isUpcomingEnrollmentFee(
     fee: { type: string; year: number },
@@ -186,9 +186,10 @@ export function feeStanding(fee: FeeWithDueDate, today: Date = instituteToday())
  * se anularon (FIN-35).
  *
  * **Lo que todavía no es deuda no se elige solo** —la cuota de un mes que no llegó, el
- * derecho de examen y la matrícula adelantada, que se van pagando de a partes—. Si el alumno está al día,
- * quien cobra dice qué está cobrando. Dos de esos cuatro cobros anulados se hicieron
- * menos de un minuto después de cobrar noviembre: no era un problema de orden.
+ * derecho de examen y la matrícula adelantada, que se van pagando de a partes—. Si el
+ * alumno está al día, quien cobra dice qué está cobrando. Dos de esos cuatro cobros
+ * anulados se hicieron menos de un minuto después de cobrar noviembre: no era un
+ * problema de orden.
  */
 export function orderForCollection<T extends FeeWithDueDate>(
     fees: T[],
