@@ -4669,16 +4669,33 @@ parcial, ¿no lo puede ver en ningún lado?
 solo recibo, aunque se haya pagado en varias veces. La consulta trae los pagos sin orden, así que tampoco es
 seguro cuál.
 
+**Y ese renglón no dice lo que la familia pagó.** Muestra `Fee.paidAmount`, que es lo descontado de la cuota:
+lo que entró, más el descuento y menos el recargo. Una cuota de $ 72.000 pagada con $ 7.200 de descuento
+figura en $ 72.000, y el recibo y la transferencia dicen $ 64.800.
+
 **El alumno adulto está igual** en Administración
 ([`StudentAdministrationView.tsx`](../src/app/dashboard/components/StudentAdministrationView.tsx)), y no
 tiene perfil donde mirar.
 
 **Medido en producción el 2026-12-15:** 8 cuotas a medio pagar (6 exámenes y 2 mensuales) y 61 saldadas en
-más de un pago (34 exámenes y 27 mensuales).
+más de un pago (34 exámenes y 27 mensuales). De las 2.176 saldadas con algún pago, 1.200 tienen descuento o
+recargo: en esas, el monto del historial no coincide con el del recibo.
 
-**Sin decidir.** La propuesta es que «Pagos Recientes» e «Historial y Recibos» muestren **pagos** y no cuotas
-saldadas —un renglón por pago, con su fecha, su monto y su recibo—, que es lo que se hizo en
-[BUG-35](#bug-35); y que el «Detalle de Cuotas» diga «Pagado $ X de $ Y» cuando hay algo a cuenta.
+### Definido por el dueño — 2026-12-16
+
+1. **«Pagos Recientes» e «Historial y Recibos» muestran un renglón por pago**, también los parciales: la fecha,
+   lo que la familia pagó (`Payment.amount`, el total del recibo) y su recibo. El descuento y el recargo no
+   van en el renglón: los detalla el recibo. Es lo mismo que se hizo en [BUG-35](#bug-35).
+
+**No se toca código todavía.**
+
+### Falta definir
+
+- **El «Detalle de Cuotas»**, cuando la cuota tiene algo pagado a cuenta. La propuesta es que diga «Pagado $ X
+  de $ Y», como «Próximos pagos».
+- **El pago hecho con saldo a favor** (3 en producción). No es plata que entró ese día, pero si no figura, la
+  familia no ve cómo se saldó la cuota.
+- **El alumno adulto y el perfil del hijo**: si llevan lo mismo.
 
 **Relacionado.** [FIN-31](#fin-31) (qué dice el recibo), [BUG-16](#bug-16) (quién lo puede descargar),
 [FIN-38](#fin-38).
