@@ -4622,7 +4622,7 @@ impaga de otro año.
 4. **En noviembre y diciembre, la pestaña «Matrícula» de Cobros abre con el año que viene ya elegido**; el resto
    del año, con el año en curso. El otro año sigue en la lista (2026-12-16).
 
-### Hecho — 2026-12-17 · en `feat/pagos-de-la-familia`, verificado por pantalla en local
+### Hecho — 2026-12-17 · en `stage` (`4788e1a`), verificado por pantalla en local
 
 - **La regla:** `isUpcomingEnrollmentFee` y `upcomingFeeDate` en [`feeDue.ts`](../src/lib/feeDue.ts), y su
   espejo en `excludeNotYetDueFees`. Las dos formas se compararon sobre las 2.368 cuotas de la copia en diez
@@ -4739,7 +4739,7 @@ recargo: en esas, el monto del historial no coincide con el del recibo.
 **Queda afuera el adelanto cargado directo como saldo a favor** (`registerAdvanceAction`). Es un ingreso suelto y
 no el pago de una cuota: no sale en el historial ni tiene recibo en el portal. En producción no se usó nunca.
 
-### Hecho — 2026-12-17 · en `feat/pagos-de-la-familia`, verificado por pantalla en local
+### Hecho — 2026-12-17 · en `stage` (`4788e1a`), verificado por pantalla en local
 
 Sin migración: los pagos ya se guardaban uno por uno.
 
