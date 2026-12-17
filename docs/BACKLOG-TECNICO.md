@@ -11376,7 +11376,8 @@ que entrar curso por curso o alumno por alumno, y Deudores lo lista recién desp
 
 ### Hecho — 2026-12-17 · `5dd35b5`, verificado por pantalla en una copia local
 
-**Estado: resuelto; falta subirlo a stage y promoverlo.** El lienzo se aprobó el mismo día, antes del código.
+**Estado: en stage desde el 2026-12-17; falta promoverlo.** Ahí se vio como secretaría, con los números iguales a
+la base: 175 alumnos de 25 cursos. El lienzo se aprobó el mismo día, antes del código.
 
 - **La pantalla:** [`/payments/exam`](../src/app/payments/exam/page.tsx), con el botón **«Pagos del examen»**
   en Finanzas. Va en Finanzas y con ese nombre a propósito: en Cursos ya está «Examen final», que es donde
