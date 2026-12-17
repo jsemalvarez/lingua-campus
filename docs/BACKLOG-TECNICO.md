@@ -4801,14 +4801,16 @@ que cambia es que deja de ser un paso previo para corregir o borrar una cuota. E
 anulados. En 32 la misma cuota tiene después otro cobro, y en 27 de ésos cambió el descuento o el recargo: ahí lo
 que estaba mal era el cobro, y se sigue anulando igual.
 
-### Falta definir
+5. **La cuota ya saldada se corrige desde Movimientos,** con «Corregir la cuota» al lado de «Anular». Cobros y Deudores
+   listan sólo lo que falta pagar, así que el lápiz no la alcanza. Es el caso de una matrícula cargada con el precio del
+   año anterior y pagada entera. Las dos opciones quedan juntas y se elige según qué está mal, el cobro o la cuota.
 
-- **La cuota ya saldada.** Cobros y Deudores listan sólo lo que falta pagar, así que el lápiz no la alcanza. Es el caso
-  de una matrícula cargada con el precio del año anterior y pagada entera. La única pantalla donde Dirección la ve es
-  Movimientos, por su pago, al lado de «Anular».
+**Las definiciones están completas. Falta hacerlo.**
 
 ### Al hacerlo
 
+- **Una sola ventana para los tres lugares** (Cobros, Deudores y Movimientos): cambia el monto o borra la cuota, pide el
+  motivo y muestra cómo queda. La usan Dirección y secretaría, como hoy el lápiz y el tacho.
 - **Con pagos válidos la fila no se puede borrar** (`Payment.feeId` es RESTRICT): queda en $ 0, como al sacar a alguien
   de una salida sin cobrarle, y con su registro en `FeeDeletion`. Al saldo va la plata sin el recargo ni el descuento.
 - La cuenta ya existe y es de las salidas: `feeAtPrice` ([`outings.ts`](../src/lib/outings.ts)) y `repriceFee`
