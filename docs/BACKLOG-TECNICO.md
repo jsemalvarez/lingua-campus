@@ -4617,8 +4617,10 @@ impaga de otro año.
    **Confirmado el 2026-12-16.**
 3. **Mientras la matrícula no tenga curso, queda como «Pago futuro», sin fecha**, igual que el examen sin
    fecha. La toma al atarse al curso, cuando se inscribe al alumno.
+4. **En noviembre y diciembre, la pestaña «Matrícula» de Cobros abre con el año que viene ya elegido**; el resto
+   del año, con el año en curso. El otro año sigue en la lista (2026-12-16).
 
-**La regla está definida; falta hacerla.** Lo único sin decidir es con qué año abre el formulario, abajo.
+**Está todo definido; falta hacerlo.**
 
 ### Lo que hay que resolver al hacerlo
 
@@ -4630,10 +4632,10 @@ impaga de otro año.
 - **La regla se cambia en un solo lugar pero en dos formas:** `feeStanding` y su espejo como filtro,
   `excludeNotYetDueFees`. Con eso cambian a la vez el portal del tutor, el campus del alumno adulto, Finanzas
   y Deudores. Las consultas que hoy leen sólo `examDate` del curso tienen que leer también `startDate`.
-- **El formulario de matrícula anticipada abre con el año en curso elegido**
-  ([`RegisterEnrollmentFeeForm`](../src/app/payments/components/RegisterEnrollmentFeeForm.tsx)). En diciembre,
-  si no lo cambian a 2027, sale una matrícula 2026 y la familia la ve como «Deuda Morosa» en el momento. Sin
-  decidir.
+- **El año del formulario es sólo el de la pestaña «Matrícula»**
+  ([`RegisterEnrollmentFeeForm`](../src/app/payments/components/RegisterEnrollmentFeeForm.tsx)), que hoy abre
+  siempre con el año en curso. Si en diciembre no lo cambian a 2027, sale una matrícula 2026 y la familia la ve
+  como «Deuda Morosa» en el momento. El cobro de cuotas no pide año: cada cuota de la lista ya lo dice.
 
 **Relacionado.** [FIN-08](#fin-08) (el vencimiento de la cuota), [FIN-15](#fin-15) y [FIN-18](#fin-18) (la
 matrícula anticipada), [FIN-39](#fin-39) (el pago parcial), [FEAT-36](#feat-36) (las salidas, que ya van en
