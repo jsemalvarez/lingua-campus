@@ -20,6 +20,9 @@ import { ReceiptDownloadButton } from "@/components/financials/ReceiptDownloadBu
 import { UpcomingFeesSection } from "@/components/financials/UpcomingFeesSection";
 import { FeeProgress } from "@/components/financials/FeeProgress";
 import { CreditPaymentTag } from "@/components/financials/CreditPaymentTag";
+import { PaymentPager, usePages } from "@/components/financials/PaymentPager";
+
+const PAYMENTS_PER_PAGE = 5;
 
 interface StudentAdministrationViewProps {
   student: any;
@@ -35,6 +38,7 @@ export function StudentAdministrationView({
 }: StudentAdministrationViewProps) {
   
   const formatter = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
+  const { visible: visiblePayments, page, totalPages, goTo, listTop } = usePages(payments, PAYMENTS_PER_PAGE);
 
   // `standing` lo calcula la página con `feeStanding` (src/lib/feeDue.ts): lo que
   // todavía no vence —examen, salida, matrícula— va aparte y no suma deuda.
@@ -154,18 +158,18 @@ export function StudentAdministrationView({
             </div>
          </div>
 
-         {/* Sidebar: Recent Payments */}
+         {/* Todos los pagos, de a páginas */}
          <div className="lg:col-span-2 space-y-8">
             <Card className="p-8 rounded-[3rem] border-none shadow-xl bg-card">
-               <h3 className="text-xl font-black tracking-tight flex items-center gap-2 mb-8">
-                  <Receipt size={22} className="text-emerald-500" /> Pagos Recientes
+               <h3 ref={listTop} className="text-xl font-black tracking-tight flex items-center gap-2 mb-8 scroll-mt-28">
+                  <Receipt size={22} className="text-emerald-500" /> Historial y Recibos
                </h3>
                
                <div className="space-y-6">
                   {payments.length === 0 ? (
                     <p className="text-center py-8 italic text-muted-foreground opacity-30">No hay pagos registrados</p>
                   ) : (
-                    payments.slice(0, 5).map(payment => (
+                    visiblePayments.map(payment => (
                       <div key={payment.id} className="flex items-center justify-between gap-3 group">
                          <div className="flex items-center gap-4 min-w-0">
                             <div className="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center text-white shadow-lg overflow-hidden shrink-0">
@@ -191,6 +195,12 @@ export function StudentAdministrationView({
                     ))
                   )}
                </div>
+
+               {totalPages > 1 && (
+                 <div className="mt-8">
+                   <PaymentPager page={page} totalPages={totalPages} goTo={goTo} />
+                 </div>
+               )}
                
                <div className="mt-10 pt-8 border-t border-border/50">
                   <div className="flex gap-4">
@@ -198,7 +208,7 @@ export function StudentAdministrationView({
                         <Info size={16} />
                      </div>
                      <p className="text-xs font-medium text-muted-foreground leading-relaxed">
-                       Recuerda que puedes realizar tus pagos vía transferencia bancaria o en nuestra recepción física.
+                       Recordá que podés realizar tus pagos vía transferencia bancaria o en nuestra recepción física.
                      </p>
                   </div>
                </div>
