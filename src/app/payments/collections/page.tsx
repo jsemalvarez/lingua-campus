@@ -1,14 +1,12 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import prisma from "@/lib/prisma";
-import { Navbar } from "@/components/layout/Navbar";
 import { requireRole } from "@/lib/authz";
 import { incomeLabel } from "@/lib/cashCategories";
 import { COLLECTION_GROUPS, COLLECTION_TYPES, collectionGroup, collectionMethodLabel, type CollectionGroup } from "@/lib/collections";
 import { dayKey, formatDate, formatTime, instituteMonth, instituteTodayKey, monthDays, yearDays } from "@/lib/dates";
 import { formatFeeLabel } from "@/lib/utils";
 import { CollectionsClient, type CollectionRow } from "./CollectionsClient";
+import { SectionHeading } from "../components/SectionHeading";
 
 export default async function CollectionsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
     // Sólo ADMIN: son los totales de la caja, que la secretaría tampoco ve en
@@ -113,37 +111,20 @@ export default async function CollectionsPage({ searchParams }: { searchParams: 
         : null;
 
     return (
-        <div className="min-h-screen bg-background pb-20">
-            <Navbar currentActiveRole={user.activeRole} />
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <SectionHeading title="Cobros">
+                Todo lo que entró a la caja, por período y por forma de pago.
+            </SectionHeading>
 
-            <main className="container mx-auto px-4 sm:px-6 py-8 max-w-5xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <header className="mb-6">
-                    <Link
-                        href="/payments"
-                        className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary transition-colors mb-4"
-                    >
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        Volver a Finanzas
-                    </Link>
-                    <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
-                        <ArrowUpRight className="text-emerald-700 dark:text-emerald-400" size={28} />
-                        Cobros
-                    </h1>
-                    <p className="text-muted-foreground mt-1">
-                        Todo lo que entró a la caja, por período y por forma de pago.
-                    </p>
-                </header>
-
-                <CollectionsClient
-                    // El período nuevo arranca con su filtro y sin la fila abierta del anterior.
-                    key={`${year}-${month}-${group ?? ""}`}
-                    rows={rows}
-                    year={year}
-                    month={month}
-                    initialGroup={group}
-                    recordedSince={firstRecorded ? formatDate(firstRecorded.createdAt, "moment", "numericFull") : null}
-                />
-            </main>
+            <CollectionsClient
+                // El período nuevo arranca con su filtro y sin la fila abierta del anterior.
+                key={`${year}-${month}-${group ?? ""}`}
+                rows={rows}
+                year={year}
+                month={month}
+                initialGroup={group}
+                recordedSince={firstRecorded ? formatDate(firstRecorded.createdAt, "moment", "numericFull") : null}
+            />
         </div>
     );
 }

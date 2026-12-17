@@ -255,7 +255,7 @@ export function ExpensesClient({
 
             <p className="text-xs text-muted-foreground mt-4 flex items-start gap-2">
                 <Receipt size={14} className="mt-0.5 shrink-0" />
-                Los gastos se cargan desde Finanzas, y los sueldos desde «Pago de Sueldos». La fecha
+                Los gastos se cargan desde el Resumen, y los sueldos desde «Sueldos». La fecha
                 que se lista es la del gasto —la del ticket, si se cargó—, no la del día en que se
                 registró.
             </p>

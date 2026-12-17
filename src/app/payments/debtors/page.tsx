@@ -1,14 +1,13 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { Navbar } from "@/components/layout/Navbar";
-import { AlertCircle } from "lucide-react";
 import { getDebtorsReportAction } from "../billingActions";
 import { DebtorsClient } from "./DebtorsClient";
 import { formatFeeLabel, getMonthName } from "@/lib/utils";
 import { instituteMonth } from "@/lib/dates";
 import { getActiveRole } from "@/lib/roles";
 import { debtorSituation } from "@/lib/debtorSituation";
+import { SectionHeading } from "../components/SectionHeading";
 
 export default async function DebtorsPage() {
     const session = await getServerSession(authOptions);
@@ -90,26 +89,17 @@ export default async function DebtorsPage() {
     const summaryList = Object.values(summary).sort((a: any, b: any) => b.totalOwed - a.totalOwed) as any[];
 
     return (
-        <div className="min-h-screen bg-background pb-20">
-            <Navbar currentActiveRole={activeRole} />
-            <main className="container mx-auto px-4 py-8 max-w-5xl">
-                <header className="mb-8">
-                    <h1 className="text-3xl font-extrabold tracking-tight flex items-center gap-3">
-                        <AlertCircle className="text-rose-600" size={32} />
-                        Reporte de Deudores
-                    </h1>
-                    <p className="text-muted-foreground mt-1 text-sm sm:text-base">
-                        Listado detallado de saldos pendientes y cuotas vencidas.
-                    </p>
-                </header>
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <SectionHeading title="Deudores">
+                Listado detallado de saldos pendientes y cuotas vencidas.
+            </SectionHeading>
 
-                <DebtorsClient
-                    summaryList={summaryList}
-                    currentMonthLabel={`${getMonthName(currentMonth)} ${currentYear}`}
-                    currentMonth={currentMonth}
-                    currentYear={currentYear}
-                />
-            </main>
+            <DebtorsClient
+                summaryList={summaryList}
+                currentMonthLabel={`${getMonthName(currentMonth)} ${currentYear}`}
+                currentMonth={currentMonth}
+                currentYear={currentYear}
+            />
         </div>
     );
 }
