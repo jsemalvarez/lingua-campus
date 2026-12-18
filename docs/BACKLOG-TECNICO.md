@@ -4623,7 +4623,7 @@ impaga de otro año.
 4. **En noviembre y diciembre, la pestaña «Matrícula» de Cobros abre con el año que viene ya elegido**; el resto
    del año, con el año en curso. El otro año sigue en la lista (2026-12-16).
 
-### Hecho — 2026-12-17 · en `stage` (`4788e1a`), verificado por pantalla en local
+### Hecho — 2026-12-17 · en `stage` (`4788e1a`), verificado por pantalla en local; en producción desde esa noche (PR #64)
 
 - **La regla:** `isUpcomingEnrollmentFee` y `upcomingFeeDate` en [`feeDue.ts`](../src/lib/feeDue.ts), y su
   espejo en `excludeNotYetDueFees`. Las dos formas se compararon sobre las 2.368 cuotas de la copia en diez
@@ -4742,7 +4742,7 @@ recargo: en esas, el monto del historial no coincide con el del recibo.
 **Queda afuera el adelanto cargado directo como saldo a favor** (`registerAdvanceAction`). Es un ingreso suelto y
 no el pago de una cuota: no sale en el historial ni tiene recibo en el portal. En producción no se usó nunca.
 
-### Hecho — 2026-12-17 · en `stage` (`4788e1a`), verificado por pantalla en local
+### Hecho — 2026-12-17 · en `stage` (`4788e1a`), verificado por pantalla en local; en producción desde esa noche (PR #64)
 
 Sin migración: los pagos ya se guardaban uno por uno.
 
@@ -4770,7 +4770,7 @@ llega hasta agosto, y los recibos de marzo a junio y el de la matrícula 2026 le
 Medido en stage, sobre 174 tutores con pagos: 127 ya tenían más de diez cuotas saldadas, y 136 tienen más de diez
 pagos. En «Administración», el alumno adulto tiene el mismo tope, de cinco.
 
-**Resuelto el mismo día** (`5cc5c65`, en stage desde el 2026-12-17 con `2556e80`; falta promover). El dueño eligió
+**Resuelto el mismo día** (`5cc5c65`, en stage desde el 2026-12-17 con `2556e80`; en producción desde esa noche, PR #64). El dueño eligió
 páginas, como en Movimientos, y no un botón que traiga todo: con cincuenta pagos la pantalla se hacía interminable.
 
 - Debajo del último renglón, «Anterior», «Página 1 de 2» y «Siguiente»: de a diez el tutor, de a cinco el alumno
@@ -11519,9 +11519,10 @@ para recién ahí ir a otra.
 
 ### Hecho — 2026-12-17 · `6277c29`, verificado por pantalla en una copia local
 
-**Estado: en stage desde el 2026-12-17 (`935541e`), vista ahí como Dirección; falta promover.** Las siete secciones
-abren, la barra responde al instante y los importes son los de su base. «Generar cuotas» se miró sin emitir. El lienzo
-se aprobó el mismo día, antes del código.
+**Estado: en producción desde el 2026-12-17 a la noche (PR #64).** En stage se vio como Dirección, con «Generar
+cuotas» mirado sin emitir; en producción, las siete secciones con la barra y los importes de diciembre contra la base:
+iguales. Ahí cada sección carga en 0,4 a 1,9 s; en stage, hasta 9, porque sus funciones corren lejos de su base. El
+lienzo se aprobó el mismo día, antes del código.
 
 - **La barra** ([`FinanceSections`](../src/app/payments/components/FinanceSections.tsx)): Resumen, Deudores, Examen,
   Cobros, Gastos, Sueldos y Eliminadas, en el mismo lugar en todas las pantallas y con la actual marcada. Reemplaza
