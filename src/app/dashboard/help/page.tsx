@@ -109,7 +109,7 @@ export default async function HelpCenterPage() {
                                             Ideal para cargar la deuda de inscripción a todo el alumnado activo de una sola vez.
                                         </p>
                                         <ul className="list-disc list-inside space-y-1.5 text-xs text-muted-foreground ml-2">
-                                            <li>Botón <strong>"Generar Cuotas"</strong> &rarr; Pestaña <strong>Matrícula Anual</strong>.</li>
+                                            <li>En <i>Finanzas</i>, botón <strong>&quot;Generar cuotas&quot;</strong> &rarr; pestaña <strong>Matrícula</strong>.</li>
                                             <li>Al ejecutarlo, se creará el recibo pendiente para <b>todos los alumnos Activos</b> que aún no la tengan.</li>
                                         </ul>
                                     </div>
@@ -127,8 +127,9 @@ export default async function HelpCenterPage() {
                                         </p>
                                         <ul className="list-disc list-inside space-y-1.5 text-xs text-muted-foreground ml-2">
                                             <li>En el panel de Finanzas, ve a la caja verde de la izquierda y haz clic en la pestaña <strong>"Matrícula"</strong>.</li>
-                                            <li>Busca al alumno, elige el año (Actual o Próximo) y el monto.</li>
+                                            <li>Busca al alumno, elige el año (Actual o Próximo) y el monto. En noviembre y diciembre ya viene elegido el próximo.</li>
                                             <li>Esto genera una deuda "Standalone". Cuando luego inscribas al alumno a un curso, el sistema <b>detectará que ya pagó/debe la matrícula</b> y las vinculará automáticamente.</li>
+                                            <li>La familia la ve en <strong>Próximos pagos</strong>, con lo que lleva pagado. El día que empieza el curso, lo que falte pasa a deuda.</li>
                                         </ul>
                                     </div>
 
@@ -164,8 +165,8 @@ export default async function HelpCenterPage() {
                                     </p>
                                     <h4 className="font-semibold mb-2 flex gap-1 items-center">¿Cómo hacerlo?</h4>
                                     <ul className="list-disc list-inside space-y-2 text-muted-foreground ml-2">
-                                        <li>Ve a <i>Finanzas</i> y abre el botón verde <strong>&quot;Generar Cuotas&quot;</strong>.</li>
-                                        <li>En la pestaña <strong>Cuota Mensual (Cursos)</strong>, el mes y año predeterminado ya estarán seleccionados.</li>
+                                        <li>Ve a <i>Finanzas</i> y abre el botón verde <strong>&quot;Generar cuotas&quot;</strong>.</li>
+                                        <li>En la pestaña <strong>Cuota mensual</strong>, el mes y el año en curso ya están elegidos, y se ve cuántas cuotas se van a emitir.</li>
                                         <li>Haz clic en generar. El sistema detectará en qué cursos está inscripto cada alumno y le armará un recibo automático mensual sumando sus actividades.</li>
                                         <li className="text-xs"><i>Nota: Si un alumno ya tiene la cuota facturada en ese mes, el sistema será inteligente y no le imputará deuda doble.</i></li>
                                     </ul>
@@ -189,13 +190,13 @@ export default async function HelpCenterPage() {
                                         <li className="flex items-start gap-2">
                                             <Edit2 size={16} className="text-muted-foreground" />
                                             <span>
-                                                <strong>Para modificar el precio base:</strong> Ve a <i>Ver Deudores</i>, posa el mouse (o pulsa) sobre la cuota pendiente del alumno y haz clic en el <b>ícono del lápiz</b>. Sobreescribe el monto correcto.
+                                                <strong>Para modificar el precio base:</strong> Ve a <i>Finanzas</i>, sección <i>Deudores</i>, posa el mouse (o pulsa) sobre la cuota pendiente del alumno y haz clic en el <b>ícono del lápiz</b>. Sobreescribe el monto correcto.
                                             </span>
                                         </li>
                                         <li className="flex items-start gap-2">
                                             <Trash2 size={16} className="text-muted-foreground" />
                                             <span>
-                                                <strong>Para borrar la deuda "fantasma":</strong> En <i>Ver Deudores</i>, posa el mouse en la cuota y haz clic en el <b>ícono del tacho de basura</b>. Desaparecerá de tu base contable para siempre.
+                                                <strong>Para borrar la deuda "fantasma":</strong> En <i>Deudores</i>, posa el mouse en la cuota y haz clic en el <b>ícono del tacho de basura</b>. Desaparecerá de tu base contable para siempre.
                                             </span>
                                         </li>
                                     </ul>

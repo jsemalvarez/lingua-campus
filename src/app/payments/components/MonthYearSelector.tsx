@@ -2,7 +2,6 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { instituteMonth } from "@/lib/dates";
-import { Calendar } from "lucide-react";
 
 interface MonthYearSelectorProps {
     currentMonth: number;
@@ -35,33 +34,39 @@ export function MonthYearSelector({ currentMonth, currentYear }: MonthYearSelect
         router.push(`${pathname}?${params.toString()}`);
     };
 
+    const option = "bg-white dark:bg-zinc-900 text-foreground font-semibold font-sans";
+    const select = "h-9 bg-transparent text-sm font-semibold font-sans focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md cursor-pointer text-foreground pr-1";
+
     return (
-        <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-border/60 rounded-xl px-3 py-2 shadow-sm font-semibold text-sm">
+        <div className="flex items-center gap-2.5 text-sm font-semibold">
             <span className="text-muted-foreground whitespace-nowrap">Métricas de</span>
-            <span className="text-border">|</span>
-            <select
-                value={currentMonth}
-                onChange={(e) => handleChange(parseInt(e.target.value, 10), currentYear)}
-                className="bg-transparent text-sm font-semibold font-sans focus:outline-none cursor-pointer text-foreground pr-1"
-            >
-                {months.map((m, idx) => (
-                    <option key={idx} value={idx + 1} className="bg-white dark:bg-zinc-900 text-foreground font-semibold font-sans">
-                        {m}
-                    </option>
-                ))}
-            </select>
-            <span className="text-border">|</span>
-            <select
-                value={currentYear}
-                onChange={(e) => handleChange(currentMonth, parseInt(e.target.value, 10))}
-                className="bg-transparent text-sm font-semibold font-sans focus:outline-none cursor-pointer text-foreground pr-1"
-            >
-                {years.map((y) => (
-                    <option key={y} value={y} className="bg-white dark:bg-zinc-900 text-foreground font-semibold font-sans">
-                        {y}
-                    </option>
-                ))}
-            </select>
+            <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-border/60 rounded-xl px-3 shadow-sm">
+                <select
+                    aria-label="Mes de las métricas"
+                    value={currentMonth}
+                    onChange={(e) => handleChange(parseInt(e.target.value, 10), currentYear)}
+                    className={select}
+                >
+                    {months.map((m, idx) => (
+                        <option key={idx} value={idx + 1} className={option}>
+                            {m}
+                        </option>
+                    ))}
+                </select>
+                <span aria-hidden className="text-border">|</span>
+                <select
+                    aria-label="Año de las métricas"
+                    value={currentYear}
+                    onChange={(e) => handleChange(currentMonth, parseInt(e.target.value, 10))}
+                    className={select}
+                >
+                    {years.map((y) => (
+                        <option key={y} value={y} className={option}>
+                            {y}
+                        </option>
+                    ))}
+                </select>
+            </div>
         </div>
     );
 }

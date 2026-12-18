@@ -268,6 +268,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FIN-37](#fin-37) | P2 · antes de cerrar los cursos | «Finalizar curso» nunca se usó con alumnos, y en diciembre se usa en casi todos | [ ] |
 | [FIN-38](#fin-38) | P2 · antes del 1° de enero | La matrícula del año que viene, como próximo pago hasta que empieza el curso | [x] |
 | [FIN-39](#fin-39) | P2 | En Pagos, el tutor no ve lo que pagó a cuenta | [x] |
+| [FIN-40](#fin-40) | P2 | El monto de una cuota se corrige igual en todas las pantallas, tenga o no pagos | [ ] |
 | [BUG-01](#bug-01) | P1 | El alumno que entra con DNI no puede guardar prácticas | [x] |
 | [BUG-02](#bug-02) | P1 | Borrar una clase con prácticas hechas falla | [x] |
 | [BUG-03](#bug-03) | P1 | Vaciar las frases de una clase ya practicada falla | [x] |
@@ -350,6 +351,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FEAT-36](#feat-36) | P2 | Salidas: armarlas como un curso, cargar quiénes van y saber quién pagó | [ ] |
 | [FEAT-37](#feat-37) | P2 | Alumnos y tutores ven el nivel del curso, no su nombre interno | [ ] |
 | [FEAT-38](#feat-38) | P2 | Ver por pantalla quién pagó el examen final, quién pagó una parte y quién no | [x] |
+| [FEAT-39](#feat-39) | P2 | Finanzas: una barra de secciones en lugar de los botones, y un solo «Generar cuotas» | [x] |
 | [ARQ-01](#arq-01) | P2 | Multi-tenancy manual: FK e índices faltantes | [ ] |
 | [ARQ-02](#arq-02) | P2 | Pooling de conexiones Prisma/Supabase | [ ] |
 | [ARQ-03](#arq-03) | P2 | Dominios hardcodeados en `tenant.ts` | [ ] |
@@ -4621,7 +4623,7 @@ impaga de otro año.
 4. **En noviembre y diciembre, la pestaña «Matrícula» de Cobros abre con el año que viene ya elegido**; el resto
    del año, con el año en curso. El otro año sigue en la lista (2026-12-16).
 
-### Hecho — 2026-12-17 · en `feat/pagos-de-la-familia`, verificado por pantalla en local
+### Hecho — 2026-12-17 · en `stage` (`4788e1a`), verificado por pantalla en local
 
 - **La regla:** `isUpcomingEnrollmentFee` y `upcomingFeeDate` en [`feeDue.ts`](../src/lib/feeDue.ts), y su
   espejo en `excludeNotYetDueFees`. Las dos formas se compararon sobre las 2.368 cuotas de la copia en diez
@@ -4639,6 +4641,8 @@ impaga de otro año.
 - **Verificado en una copia de prod del 15/12**, con los números anotados antes de mirar: emitir $ 70.000 y cobrar
   $ 30.000 no movió la deuda total; en el portal, «Pago futuro» sin curso, la fecha con curso, pago futuro el día
   anterior y deuda de $ 40.000 el día que empieza.
+- **Verificado en stage el 2026-12-17** (`4788e1a`), con Dirección y una tutora: emitir una matrícula 2027 de $ 70.000 y
+  cobrar $ 30.000 dejó la deuda total igual, en $ 7.953.300, y en el portal salió en «Próximos pagos».
 
 ### Dónde se corrige una matrícula adelantada mal cargada
 
@@ -4651,10 +4655,10 @@ cargarla tampoco sirve, porque la pestaña «Matrícula» rechaza una segunda an
 **Definido por el dueño (2026-12-17): se corrige desde Cobros.** Al elegir la cuota en «Pago de Cuotas Mensuales»,
 van al lado el lápiz y el tacho de Deudores, con las mismas reglas. Sirve también para el derecho de examen. El
 formulario ([`RegisterFeeForm`](../src/app/payments/components/RegisterFeeForm.tsx)) lo usan además las salidas y
-la pantalla «Pagos del examen» que se está haciendo en `feat/pagos-del-examen`: hay que ver qué muestra en cada una.
+la pantalla «Pagos del examen» ([FEAT-38](#feat-38)): hay que ver qué muestra en cada una.
 
-**Falta definir:** qué se puede corregir cuando ya hay algo pagado. Hoy el lápiz no deja cambiar el monto en ese
-caso, y en la matrícula va a ser lo más común. **Falta hacerlo.**
+**Con algo ya pagado también se corrige,** y con la misma regla en todas las pantallas: es [FIN-40](#fin-40), que
+incluye esto. **Falta hacerlo.**
 
 ### Lo que había que resolver al hacerlo
 
@@ -4738,7 +4742,7 @@ recargo: en esas, el monto del historial no coincide con el del recibo.
 **Queda afuera el adelanto cargado directo como saldo a favor** (`registerAdvanceAction`). Es un ingreso suelto y
 no el pago de una cuota: no sale en el historial ni tiene recibo en el portal. En producción no se usó nunca.
 
-### Hecho — 2026-12-17 · en `feat/pagos-de-la-familia`, verificado por pantalla en local
+### Hecho — 2026-12-17 · en `stage` (`4788e1a`), verificado por pantalla en local
 
 Sin migración: los pagos ya se guardaban uno por uno.
 
@@ -4754,9 +4758,98 @@ Sin migración: los pagos ya se guardaban uno por uno.
 - **Verificado en una copia de prod del 15/12**, con los números anotados antes de mirar: Dirección, una tutora y un
   alumno adulto, en la compu y en 375 px. Los tres casos salieron: el pago parcial con su recibo, la cuota pagada
   en dos veces y el saldo a favor marcado. Del recibo se comprobaron los datos; el PDF no se abrió.
+- **Verificado en stage el 2026-12-17** (`4788e1a`), con Dirección y una tutora, también en 375 px: los números
+  coincidieron con los anotados antes. El alumno adulto se vio sólo en local.
+
+### Encontrado en stage — 2026-12-17: el historial quedó corto
+
+**«Historial y Recibos» muestra diez renglones y no hay cómo ver el resto.** El tope ya estaba, pero contaba cuotas, y
+ahora cuenta pagos: entran menos meses. La tutora con la que se probó veía antes sus diez cuotas saldadas del año; ahora
+llega hasta agosto, y los recibos de marzo a junio y el de la matrícula 2026 le quedaron afuera.
+
+Medido en stage, sobre 174 tutores con pagos: 127 ya tenían más de diez cuotas saldadas, y 136 tienen más de diez
+pagos. En «Administración», el alumno adulto tiene el mismo tope, de cinco.
+
+**Resuelto el mismo día** (`5cc5c65`, en stage desde el 2026-12-17 con `2556e80`; falta promover). El dueño eligió
+páginas, como en Movimientos, y no un botón que traiga todo: con cincuenta pagos la pantalla se hacía interminable.
+
+- Debajo del último renglón, «Anterior», «Página 1 de 2» y «Siguiente»: de a diez el tutor, de a cinco el alumno
+  adulto. Si entra todo en una página, no aparecen. Al cambiar de página la lista se ve desde el comienzo.
+- La tarjeta del alumno adulto pasa de «Pagos Recientes» a «Historial y Recibos»: ya no muestra sólo los últimos.
+- **En el celular, la tabla del tutor pasa a lista**, como en Movimientos. Antes el monto quedaba cortado y el recibo,
+  fuera de la pantalla, había que deslizar para encontrarlo. Ya estaba así en producción.
+- Verificado en la copia local con una tutora (15 pagos) y un alumno adulto (9), en la compu y en el celular, y en
+  stage con la tutora: están los cinco recibos que faltaban. La descarga del PDF no se probó. Los
+  botones van en `PaymentPager.tsx`, compartidos por las dos pantallas.
 
 **Relacionado.** [FIN-31](#fin-31) (qué dice el recibo), [BUG-16](#bug-16) (quién lo puede descargar),
 [FIN-38](#fin-38).
+
+---
+
+<a id="fin-40"></a>
+## FIN-40 · El monto de una cuota se corrige igual en todas las pantallas, tenga o no pagos · **P2**
+
+**De dónde sale (2026-12-17).** Al definir cómo se corrige una matrícula mal cargada ([FIN-38](#fin-38)), el dueño
+marcó que las acciones tienen que ser consistentes: si una deja cambiar el monto y otra pide anular primero, se
+confunde a quien la usa. La inconsistencia ya está. Con algo pagado, leído en el código:
+
+| Acción | Qué pasa hoy |
+|---|---|
+| Cambiar el precio de una salida (`updateOutingAction`) | Se puede: lo pagado de más va al saldo a favor, lo de menos queda debiendo. Lo muestra antes de guardar |
+| Cambiar el monto en Deudores (`editFeeAmountAction`) | No se puede, y el lápiz desaparece sin explicar por qué |
+| Sacar a un alumno de una salida (`removeOutingParticipantAction`) | Se puede, y pregunta cuánto se le cobra igual |
+| Borrar una cuota en Deudores (`deleteFeeAction`) | No se puede, y el tacho desaparece. El servidor sí lo explica, pero nadie llega a leerlo |
+| Apagar el examen en la ficha (`applyExamRegistration`) | Se apaga, la cuota pagada queda y no avisa |
+| Eliminar una inscripción | No se puede, y lo explica |
+
+### Definido por el dueño — 2026-12-17
+
+1. **La regla depende de qué está mal.** Si es lo que vale la cuota, se corrige el monto, **tenga o no pagos**, y
+   los pagos no se tocan. Si es el cobro (otro importe, otro alumno), se anula el pago.
+2. **Vale en todas las pantallas y para todas las cuotas,** con lo que ya hace Salidas: lo pagado de más va al saldo
+   a favor, lo de menos queda debiendo, y se ve cómo queda antes de guardar. Un descuento no se vuelve saldo.
+3. **Cada cambio queda registrado:** quién, cuándo, de cuánto a cuánto y por qué. Hoy el lápiz no deja rastro.
+
+**Por qué no anular primero.** Deshace un cobro que estaba bien: suma movimientos a la caja, el pago pasa a tener la
+fecha en que se rehace (el cobro no deja elegir otra), la familia ve desaparecer su pago, y cambiar el precio de una
+salida pediría anular los de todos. En la copia del 15/12, 37 de los 182 derechos de examen se pagaron en más de una vez.
+
+**Lo que se acepta.** El recibo que la familia ya tiene dice lo que faltaba con el monto viejo; si lo baja de nuevo,
+sale con el monto corregido. En Salidas ya es así, y el registro permite explicarlo.
+
+4. **Borrar una cuota con algo pagado también se puede:** la plata pasa al saldo a favor, el pago y su recibo no se
+   tocan, y el aviso dice el monto antes de confirmar. Si la plata se devolvió, se anula el pago y después se borra.
+   Apagar el examen de quien ya pagó algo hace lo mismo.
+
+**La anulación no se saca de ningún lado.** Se siguen anulando pagos, ingresos, gastos y lo pagado con saldo a favor. Lo
+que cambia es que deja de ser un paso previo para corregir o borrar una cuota. En la copia del 15/12 hay 38 pagos
+anulados. En 32 la misma cuota tiene después otro cobro, y en 27 de ésos cambió el descuento o el recargo: ahí lo
+que estaba mal era el cobro, y se sigue anulando igual.
+
+5. **La cuota ya saldada se corrige desde Movimientos,** con «Corregir la cuota» al lado de «Anular». Cobros y Deudores
+   listan sólo lo que falta pagar, así que el lápiz no la alcanza. Es el caso de una matrícula cargada con el precio del
+   año anterior y pagada entera. Las dos opciones quedan juntas y se elige según qué está mal, el cobro o la cuota.
+
+**Las definiciones están completas. Falta hacerlo.**
+
+### Al hacerlo
+
+- **Una sola ventana para los tres lugares** (Cobros, Deudores y Movimientos): cambia el monto o borra la cuota, pide el
+  motivo y muestra cómo queda. La usan Dirección y secretaría, como hoy el lápiz y el tacho.
+- **Con pagos válidos la fila no se puede borrar** (`Payment.feeId` es RESTRICT): queda en $ 0, como al sacar a alguien
+  de una salida sin cobrarle, y con su registro en `FeeDeletion`. Al saldo va la plata sin el recargo ni el descuento.
+- La cuenta ya existe y es de las salidas: `feeAtPrice` ([`outings.ts`](../src/lib/outings.ts)) y `repriceFee`
+  ([`outings/actions.ts`](../src/app/courses/outings/actions.ts)). Se comparte, no se copia.
+- **Lleva una migración aditiva** para el registro, al lado de `FeeDeletion` ([FEAT-10](#feat-10)), que tiene su
+  pantalla en `/payments/deletions` y es sólo de Dirección.
+- Si el monto baja, el alumno usa ese saldo y después el monto vuelve a subir, `takeBackCredit` lo rechaza y
+  nombra las cuotas pagadas con él. En Salidas ya es así.
+- El formulario de Cobros lo usan también las salidas y «Pagos del examen» ([FEAT-38](#feat-38)). En una cuota de
+  salida el lápiz no va: su precio es de la salida.
+
+**Relacionado.** [FIN-38](#fin-38), [FIN-33](#fin-33) (la cuota con pagos anulados), [SEC-03](#sec-03) (el rastro de
+lo borrado), [FEAT-36](#feat-36).
 
 ---
 
@@ -11376,7 +11469,9 @@ que entrar curso por curso o alumno por alumno, y Deudores lo lista recién desp
 
 ### Hecho — 2026-12-17 · `5dd35b5`, verificado por pantalla en una copia local
 
-**Estado: resuelto; falta subirlo a stage y promoverlo.** El lienzo se aprobó el mismo día, antes del código.
+**Estado: en producción desde el 2026-12-17 (PR #63).** En stage se vio como secretaría y como Dirección, y en
+producción se compararon los totales y los 15 cursos con deuda contra la base: iguales. El lienzo se aprobó el mismo
+día, antes del código.
 
 - **La pantalla:** [`/payments/exam`](../src/app/payments/exam/page.tsx), con el botón **«Pagos del examen»**
   en Finanzas. Va en Finanzas y con ese nombre a propósito: en Cursos ya está «Examen final», que es donde
@@ -11412,6 +11507,52 @@ abierto al docente: no se tocó.
 También en el celular (390 px, sin desborde) y en claro y oscuro.
 
 **Relacionado.** [FIN-17](#fin-17) (un examen por año), [FIN-13](#fin-13) (el descuento aparte de la plata).
+
+---
+
+<a id="feat-39"></a>
+## FEAT-39 · Finanzas: una barra de secciones en lugar de los botones, y un solo «Generar cuotas» · **P2**
+
+**Pedido del dueño (2026-12-17).** El encabezado de Finanzas había juntado una fila de botones del mismo peso: los que
+llevan a otra pantalla, mezclados con los que emiten plata. Desde cada pantalla se volvía con «Volver a Finanzas»
+para recién ahí ir a otra.
+
+### Hecho — 2026-12-17 · `6277c29`, verificado por pantalla en una copia local
+
+**Estado: en stage desde el 2026-12-17 (`935541e`), vista ahí como Dirección; falta promover.** Las siete secciones
+abren, la barra responde al instante y los importes son los de su base. «Generar cuotas» se miró sin emitir. El lienzo
+se aprobó el mismo día, antes del código.
+
+- **La barra** ([`FinanceSections`](../src/app/payments/components/FinanceSections.tsx)): Resumen, Deudores, Examen,
+  Cobros, Gastos, Sueldos y Eliminadas, en el mismo lugar en todas las pantallas y con la actual marcada. Reemplaza
+  a los botones y al «Volver a Finanzas». Vive en el [`layout`](../src/app/payments/layout.tsx) del módulo, así que
+  al cambiar de sección no se vuelve a dibujar. En el celular es un renglón que se desliza.
+- **La secretaría** ve Resumen, Deudores y Examen. La barra ofrece, no autoriza: cada página sigue con su
+  `requireRole`. No cambió ningún permiso ni ningún número.
+- **«Generar cuotas»** ([`GenerateFeesButton`](../src/app/payments/components/GenerateFeesButton.tsx)) es uno solo,
+  con el mes o la matrícula adentro. Dice cuántas va a emitir **antes** de apretar —en la matrícula, a cuántas
+  inscripciones alcanza—, y eso ocupa el lugar de la ventana de confirmación. **Sin conteo no se emite**: mientras cuenta, o si falla, el botón queda frenado. Siguen los avisos
+  de [FIN-14](#fin-14), [FIN-16](#fin-16), [FIN-22](#fin-22) y [FIN-29](#fin-29).
+- **Un solo selector de mes** en el Resumen, el de las métricas. Antes había otro al lado, el de emitir, y se
+  confundían. Cobros se abre en el mes que se está mirando.
+- **Todas las secciones usan el ancho completo**, como el Resumen y Sueldos; las otras eran más angostas.
+
+**Verificación**, sobre el backup de producción del 15/12:
+
+| | Predicho | |
+|---|---|---|
+| Cinco cuotas de diciembre borradas a propósito | «Va a emitir 5 cuotas», y se emiten 5 por los mismos importes; 194 en total | Coincidió |
+| Una sola; diciembre completo; abril de 2027 | «Generar 1 cuota»; frenado; «todavía no empezó» | Coincidió |
+| Matrículas | 1 inscripción de 2027 y 192 de 2026 | Coincidió |
+| Sin red al contar | No deja emitir y ofrece «Probar de nuevo» | Coincidió |
+| Secretaría | Tres secciones, sin «Generar cuotas» ni métricas; las cuatro de Dirección la devuelven al inicio | Coincidió |
+
+También en 390, 768, 1024 y 1280 px, en claro y oscuro, y con la versión compilada.
+
+**Se vio de paso y no se tocó**, porque ya estaba: en el celular, Sueldos corta el renglón del período y el borde
+derecho de cada docente; y a 1024 px el gráfico de mora del Resumen se pasa 15 px del ancho.
+
+**Relacionado.** [FEAT-38](#feat-38) (la sección Examen), [FIN-14](#fin-14) (las dos emisiones).
 
 ---
 

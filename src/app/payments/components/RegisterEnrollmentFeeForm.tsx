@@ -22,8 +22,11 @@ export function RegisterEnrollmentFeeForm({ students }: RegisterEnrollmentFeeFor
     const [errorMsg, setErrorMsg] = useState("");
     const [selectedStudent, setSelectedStudent] = useState<StudentInfo | null>(null);
 
-    const currentYear = instituteMonth().year;
+    const { year: currentYear, month: currentMonth } = instituteMonth();
     const nextYear = currentYear + 1;
+    // En noviembre y diciembre la matrícula anticipada es casi siempre la del año que
+    // viene: con el año en curso elegido, salía una matrícula del año equivocado (FIN-38).
+    const defaultYear = currentMonth >= 11 ? nextYear : currentYear;
 
     const handleSubmit = async (formData: FormData) => {
         setStatus("idle");
@@ -77,7 +80,7 @@ export function RegisterEnrollmentFeeForm({ students }: RegisterEnrollmentFeeFor
                     <select
                         name="year"
                         required
-                        defaultValue={currentYear}
+                        defaultValue={defaultYear}
                         className="w-full px-4 py-2 rounded-lg border border-input bg-background/50 text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
                     >
                         <option value={currentYear}>{currentYear} (Actual)</option>

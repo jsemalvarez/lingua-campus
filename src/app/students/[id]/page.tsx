@@ -14,6 +14,9 @@ import { ChangeCourseModal } from "./components/ChangeCourseModal";
 import { ExamRegistrationToggle } from "./components/ExamRegistrationToggle";
 import { AppliedCreditList } from "./components/AppliedCreditList";
 import { ReceiptDownloadButton } from "@/components/financials/ReceiptDownloadButton";
+import { CreditPaymentTag } from "@/components/financials/CreditPaymentTag";
+import { CREDIT_METHOD } from "@/lib/paymentRows";
+import { familyCourseName } from "@/lib/courseLabel";
 import { getActiveRole } from "@/lib/roles";
 import { muestraSeccionDeTutores } from "@/lib/tutores";
 import { formatCurrency, formatFeeLabel } from "@/lib/utils";
@@ -126,17 +129,6 @@ export default async function StudentDetailPage({
                 include: { course: true },
                 orderBy: { enrolledAt: 'desc' }
             },
-            fees: {
-                include: {
-                    payments: { where: { status: "VALID" }, orderBy: { date: 'desc' }, take: 1 },
-                    // El curso va en la etiqueta: la matrícula es por curso (FIN-19).
-                    enrollment: { select: { course: { select: { name: true } } } },
-                    // La cuota de una salida se nombra con la salida (FEAT-36).
-                    outing: { select: { name: true } }
-                },
-                orderBy: { createdAt: 'desc' },
-                take: 5
-            },
             guardianLinks: {
                 include: { guardian: true }
             }
@@ -149,8 +141,10 @@ export default async function StudentDetailPage({
         notFound();
     }
 
+    const canSeeFinancials = isAdmin || isGuardian;
+
     // Parallelize metadata fetching to reduce database connection hold time
-    const [availableCourses, instituteLevels, appliedCredits] = await Promise.all([
+    const [availableCourses, instituteLevels, recentPayments, appliedCredits] = await Promise.all([
         // Los que siguen dictándose, como en la lista del curso: pasar a alguien a
         // un curso cerrado lo dejaría inscripto donde ya no hay clases (FIN-37).
         prisma.course.findMany({
@@ -162,15 +156,33 @@ export default async function StudentDetailPage({
             where: { instituteId: student.instituteId },
             orderBy: { name: 'asc' }
         }),
-        // Los pagos hechos con saldo a favor. Consulta aparte y no el `include` de
-        // `fees` de arriba: ese trae las últimas 5 cuotas y un pago por cuota, así
-        // que el pago con método SALDO que hay que anular puede no estar. Es el
+        // Los últimos cinco pagos, también los parciales (FIN-39). Antes salían de las
+        // últimas cinco cuotas emitidas: el examen pagado de a partes desaparecía al
+        // emitirse cuotas más nuevas, y su fecha era la de emisión.
+        canSeeFinancials
+            ? prisma.payment.findMany({
+                where: { status: "VALID", fee: { studentId: id, instituteId: student.instituteId } },
+                orderBy: { date: 'desc' },
+                take: 5,
+                select: {
+                    id: true,
+                    amount: true,
+                    method: true,
+                    date: true,
+                    // El curso va en la etiqueta: la matrícula es por curso (FIN-19). La
+                    // cuota de una salida se nombra con la salida (FEAT-36).
+                    fee: { select: { type: true, month: true, year: true, enrollment: { select: { course: { select: { name: true, level: true } } } }, outing: { select: { name: true } } } }
+                }
+            })
+            : Promise.resolve([]),
+        // Los pagos hechos con saldo a favor. Consulta aparte y no la de arriba, que
+        // trae los últimos cinco: el que hay que anular puede no estar. Es el
         // único acceso a esos pagos — su asiento es de $0 y el libro mayor los
         // filtra (FIN-11). Sólo para quien puede anular: el tutor ve la ficha.
         isAdmin
             ? prisma.payment.findMany({
                 where: {
-                    method: "SALDO",
+                    method: CREDIT_METHOD,
                     status: "VALID",
                     fee: { studentId: id, instituteId: student.instituteId }
                 },
@@ -193,7 +205,9 @@ export default async function StudentDetailPage({
         (student as any).registeredLevelName = "-";
     }
 
-    const canSeeFinancials = isAdmin || isGuardian;
+    // El tutor conoce el curso por su nivel; el personal, por su nombre (FEAT-37).
+    const courseName = (course: { name: string; level: string | null }) =>
+        isGuardian ? familyCourseName(course) : course.name;
 
     // El alumno grande sin tutor cargado no lleva sección de tutores (FEAT-28).
     // Se resuelve acá y no en el componente: la cadena termina en `crypto`.
@@ -261,9 +275,9 @@ export default async function StudentDetailPage({
                                                 <Link href={isAdmin ? `/courses/${e.course.id}` : "#"} className={isAdmin ? "" : "pointer-events-none"}>
                                                     <div>
                                                         <h4 className="font-bold text-lg group-hover:text-primary transition-colors">
-                                                            {e.course.name}
+                                                            {courseName(e.course)}
                                                         </h4>
-                                                        <p className="text-sm text-muted-foreground mt-0.5">Nivel: {e.course.level}</p>
+                                                        {!isGuardian && <p className="text-sm text-muted-foreground mt-0.5">Nivel: {e.course.level}</p>}
                                                     </div>
                                                 </Link>
                                                 <div className="flex flex-col items-end gap-1.5">
@@ -331,23 +345,23 @@ export default async function StudentDetailPage({
                                     Últimos Pagos Registrados
                                 </h3>
 
-                                {student.fees.filter(f => f.paidAmount > 0).length === 0 ? (
+                                {recentPayments.length === 0 ? (
                                     <p className="text-sm italic text-muted-foreground border-l-2 pl-3 border-border">Sin movimiento financiero.</p>
                                 ) : (
                                     <div className="space-y-4">
-                                        {student.fees.filter(f => f.paidAmount > 0).map(f => (
-                                            <div key={f.id} className="flex flex-col gap-1.5 text-sm border-b border-border/30 pb-3 pt-2 first:pt-0 last:border-0 last:pb-0">
+                                        {recentPayments.map(p => (
+                                            <div key={p.id} className="flex flex-col gap-1.5 text-sm border-b border-border/30 pb-3 pt-2 first:pt-0 last:border-0 last:pb-0">
                                                 <div className="flex justify-between items-start">
                                                     <span className="font-medium text-foreground/90 leading-tight">
-                                                        {formatFeeLabel(f.type, f.month, f.year, f.outing?.name ?? f.enrollment?.course.name)}
+                                                        {formatFeeLabel(p.fee.type, p.fee.month, p.fee.year, p.fee.outing?.name ?? (p.fee.enrollment ? courseName(p.fee.enrollment.course) : null))}
                                                     </span>
-                                                    <span className="text-xs text-muted-foreground shrink-0">{formatDate(f.datePaid || f.createdAt, "moment", "numericDayMonth")}</span>
+                                                    <span className="text-xs text-muted-foreground shrink-0">{formatDate(p.date, "moment", "numericDayMonth")}</span>
                                                 </div>
                                                 <div className="flex justify-between items-center mt-0.5">
-                                                    <span className="font-bold text-emerald-600">${formatCurrency(f.paidAmount)}</span>
-                                                    {(f as any).payments?.[0] && (
-                                                        <ReceiptDownloadButton paymentId={(f as any).payments[0].id} variant="icon" />
-                                                    )}
+                                                    <span className="font-bold text-emerald-600">${formatCurrency(p.amount)}</span>
+                                                    {p.method === CREDIT_METHOD
+                                                        ? <CreditPaymentTag />
+                                                        : <ReceiptDownloadButton paymentId={p.id} variant="icon" />}
                                                 </div>
                                             </div>
                                         ))}

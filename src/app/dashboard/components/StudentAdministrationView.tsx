@@ -14,30 +14,37 @@ import {
   TrendingDown
 } from "lucide-react";
 import { formatDate } from "@/lib/dates";
-import { cn, getMonthName } from "@/lib/utils";
-import { formatFeeLabel } from "@/lib/utils";
-import { familyCourseName } from "@/lib/courseLabel";
+import { cn } from "@/lib/utils";
+import type { PaymentRow } from "@/lib/paymentRows";
 import { ReceiptDownloadButton } from "@/components/financials/ReceiptDownloadButton";
 import { UpcomingFeesSection } from "@/components/financials/UpcomingFeesSection";
+import { FeeProgress } from "@/components/financials/FeeProgress";
+import { CreditPaymentTag } from "@/components/financials/CreditPaymentTag";
+import { PaymentPager, usePages } from "@/components/financials/PaymentPager";
+
+const PAYMENTS_PER_PAGE = 5;
 
 interface StudentAdministrationViewProps {
   student: any;
   fees: any[];
+  /** Un renglón por pago, del más nuevo al más viejo (FIN-39). */
+  payments: PaymentRow[];
 }
 
 export function StudentAdministrationView({
   student,
-  fees
+  fees,
+  payments
 }: StudentAdministrationViewProps) {
   
   const formatter = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
+  const { visible: visiblePayments, page, totalPages, goTo, listTop } = usePages(payments, PAYMENTS_PER_PAGE);
 
-  // `standing` lo calcula la página con `feeStanding` (src/lib/feeDue.ts): el
-  // derecho de examen que no venció va aparte y no suma deuda.
+  // `standing` lo calcula la página con `feeStanding` (src/lib/feeDue.ts): lo que
+  // todavía no vence —examen, salida, matrícula— va aparte y no suma deuda.
   const unpaidFees = fees.filter(f => f.status !== "PAID");
   const pendingFees = unpaidFees.filter(f => f.standing !== "UPCOMING");
   const upcomingFees = unpaidFees.filter(f => f.standing === "UPCOMING");
-  const paidFees = fees.filter(f => f.status === "PAID" && f.paidAmount > 0);
 
   const oldDebtSum = pendingFees
     .filter(f => f.standing === "OVERDUE")
@@ -91,15 +98,16 @@ export function StudentAdministrationView({
       <UpcomingFeesSection
         fees={upcomingFees.map(f => ({
           id: f.id,
-          label: formatFeeLabel(f.type, f.month, f.year, f.outing?.name ?? (f.enrollment?.course ? familyCourseName(f.enrollment.course) : null)),
+          type: f.type,
+          label: f.label,
           originalAmount: f.originalAmount,
           paidAmount: f.paidAmount,
-          dueDate: f.dueDate ?? f.enrollment?.course?.examDate ?? null,
+          dueDate: f.upcomingDate,
         }))}
       />
 
       {/* MAIN CONTENT GRID */}
-      <div className="grid lg:grid-cols-5 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
          
          {/* Detail Table */}
          <div className="lg:col-span-3 space-y-6">
@@ -116,21 +124,21 @@ export function StudentAdministrationView({
                ) : (
                  pendingFees.map(fee => (
                    <Card key={fee.id} className="p-6 border-none shadow-md bg-card rounded-[2.5rem] hover:scale-[1.01] transition-all group overflow-hidden">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                          <div className="flex items-center gap-5">
-                            <div className="w-14 h-14 bg-muted/50 rounded-2xl flex items-center justify-center">
+                            <div className="w-14 h-14 bg-muted/50 rounded-2xl flex items-center justify-center shrink-0">
                                <Calendar className={cn(
                                  fee.standing === "OVERDUE" ? "text-rose-500" : "text-primary"
                                )} size={24} />
                             </div>
                             <div>
-                               <h4 className="text-lg font-black tracking-tight italic uppercase">{formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name ?? (fee.enrollment?.course ? familyCourseName(fee.enrollment.course) : null))}</h4>
+                               <h4 className="text-lg font-black tracking-tight italic uppercase">{fee.label}</h4>
                                <p className="text-[10px] font-bold uppercase text-muted-foreground mt-1 tracking-widest">
                                  {fee.standing === "OVERDUE" ? "Vencida" : "En Fecha"}
                                </p>
                             </div>
                          </div>
-                         <div className="text-right flex items-center gap-6">
+                         <div className="flex items-center justify-between sm:justify-end gap-6 sm:text-right border-t sm:border-t-0 pt-4 sm:pt-0 border-border/50">
                             <div>
                                <p className="text-2xl font-black">{formatter.format(fee.originalAmount - fee.paidAmount)}</p>
                             </div>
@@ -139,39 +147,45 @@ export function StudentAdministrationView({
                             </button>
                          </div>
                       </div>
+                      {fee.paidAmount > 0 && (
+                        <div className="mt-5">
+                          <FeeProgress paidAmount={fee.paidAmount} originalAmount={fee.originalAmount} barClassName="bg-emerald-500" />
+                        </div>
+                      )}
                    </Card>
                  ))
                )}
             </div>
          </div>
 
-         {/* Sidebar: Recent Payments */}
+         {/* Todos los pagos, de a páginas */}
          <div className="lg:col-span-2 space-y-8">
             <Card className="p-8 rounded-[3rem] border-none shadow-xl bg-card">
-               <h3 className="text-xl font-black tracking-tight flex items-center gap-2 mb-8">
-                  <Receipt size={22} className="text-emerald-500" /> Pagos Recientes
+               <h3 ref={listTop} className="text-xl font-black tracking-tight flex items-center gap-2 mb-8 scroll-mt-28">
+                  <Receipt size={22} className="text-emerald-500" /> Historial y Recibos
                </h3>
                
                <div className="space-y-6">
-                  {paidFees.length === 0 ? (
+                  {payments.length === 0 ? (
                     <p className="text-center py-8 italic text-muted-foreground opacity-30">No hay pagos registrados</p>
                   ) : (
-                    paidFees.slice(0, 5).map(fee => (
-                      <div key={fee.id} className="flex items-center justify-between group">
-                         <div className="flex items-center gap-4">
+                    visiblePayments.map(payment => (
+                      <div key={payment.id} className="flex items-center justify-between gap-3 group">
+                         <div className="flex items-center gap-4 min-w-0">
                             <div className="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center text-white shadow-lg overflow-hidden shrink-0">
                                <DollarSign size={18} />
                             </div>
                             <div>
-                               <p className="text-sm font-black italic uppercase">{formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name ?? (fee.enrollment?.course ? familyCourseName(fee.enrollment.course) : null))}</p>
-                               <p className="text-[10px] font-bold text-muted-foreground">{fee.datePaid ? formatDate(fee.datePaid, "moment", "numericFull") : null}</p>
+                               <p className="text-sm font-black italic uppercase">{payment.label}</p>
+                               <p className="text-[10px] font-bold text-muted-foreground">{formatDate(payment.date, "moment", "numericFull")}</p>
+                               {payment.withCredit && <CreditPaymentTag />}
                             </div>
                          </div>
-                         <div className="text-right">
-                           <p className="text-sm font-black text-emerald-600">{formatter.format(fee.paidAmount)}</p>
-                           {fee.payments && fee.payments[0] && (
+                         <div className="text-right shrink-0">
+                           <p className="text-sm font-black text-emerald-600">{formatter.format(payment.amount)}</p>
+                           {!payment.withCredit && (
                              <ReceiptDownloadButton 
-                                paymentId={fee.payments[0].id} 
+                                paymentId={payment.id}
                                 variant="ghost" 
                                 className="h-6 px-2 text-[8px] font-black uppercase text-primary hover:bg-primary/5 rounded-lg mt-1" 
                              />
@@ -181,6 +195,12 @@ export function StudentAdministrationView({
                     ))
                   )}
                </div>
+
+               {totalPages > 1 && (
+                 <div className="mt-8">
+                   <PaymentPager page={page} totalPages={totalPages} goTo={goTo} />
+                 </div>
+               )}
                
                <div className="mt-10 pt-8 border-t border-border/50">
                   <div className="flex gap-4">
@@ -188,7 +208,7 @@ export function StudentAdministrationView({
                         <Info size={16} />
                      </div>
                      <p className="text-xs font-medium text-muted-foreground leading-relaxed">
-                       Recuerda que puedes realizar tus pagos vía transferencia bancaria o en nuestra recepción física.
+                       Recordá que podés realizar tus pagos vía transferencia bancaria o en nuestra recepción física.
                      </p>
                   </div>
                </div>

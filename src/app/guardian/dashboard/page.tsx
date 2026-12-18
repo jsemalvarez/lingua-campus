@@ -36,7 +36,7 @@ export default async function GuardianDashboard() {
             include: { course: true },
             where: { status: "ACTIVE" }
           },
-          // Lo que todavía no venció —examen antes del examen, meses que no llegaron— no es deuda (`feeDue.ts`).
+          // Lo que todavía no venció —examen antes del examen, matrícula antes del curso, meses que no llegaron— no es deuda (`feeDue.ts`).
           fees: {
             where: { status: "PENDING", ...excludeNotYetDueFees() }
           }

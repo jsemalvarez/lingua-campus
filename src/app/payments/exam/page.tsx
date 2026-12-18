@@ -1,12 +1,11 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
-import { CalendarDays, ChevronLeft } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import prisma from "@/lib/prisma";
-import { Navbar } from "@/components/layout/Navbar";
 import { INSTITUTE_ADMINS, requireRole } from "@/lib/authz";
 import { STUDENT_STATUS } from "@/lib/studentStatus";
 import { loadExamPayments } from "./data";
 import { ExamPayments } from "./components/ExamPayments";
+import { SectionHeading } from "../components/SectionHeading";
 
 /**
  * Quién pagó el examen final, quién pagó una parte y quién no (FEAT-38). El examen se
@@ -29,33 +28,24 @@ export default async function ExamPaymentsPage() {
     ]);
 
     return (
-        <div className="min-h-screen bg-background pb-20">
-            <Navbar currentActiveRole={auth.activeRole} />
-
-            <main className="container mx-auto px-4 sm:px-6 py-8 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-6xl">
-                <Link href="/payments" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 w-fit">
-                    <ChevronLeft size={14} /> Volver a Finanzas
-                </Link>
-
-                <div className="flex flex-col gap-2.5">
-                    <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Pagos del examen {exam.year}</h1>
-                    {exam.dates && (
-                        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                            <span className="flex items-center gap-1.5">
-                                <CalendarDays size={15} className="text-primary shrink-0" />
-                                <span>
-                                    {exam.dates.past ? "Venció" : "Vence"} {exam.dates.sameDay ? "el" : "del"}{" "}
-                                    <span className="text-foreground font-semibold">{exam.dates.label}</span>
-                                    {!exam.dates.sameDay && ", según el curso"}
-                                </span>
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <SectionHeading title={`Pagos del examen ${exam.year}`}>
+                {exam.dates && (
+                    <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span className="flex items-center gap-1.5">
+                            <CalendarDays size={15} className="text-primary shrink-0" />
+                            <span>
+                                {exam.dates.past ? "Venció" : "Vence"} {exam.dates.sameDay ? "el" : "del"}{" "}
+                                <span className="text-foreground font-semibold">{exam.dates.label}</span>
+                                {!exam.dates.sameDay && ", según el curso"}
                             </span>
-                            <span>{exam.dates.past ? "Lo impago ya es deuda" : "Al día siguiente, lo impago es deuda"}</span>
-                        </p>
-                    )}
-                </div>
+                        </span>
+                        <span>{exam.dates.past ? "Lo impago ya es deuda" : "Al día siguiente, lo impago es deuda"}</span>
+                    </p>
+                )}
+            </SectionHeading>
 
-                <ExamPayments exam={exam} students={students.map((s) => ({ id: s.id, name: s.name.trim() }))} />
-            </main>
+            <ExamPayments exam={exam} students={students.map((s) => ({ id: s.id, name: s.name.trim() }))} />
         </div>
     );
 }

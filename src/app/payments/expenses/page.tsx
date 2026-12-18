@@ -1,11 +1,9 @@
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
-import { Navbar } from "@/components/layout/Navbar";
 import { requireRole } from "@/lib/authz";
-import { ArrowLeft, ArrowDownLeft } from "lucide-react";
-import Link from "next/link";
 import { ExpensesClient } from "./ExpensesClient";
 import { instituteMonth, monthDays, yearDays } from "@/lib/dates";
+import { SectionHeading } from "../components/SectionHeading";
 
 export default async function ExpensesPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
     // Sólo ADMIN, igual que cargar el gasto y que la liquidación de sueldos. En
@@ -91,36 +89,19 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     }));
 
     return (
-        <div className="min-h-screen bg-background pb-20">
-            <Navbar currentActiveRole={user.activeRole} />
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <SectionHeading title="Gastos">
+                Todo lo que salió de la caja, por período y por categoría. Los sueldos entran
+                acá: el total es el mismo que muestra «Gastos Operativos» en el Resumen.
+            </SectionHeading>
 
-            <main className="container mx-auto px-4 sm:px-6 py-8 max-w-5xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <header className="mb-8">
-                    <Link
-                        href="/payments"
-                        className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary transition-colors mb-4"
-                    >
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        Volver a Finanzas
-                    </Link>
-                    <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
-                        <ArrowDownLeft className="text-rose-600" size={28} />
-                        Gastos
-                    </h1>
-                    <p className="text-muted-foreground mt-1">
-                        Todo lo que salió de la caja, por período y por categoría. Los sueldos entran
-                        acá: el total es el mismo que muestra «Gastos Operativos» en Finanzas.
-                    </p>
-                </header>
-
-                <ExpensesClient
-                    rows={rows}
-                    year={year}
-                    month={month}
-                    category={category}
-                    categories={categoryRows.map((c) => c.category)}
-                />
-            </main>
+            <ExpensesClient
+                rows={rows}
+                year={year}
+                month={month}
+                category={category}
+                categories={categoryRows.map((c) => c.category)}
+            />
         </div>
     );
 }

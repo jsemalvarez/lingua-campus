@@ -32,13 +32,16 @@ function getFeeLabel(fee: { type: string; month: number; year: number; outing?: 
     // La salida no tiene curso: se nombra con la salida (FEAT-36).
     return formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name ?? (course ? familyCourseName(course) : null));
 }
-import { ReceiptDownloadButton } from "@/components/financials/ReceiptDownloadButton";
 import { getActiveRole } from "@/lib/roles";
 import { GUARDIAN_SECTIONS, recordActivity } from "@/lib/activity";
 import { formatDate, instituteToday } from "@/lib/dates";
-import { feeStanding } from "@/lib/feeDue";
+import { feeStanding, upcomingFeeDate } from "@/lib/feeDue";
+import { paymentRows } from "@/lib/paymentRows";
 import { UpcomingFeesSection } from "@/components/financials/UpcomingFeesSection";
+import { FeeProgress } from "@/components/financials/FeeProgress";
+import { CreditPaymentTag } from "@/components/financials/CreditPaymentTag";
 import { SeasonTitle } from "@/components/seasons/SeasonSticker";
+import { PaymentHistory } from "./PaymentHistory";
 
 export const dynamic = "force-dynamic";
 
@@ -82,9 +85,9 @@ export default async function GuardianPaymentsPage() {
                         orderBy: [{ year: 'desc' }, { month: 'desc' }],
                         include: {
                             payments: { where: { status: "VALID" } },
-                            // La fecha del examen es el vencimiento del derecho de examen, y el
-                            // nombre va en la etiqueta (FIN-19).
-                            enrollment: { select: { course: { select: { examDate: true, name: true, level: true } } } },
+                            // Las fechas del examen y del inicio son los vencimientos del derecho de
+                            // examen y de la matrícula, y el nombre va en la etiqueta (FIN-19).
+                            enrollment: { select: { course: { select: { examDate: true, startDate: true, name: true, level: true } } } },
                             outing: { select: { name: true } }
                         }
                     }
@@ -106,8 +109,8 @@ export default async function GuardianPaymentsPage() {
 
     const students = guardianLinks.map(l => l.student);
     
-    // Dónde cae cada cuota sale de `feeStanding`: el derecho de examen que no
-    // venció va aparte, como pago futuro, y no suma deuda en ningún total.
+    // Dónde cae cada cuota sale de `feeStanding`: lo que todavía no vence —examen,
+    // salida, matrícula— va aparte, como pago futuro, y no suma deuda en ningún total.
     const today = instituteToday();
     const allFees = students.flatMap(s => s.fees.map(f => ({ ...f, studentName: s.name, standing: feeStanding(f, today) })))
         .sort((a,b) => {
@@ -118,7 +121,8 @@ export default async function GuardianPaymentsPage() {
     const unpaidFees = allFees.filter(f => f.status !== "PAID");
     const pendingFees = unpaidFees.filter(f => f.standing !== "UPCOMING");
     const upcomingFees = unpaidFees.filter(f => f.standing === "UPCOMING");
-    const paidFees = allFees.filter(f => f.status === "PAID" && f.paidAmount > 0);
+    // Un renglón por pago, también los parciales (FIN-39).
+    const payments = paymentRows(allFees, f => ({ label: getFeeLabel(f), studentName: f.studentName }));
 
     const oldDebtFees = pendingFees.filter(f => f.standing === "OVERDUE");
     const currentMonthFees = pendingFees.filter(f => f.standing === "CURRENT");
@@ -184,17 +188,17 @@ export default async function GuardianPaymentsPage() {
                 <UpcomingFeesSection
                     fees={upcomingFees.map(f => ({
                         id: f.id,
+                        type: f.type,
                         label: getFeeLabel(f),
                         studentName: f.studentName,
                         originalAmount: f.originalAmount,
                         paidAmount: f.paidAmount,
-                        // El examen vence con el examen; la salida, el día de la salida.
-                        dueDate: f.dueDate ?? f.enrollment?.course?.examDate ?? null,
+                        dueDate: upcomingFeeDate(f, today),
                     }))}
                 />
 
                 {/* MAIN CONTENT GRID */}
-                <div className="grid lg:grid-cols-5 gap-8 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
                     
                     {/* LEFT: PENDING LIST (60%) */}
                     <div className="lg:col-span-3 space-y-6 flex flex-col h-full">
@@ -246,6 +250,11 @@ export default async function GuardianPaymentsPage() {
                                                 </button>
                                             </div>
                                         </div>
+                                        {fee.paidAmount > 0 && (
+                                            <div className="mt-5">
+                                                <FeeProgress paidAmount={fee.paidAmount} originalAmount={fee.originalAmount} barClassName="bg-emerald-500" />
+                                            </div>
+                                        )}
                                     </Card>
                                 ))
                             )}
@@ -294,24 +303,25 @@ export default async function GuardianPaymentsPage() {
                                 <div className="absolute -right-4 -top-4 opacity-[0.03] group-hover:scale-110 group-hover:rotate-12 transition-all duration-700">
                                     <Receipt size={120} />
                                 </div>
-                                {paidFees.length === 0 ? (
+                                {payments.length === 0 ? (
                                     <p className="text-sm text-muted-foreground italic text-center py-4">No hay pagos registrados aún.</p>
                                 ) : (
                                     <div className="space-y-6 relative z-10">
-                                        {paidFees.slice(0, 3).map(fee => (
-                                            <div key={`recent-${fee.id}`} className="flex items-center justify-between group/item">
-                                                <div className="flex items-center gap-3">
+                                        {payments.slice(0, 3).map(payment => (
+                                            <div key={`recent-${payment.id}`} className="flex items-center justify-between gap-3 group/item">
+                                                <div className="flex items-center gap-3 min-w-0">
                                                     <div className="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center text-white shadow-sm shrink-0">
                                                         <DollarSign size={18} />
                                                     </div>
                                                     <div className="min-w-0">
-                                                        <p className="text-sm font-black truncate">{getFeeLabel(fee)}</p>
-                                                        <p className="text-[10px] text-muted-foreground font-medium">{fee.datePaid ? formatDate(fee.datePaid, "moment", "numericFull") : null}</p>
+                                                        <p className="text-sm font-black leading-snug">{payment.label}</p>
+                                                        <p className="text-[10px] text-muted-foreground font-medium">{formatDate(payment.date, "moment", "numericFull")}</p>
+                                                        {payment.withCredit && <CreditPaymentTag />}
                                                     </div>
                                                 </div>
-                                                <div className="text-right">
-                                                    <p className="text-sm font-black text-emerald-600">{formatter.format(fee.paidAmount)}</p>
-                                                    <p className="text-[9px] font-bold uppercase tracking-tighter text-muted-foreground">{fee.studentName.split(" ")[0]}</p>
+                                                <div className="text-right shrink-0">
+                                                    <p className="text-sm font-black text-emerald-600">{formatter.format(payment.amount)}</p>
+                                                    <p className="text-[9px] font-bold uppercase tracking-tighter text-muted-foreground">{payment.studentName.split(" ")[0]}</p>
                                                 </div>
                                             </div>
                                         ))}
@@ -334,59 +344,7 @@ export default async function GuardianPaymentsPage() {
                 </div>
 
                 {/* BOTTOM: TRANSACTION HISTORY (Full Width) */}
-                <section className="space-y-6 pt-6">
-                    <div className="flex items-center justify-between px-2">
-                        <h3 className="text-2xl font-black tracking-tight flex items-center gap-2">
-                            <Receipt size={24} className="text-emerald-500" /> Historial y Recibos
-                        </h3>
-                    </div>
-
-                    <Card className="p-0 border-y-0 border-r-0 border-l-4 border-l-emerald-500 shadow-2xl bg-card rounded-[2.5rem] overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b border-border/50 text-left bg-muted/30">
-                                        <th className="p-6 text-xs font-black uppercase tracking-widest text-muted-foreground">Alumno / Concepto</th>
-                                        <th className="p-6 text-xs font-black uppercase tracking-widest text-muted-foreground">Fecha de Pago</th>
-                                        <th className="p-6 text-xs font-black uppercase tracking-widest text-muted-foreground">Efectuado el</th>
-                                        <th className="p-6 text-xs font-black uppercase tracking-widest text-muted-foreground text-right">Monto</th>
-                                        <th className="p-6 text-xs font-black uppercase tracking-widest text-muted-foreground text-center">Recibo</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border/30">
-                                    {paidFees.slice(0, 10).map(fee => (
-                                        <tr key={`hist-row-${fee.id}`} className="hover:bg-muted/10 transition-colors group">
-                                            <td className="p-6">
-                                                <p className="text-[10px] font-bold text-muted-foreground uppercase mb-0.5">{fee.studentName}</p>
-                                                <p className="font-black">{getFeeLabel(fee)}</p>
-                                            </td>
-                                            <td className="p-6">
-                                                <span className="font-bold text-emerald-600">PAGADO</span>
-                                            </td>
-                                            <td className="p-6">
-                                                <span className="text-muted-foreground font-medium">{fee.datePaid ? formatDate(fee.datePaid, "moment", "numericFull") : null}</span>
-                                            </td>
-                                            <td className="p-6 text-right">
-                                                <span className="font-black text-emerald-600">
-                                                    {formatter.format(fee.paidAmount)}
-                                                </span>
-                                            </td>
-                                            <td className="p-6 text-center">
-                                                {fee.payments && fee.payments[0] && (
-                                                    <ReceiptDownloadButton 
-                                                        paymentId={fee.payments[0].id} 
-                                                        variant="ghost" 
-                                                        className="hover:bg-emerald-500/10 text-emerald-600 rounded-xl" 
-                                                    />
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </Card>
-                </section>
+                <PaymentHistory payments={payments} />
 
                 {/* DECORATIVE FOOTER LOGO */}
                 <div className="flex justify-center opacity-10 pb-10">
