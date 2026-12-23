@@ -6,6 +6,7 @@ import { BookOpen, Check, CheckCircle2, Circle, Pencil, Plus, Trash2, X } from "
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { capitalize, DRAFT_REQUIREMENTS, missingToPublish, sortSchedules, type DraftRequirement } from "@/lib/courseDraft";
+import { enrollmentPriceHint } from "@/lib/courseDraftTexts";
 import type { EnrollmentFeeState } from "@/lib/enrollmentFees";
 import { cn, formatCurrency } from "@/lib/utils";
 import {
@@ -71,7 +72,8 @@ interface DraftEditorProps {
     year: number;
     schedules: Slot[];
     previous: PreviousCourse | null;
-    enrollmentHint: string;
+    /** Con qué comparar la matrícula: la que se está cobrando ese año y la del curso anterior. */
+    enrollmentReference: { usual: number | null; previous: { year: number; price: number } | null };
     teachers: { id: string; name: string }[];
     classrooms: { id: string; name: string }[];
     levels: string[];
@@ -90,7 +92,7 @@ const UNSAVED = "sin-guardar";
  * ese dato vuelve a como estaba y se dice qué pasó. Publicar espera a que terminen:
  * lo que se confirma es lo que quedó guardado, no lo que se está escribiendo.
  */
-export function DraftEditor({ course, year, schedules, previous, enrollmentHint, teachers, classrooms, levels, students, candidates }: DraftEditorProps) {
+export function DraftEditor({ course, year, schedules, previous, enrollmentReference, teachers, classrooms, levels, students, candidates }: DraftEditorProps) {
     const [values, setValues] = useState({
         teacherId: course.teacherId ?? "",
         classroomId: course.classroomId ?? "",
@@ -332,7 +334,7 @@ export function DraftEditor({ course, year, schedules, previous, enrollmentHint,
                         <DayInput id="b-fin" value={values.endDate} onType={(v) => setValues((x) => ({ ...x, endDate: v }))} onSave={(v) => save("endDate", v)} />
                     </Field>
 
-                    <Field label="Matrícula" id="b-matricula" hint={enrollmentHint}>
+                    <Field label="Matrícula" id="b-matricula" hint={enrollmentPriceHint({ price: values.enrollmentPrice, year, ...enrollmentReference })}>
                         <MoneyInput id="b-matricula" value={values.enrollmentPrice} onType={(v) => setValues((x) => ({ ...x, enrollmentPrice: v }))} onSave={(v) => save("enrollmentPrice", v)} />
                     </Field>
                 </div>

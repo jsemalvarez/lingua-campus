@@ -1,11 +1,37 @@
 import { listInWords } from "@/lib/courseDraft";
 import { formatCurrency } from "@/lib/utils";
 
-/**
- * Lo que se avisa antes de que un curso exista para las familias (FEAT-40). Lo
- * dicen dos pantallas —publicar un borrador y sumar alumnos a un curso publicado— y
- * tienen que decirlo igual.
+/*
+ * Los textos del curso que sigue (FEAT-40) que dependen de los datos. Los que dicen
+ * dos pantallas están acá para que los digan igual.
  */
+
+/**
+ * «Empezá a armar el de 2027 con estos alumnos. Queda en borrador hasta que lo
+ * publiques.» Un cuatrimestral puede seguir en el mismo año: ahí decir el año no
+ * aclara nada.
+ */
+export function startNextSentence({ courseYear, year, total }: { courseYear: number; year: number; total: number }): string {
+    return `Empezá a armar ${year === courseYear ? "el próximo" : `el de ${year}`}${total > 0 ? " con estos alumnos" : ""}. Queda en borrador hasta que lo publiques.`;
+}
+
+/**
+ * Debajo de la matrícula de un borrador: si es la que se está cobrando ese año y, si
+ * no, cuál es. Va con el monto que se está escribiendo, no con el guardado. Cuando
+ * todavía no se cobró ninguna de ese año, la referencia es la del curso anterior.
+ */
+export function enrollmentPriceHint({ price, year, usual, previous }: {
+    price: number;
+    year: number;
+    usual: number | null;
+    previous: { year: number; price: number } | null;
+}): string {
+    if (usual !== null) {
+        return usual === price ? `La que se está cobrando para ${year}.` : `Para ${year} se está cobrando $${formatCurrency(usual)}.`;
+    }
+    if (previous && previous.price > 0) return `En ${previous.year}: $${formatCurrency(previous.price)}`;
+    return "Si el curso no la cobra, dejala vacía.";
+}
 
 /** «3 ya tienen la matrícula 2027, que queda en este curso.» */
 export function linkedFeesSentence(linked: number, year: number): string {

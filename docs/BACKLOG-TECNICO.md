@@ -11593,13 +11593,24 @@ publica cuando lo tiene completo.
 
 ### Estado
 
-En código en `feat/curso-que-sigue`. Trae una migración aditiva (dos columnas que admiten nulo).
+En `stage` desde el 2026-12-23. Trae una migración aditiva (dos columnas que admiten nulo).
 
 Recorrida por pantalla el 2026-12-23 en una copia local con datos de prod, con los cinco perfiles: Dirección,
-secretaría, docente, tutora (una con el curso en borrador y otra con el curso publicado) y alumno. Faltan stage y
-producción. En stage hay que mirar, además, una familia con la matrícula del curso publicado sin pagar, y que después
-de publicar la barra siga con el nombre del instituto: en local dice «Lingua Campus» hasta recargar, porque
-`next start` resuelve el `redirect` de la acción contra `localhost`.
+secretaría, docente, tutora (una con el curso en borrador y otra con el curso publicado) y alumno. En local, después de
+publicar, la barra dice «Lingua Campus» hasta recargar, porque `next start` resuelve el `redirect` de la acción contra
+`localhost`; en stage sigue el nombre del instituto.
+
+Recorrida en stage el mismo día, como secretaría y como docente; la del dueño, a mano, está empezada. De las dos salió:
+
+- Al finalizar, el botón «Finalizar Curso» volvía a aparecer mientras la página se actualizaba, y lo que seguía estaba
+  sólo arriba de todo. Ahora queda en «Procesando…» y en el mismo lugar dice «Curso finalizado», con «Crear el curso que
+  sigue». La tarjeta de arriba queda para el que vuelve otro día.
+- La confirmación decía «se puede reabrir» y a una secretaria no le aparece dónde: dice que lo reabre Dirección.
+- En el borrador, lo que se lee debajo de la matrícula acompaña el monto que se escribe.
+- Al sumar alumnos a un curso ya creado, los que ya están ahí figuran como tales y no se pueden elegir. Antes decía que
+  tenían la matrícula en otro curso, y que se les iba a emitir otra; no se emitía.
+
+Faltan terminar la del dueño, una familia con la matrícula del curso publicado sin pagar, y producción.
 
 **Lo que conviene saber.**
 

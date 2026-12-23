@@ -26,7 +26,8 @@ import { whoSeesIt } from "@/lib/courseDraftTexts";
 import { feeStateOf, type EnrollmentFeeState } from "@/lib/enrollmentFees";
 import { DraftCoursePage } from "./draft/DraftCoursePage";
 import { EnrollmentFeeLabel } from "../components/EnrollmentFeeLabel";
-import { NextCourseCard, NextCourseChip } from "../components/NextCourseCard";
+import { CourseFinishedCard, NextCourseCard, NextCourseChip } from "../components/NextCourseCard";
+import { FinishCourseSection } from "../components/FinishCourseSection";
 
 
 /**
@@ -632,35 +633,50 @@ export default async function CourseDetailPage({
                     {/* ── SECCIÓN DE GESTIÓN Y PELIGRO (ANCHO COMPLETO) ── */}
                     <div className="space-y-6 lg:space-y-8 mt-12 pt-8 border-t border-border/40">
                         {/* GESTIÓN DE CICLO (WARNING) */}
-                        {(activeRole === "ADMIN" || activeRole === "SECRETARY") && !isFinished && (
-                            <Card className="border-amber-500/30 bg-amber-500/5 overflow-hidden">
-                                <div className="p-6 sm:p-8">
-                                    <div className="flex items-center gap-3 text-amber-600 dark:text-amber-400 mb-6">
-                                        <div className="p-2 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
-                                            <AlertTriangle size={24} />
+                        {(activeRole === "ADMIN" || activeRole === "SECRETARY") && (
+                            <FinishCourseSection
+                                isFinished={isFinished}
+                                finished={next && (
+                                    <CourseFinishedCard
+                                        courseId={course.id}
+                                        courseYear={courseYear}
+                                        year={upcomingYear}
+                                        finished={finishedCount}
+                                        total={continuing.length}
+                                        courses={next.courses}
+                                        offersNext={showsNext}
+                                    />
+                                )}
+                            >
+                                <Card className="border-amber-500/30 bg-amber-500/5 overflow-hidden">
+                                    <div className="p-6 sm:p-8">
+                                        <div className="flex items-center gap-3 text-amber-600 dark:text-amber-400 mb-6">
+                                            <div className="p-2 bg-amber-100 dark:bg-amber-900/30 rounded-lg">
+                                                <AlertTriangle size={24} />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-xl font-bold">Gestión de Ciclo Académico</h3>
+                                                <p className="text-sm text-amber-700/70 dark:text-amber-400/70">Esta acción afecta a todos los alumnos del curso</p>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <h3 className="text-xl font-bold">Gestión de Ciclo Académico</h3>
-                                            <p className="text-sm text-amber-700/70 dark:text-amber-400/70">Esta acción afecta a todos los alumnos del curso</p>
-                                        </div>
-                                    </div>
                                     
-                                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                                        <div className="max-w-3xl">
-                                            <h4 className="font-bold text-foreground text-lg">Finalizar Ciclo del Curso</h4>
-                                            {/* Sin «se archivará»: archivar es lo que se hace con un alumno (ARQ-20). */}
-                                            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-                                                Al finalizar el curso, el grupo pasa a <strong>"Finalizado"</strong> y sus alumnos activos también.
-                                                Deja de emitir cuotas, y la asistencia y las notas quedan de sólo lectura; los boletines se pueden seguir cargando.
-                                                Es para cerrar el año o un nivel. Si se finaliza por error, Dirección lo puede reabrir.
-                                            </p>
-                                        </div>
-                                        <div className="shrink-0">
-                                            <CourseCycleButton mode="finish" courseId={course.id} courseName={course.name} studentCount={activeCount} />
+                                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                                            <div className="max-w-3xl">
+                                                <h4 className="font-bold text-foreground text-lg">Finalizar Ciclo del Curso</h4>
+                                                {/* Sin «se archivará»: archivar es lo que se hace con un alumno (ARQ-20). */}
+                                                <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+                                                    Al finalizar el curso, el grupo pasa a <strong>"Finalizado"</strong> y sus alumnos activos también.
+                                                    Deja de emitir cuotas, y la asistencia y las notas quedan de sólo lectura; los boletines se pueden seguir cargando.
+                                                    Es para cerrar el año o un nivel. Si se finaliza por error, Dirección lo puede reabrir.
+                                                </p>
+                                            </div>
+                                            <div className="shrink-0">
+                                                <CourseCycleButton mode="finish" courseId={course.id} courseName={course.name} studentCount={activeCount} />
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            </Card>
+                                </Card>
+                            </FinishCourseSection>
                         )}
 
                         {/* REABRIR (FIN-37): deshace el clic equivocado. Sólo Dirección. */}

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, CalendarClock, CheckCircle2, Eye, Pencil } from "lucide-react";
+import { ArrowRight, CalendarClock, Check, CheckCircle2, Eye, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { issuedFeesSentence, linkedFeesSentence } from "@/lib/courseDraftTexts";
@@ -20,7 +20,8 @@ interface NextCourseFormProps {
     /** El nivel que sigue, y si se dedujo del nombre o lo eligió Dirección antes. */
     suggestion: { level: string; source: "name" | "chosen" } | null;
     suggestedNames: Record<string, string>;
-    existing: { id: string; name: string; level: string | null; isDraft: boolean; students: number; enrollmentPrice: number; started: boolean }[];
+    /** `members`: los de este curso que ya están en ése. */
+    existing: { id: string; name: string; level: string | null; isDraft: boolean; students: number; members: string[]; enrollmentPrice: number; started: boolean }[];
     initialTarget: string | null;
     /** Si alguno tiene familia cargada en el campus: en un curso de adultos no hay. */
     hasFamilies: boolean;
@@ -50,7 +51,10 @@ export function NextCourseForm({ course, year, levels, suggestion, suggestedName
     const from = course.level?.trim() || course.name;
     const to = isNew ? level : target?.level?.trim() || target?.name || "";
 
-    const chosen = students.filter((s) => selected.has(s.id));
+    // A los que ya están en el curso elegido no se los suma de nuevo ni se les emite nada.
+    const inTarget = new Set(isNew ? [] : target?.members);
+    const available = students.filter((s) => !inTarget.has(s.id));
+    const chosen = available.filter((s) => selected.has(s.id));
     const count = chosen.length;
     const withFee = chosen.filter((s) => hasFee(s.fee)).length;
     // La anulada ocupa el lugar: ni se ata como paga ni se emite otra.
@@ -166,19 +170,33 @@ export function NextCourseForm({ course, year, levels, suggestion, suggestedName
             <Card className="p-0 sm:p-0 rounded-2xl overflow-hidden">
                 <div className="px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
                     <h2 className="text-base font-extrabold">
-                        ¿Quiénes siguen? <span className="font-semibold text-muted-foreground" aria-live="polite">{count} de {students.length}</span>
+                        {inTarget.size === 0 ? "¿Quiénes siguen?" : available.length > 0 ? "¿A quiénes sumás?" : "Ya están todos en este curso"}
+                        {available.length > 0 && <>{" "}<span className="font-semibold text-muted-foreground" aria-live="polite">{count} de {available.length}</span></>}
                     </h2>
-                    <div className="flex flex-wrap gap-2">
-                        <button type="button" className={miniButtonClass} onClick={() => setSelected(new Set(students.map((s) => s.id)))}>Todos</button>
-                        {students.some((s) => hasFee(s.fee)) && (
-                            <button type="button" className={miniButtonClass} onClick={() => setSelected(new Set(students.filter((s) => hasFee(s.fee)).map((s) => s.id)))}>Los que tienen matrícula</button>
-                        )}
-                    </div>
+                    {available.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                            <button type="button" className={miniButtonClass} onClick={() => setSelected(new Set(available.map((s) => s.id)))}>Todos</button>
+                            {available.some((s) => hasFee(s.fee)) && (
+                                <button type="button" className={miniButtonClass} onClick={() => setSelected(new Set(available.filter((s) => hasFee(s.fee)).map((s) => s.id)))}>Los que tienen matrícula</button>
+                            )}
+                        </div>
+                    )}
                 </div>
                 {students.length === 0 && (
                     <p className="px-4 sm:px-5 py-5 border-t border-border text-sm text-muted-foreground">Ningún alumno activo terminó este curso. Podés crear el borrador igual y sumar alumnos después.</p>
                 )}
                 {students.map((s) => {
+                    if (inTarget.has(s.id)) {
+                        return (
+                            <div key={s.id} className="flex items-center gap-3.5 px-4 sm:px-5 py-3 border-t border-border text-muted-foreground">
+                                <Check size={20} className="shrink-0 text-primary" aria-hidden="true" />
+                                <span className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-4 gap-y-0.5">
+                                    <span className="text-sm font-semibold">{s.name}</span>
+                                    <span className="text-xs font-bold">Ya está en este curso</span>
+                                </span>
+                            </div>
+                        );
+                    }
                     const on = selected.has(s.id);
                     return (
                         <label key={s.id} className="flex items-center gap-3.5 px-4 sm:px-5 py-3 border-t border-border cursor-pointer hover:bg-muted/40 transition-colors">

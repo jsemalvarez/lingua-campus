@@ -54,6 +54,7 @@ export default async function NextCoursePage({ params, searchParams }: {
             select: {
                 id: true, name: true, level: true, status: true, startDate: true, createdAt: true, enrollmentPrice: true,
                 _count: { select: { enrollments: { where: { status: { in: [DRAFT, "ACTIVE"] }, student: { status: STUDENT_STATUS.ACTIVE } } } } },
+                enrollments: { where: { studentId: { in: studentIds }, status: { in: [DRAFT, "ACTIVE"] } }, select: { studentId: true, status: true } },
             },
             orderBy: { name: "asc" },
         }),
@@ -87,6 +88,8 @@ export default async function NextCoursePage({ params, searchParams }: {
                         level: c.level,
                         isDraft: c.status === DRAFT,
                         students: c._count.enrollments,
+                        // Los de este curso que ya están ahí: con el mismo criterio con que se los suma.
+                        members: c.enrollments.filter((e) => e.status === c.status).map((e) => e.studentId),
                         enrollmentPrice: c.enrollmentPrice,
                         started: !!c.startDate && c.startDate <= instituteToday(),
                     }))}

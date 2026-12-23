@@ -8,7 +8,6 @@ import { courseSchoolYear, DRAFT, sameWeekdayInYear, schedulesInWords } from "@/
 import { dayFromKey, dayKey, formatDate } from "@/lib/dates";
 import { enrollmentFeeStates, usualEnrollmentPrice } from "@/lib/enrollmentFees";
 import { STUDENT_STATUS } from "@/lib/studentStatus";
-import { formatCurrency } from "@/lib/utils";
 import { DraftEditor, type PreviousCourse } from "./DraftEditor";
 
 /**
@@ -101,7 +100,10 @@ export async function DraftCoursePage({ courseId, auth }: { courseId: string; au
                     year={year}
                     schedules={course.schedules}
                     previous={previousOf(course.previousCourse, year, new Set(teachers.map((t) => t.id)))}
-                    enrollmentHint={enrollmentHint(course, usualPrice, year)}
+                    enrollmentReference={{
+                        usual: usualPrice,
+                        previous: course.previousCourse && { year: courseSchoolYear(course.previousCourse), price: course.previousCourse.enrollmentPrice },
+                    }}
                     teachers={teachers}
                     classrooms={classrooms}
                     levels={levels.map((l) => l.name)}
@@ -163,21 +165,4 @@ function previousOf(previous: PreviousRow | null, year: number, activeTeachers: 
         end: day(previous.endDate),
         monthlyPrice: previous.monthlyPrice,
     };
-}
-
-function enrollmentHint(
-    course: { enrollmentPrice: number; previousCourse: { enrollmentPrice: number; startDate: Date | null; createdAt: Date } | null },
-    usual: number | null,
-    year: number
-): string {
-    if (usual !== null) {
-        return usual === course.enrollmentPrice
-            ? `La que se está cobrando para ${year}.`
-            : `Para ${year} se está cobrando $${formatCurrency(usual)}.`;
-    }
-    const previous = course.previousCourse;
-    if (previous && previous.enrollmentPrice > 0) {
-        return `En ${courseSchoolYear(previous)}: $${formatCurrency(previous.enrollmentPrice)}`;
-    }
-    return "Si el curso no la cobra, dejala vacía.";
 }

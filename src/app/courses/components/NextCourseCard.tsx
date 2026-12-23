@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BadgeCheck } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import type { NextCourse } from "@/lib/courseContinuation";
 import { DRAFT } from "@/lib/courseDraft";
+import { startNextSentence } from "@/lib/courseDraftTexts";
 import { formatDate, instituteToday } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { DraftChip } from "./DraftChip";
@@ -27,14 +28,13 @@ export function NextCourseCard({ courseId, courseYear, year, total, next, course
     courses: NextCourse[];
     countByCourse: Map<string, number>;
 }) {
-    // Un cuatrimestral puede seguir en el mismo año: ahí decir el año no aclara nada.
     if (courses.length === 0) {
         return (
             <Frame>
                 <div className="space-y-1.5">
                     <h2 className="text-xl font-extrabold tracking-tight">El curso que sigue</h2>
                     <p className="text-sm leading-relaxed text-muted-foreground">
-                        Empezá a armar {year === courseYear ? "el próximo" : `el de ${year}`}{total > 0 ? " con estos alumnos" : ""}. Queda en borrador hasta que lo publiques.
+                        {startNextSentence({ courseYear, year, total })}
                     </p>
                 </div>
                 <Link href={`/courses/${courseId}/next`} className={cn(primary, "shrink-0")}>Crear el curso que sigue <ArrowRight size={17} aria-hidden="true" /></Link>
@@ -83,6 +83,46 @@ export function NextCourseCard({ courseId, courseYear, year, total, next, course
                         <Link href={`/courses/${draft.id}`} className={primary}>Seguir armando <ArrowRight size={17} aria-hidden="true" /></Link>
                     )}
                 </div>
+            )}
+        </Frame>
+    );
+}
+
+/**
+ * Lo que queda en el lugar de «Finalizar Curso» apenas se finaliza: qué pasó y el
+ * paso que sigue, sin tener que subir a buscarlo.
+ */
+export function CourseFinishedCard({ courseId, courseYear, year, finished, total, courses, offersNext }: {
+    courseId: string;
+    courseYear: number;
+    year: number;
+    /** Los que pasaron a «Finalizado». */
+    finished: number;
+    /** Los que terminaron y siguen activos en el instituto. */
+    total: number;
+    courses: NextCourse[];
+    offersNext: boolean;
+}) {
+    const creates = offersNext && courses.length === 0;
+    const draft = courses.find((c) => c.status === DRAFT);
+
+    return (
+        <Frame>
+            <div role="status" className="flex items-center gap-4">
+                <span className="h-11 w-11 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center" aria-hidden="true"><BadgeCheck size={24} /></span>
+                <div className="space-y-1">
+                    <h2 className="text-xl font-extrabold tracking-tight">Curso finalizado</h2>
+                    {finished > 0 && (
+                        <p className="text-sm leading-relaxed text-foreground/80">{finished === 1 ? "Su alumno pasó" : `Sus ${finished} alumnos pasaron`} a «Finalizado».</p>
+                    )}
+                    {creates && <p className="text-sm leading-relaxed text-muted-foreground">{startNextSentence({ courseYear, year, total })}</p>}
+                </div>
+            </div>
+            {creates && (
+                <Link href={`/courses/${courseId}/next`} className={cn(primary, "shrink-0")}>Crear el curso que sigue <ArrowRight size={17} aria-hidden="true" /></Link>
+            )}
+            {offersNext && draft && (
+                <Link href={`/courses/${draft.id}`} className={cn(primary, "shrink-0")}>Seguir armando <ArrowRight size={17} aria-hidden="true" /></Link>
             )}
         </Frame>
     );
