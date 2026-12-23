@@ -11600,7 +11600,8 @@ secretaría, docente, tutora (una con el curso en borrador y otra con el curso p
 publicar, la barra dice «Lingua Campus» hasta recargar, porque `next start` resuelve el `redirect` de la acción contra
 `localhost`; en stage sigue el nombre del instituto.
 
-Recorrida en stage el mismo día, como secretaría y como docente; la del dueño, a mano, está empezada. De las dos salió:
+Recorrida en stage el mismo día, como secretaría y como docente; y a mano por el dueño, que probó el
+cierre del curso y lo dio por bueno. De las dos salió:
 
 - Al finalizar, el botón «Finalizar Curso» volvía a aparecer mientras la página se actualizaba, y lo que seguía estaba
   sólo arriba de todo. Ahora queda en «Procesando…» y en el mismo lugar dice «Curso finalizado», con «Crear el curso que
@@ -11610,7 +11611,8 @@ Recorrida en stage el mismo día, como secretaría y como docente; la del dueño
 - Al sumar alumnos a un curso ya creado, los que ya están ahí figuran como tales y no se pueden elegir. Antes decía que
   tenían la matrícula en otro curso, y que se les iba a emitir otra; no se emitía.
 
-Faltan terminar la del dueño, una familia con la matrícula del curso publicado sin pagar, y producción.
+Falta producción. Sin mirar por pantalla quedó una familia con la matrícula del curso publicado sin pagar: la muestra
+«Próximos pagos» (FIN-38), que ya está en producción.
 
 **Lo que conviene saber.**
 
