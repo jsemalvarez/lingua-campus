@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { syncFinalExamLesson } from "@/lib/feeDue";
 import { dayFromKey, dayKey, instituteMonth } from "@/lib/dates";
+import { DRAFT_NOT_ALLOWED, isPublishedCourse } from "@/lib/courseDraft";
 import { userMessageFor } from "@/lib/errors/report";
 import { monthlyFeesToIssue } from "@/lib/monthlyFees";
 
@@ -30,52 +31,6 @@ function parseStartDate(value: FormDataEntryValue | null): Date | null {
     return !isNaN(day.getTime()) && dayKey(day) === value ? day : null;
 }
 
-export async function createCourseAction(formData: FormData) {
-    const user = await getAuthAndInstitute();
-    if (!user) return { success: false, error: "No autorizado o sin instituto asignado" };
-
-    const name = formData.get("name") as string;
-    const level = formData.get("level") as string;
-    const color = formData.get("color") as string;
-    const teacherId = formData.get("teacherId") as string;
-    const classroomId = formData.get("classroomId") as string;
-    const startDate = parseStartDate(formData.get("startDate"));
-    const endDateStr = formData.get("endDate") as string;
-    const monthlyPriceStr = formData.get("monthlyPrice") as string;
-    const enrollmentPriceStr = formData.get("enrollmentPrice") as string;
-    const examPriceStr = formData.get("examPrice") as string;
-    const examDateStr = formData.get("examDate") as string;
-
-    if (!name) {
-        return { success: false, error: "El nombre del curso es obligatorio" };
-    }
-    if (!startDate) return { success: false, error: START_DATE_REQUIRED };
-
-    try {
-        await prisma.course.create({
-            data: {
-                name: name.trim(),
-                level: level ? level.trim() : null,
-                color: color || "#3b82f6",
-                teacherId: teacherId || null,
-                classroomId: classroomId || null,
-                startDate,
-                endDate: endDateStr ? new Date(endDateStr) : null,
-                instituteId: user.instituteId as string,
-                monthlyPrice: parseFloat(monthlyPriceStr) || 0,
-                enrollmentPrice: parseFloat(enrollmentPriceStr) || 0,
-                examPrice: parseFloat(examPriceStr) || 0,
-                examDate: examDateStr ? new Date(examDateStr) : null,
-            }
-        });
-
-        revalidatePath("/courses");
-        return { success: true };
-    } catch (e) {
-        return { success: false, error: await userMessageFor(e, "No se pudo crear el curso. Probá de nuevo en un momento.", { action: "cursos.crear" }) };
-    }
-}
-
 export async function deleteCourseAction(id: string) {
     const user = await getAuthAndInstitute();
     if (!user) return { success: false, error: "No autorizado" };
@@ -86,6 +41,8 @@ export async function deleteCourseAction(id: string) {
         if (!course || course.instituteId !== user.instituteId) {
             return { success: false, error: "Curso no encontrado o no pertenece a tu instituto" };
         }
+        // Un borrador se descarta, que además no lo borra (FEAT-40).
+        if (!isPublishedCourse(course.status)) return { success: false, error: DRAFT_NOT_ALLOWED };
 
         await prisma.course.delete({ where: { id } });
 
@@ -119,6 +76,7 @@ export async function addCourseScheduleAction(formData: FormData) {
         if (!course || course.instituteId !== user.instituteId) {
             return { success: false, error: "Curso no encontrado o sin acceso" };
         }
+        if (!isPublishedCourse(course.status)) return { success: false, error: DRAFT_NOT_ALLOWED };
 
         await prisma.schedule.create({
             data: {
@@ -146,6 +104,7 @@ export async function removeCourseScheduleAction(scheduleId: string, courseId: s
         if (!course || course.instituteId !== user.instituteId) {
             return { success: false, error: "No autorizado para modificar este curso" };
         }
+        if (!isPublishedCourse(course.status)) return { success: false, error: DRAFT_NOT_ALLOWED };
 
         await prisma.schedule.delete({ where: { id: scheduleId } });
 
@@ -167,6 +126,7 @@ export async function updateCourseTeacherAction(courseId: string, teacherId: str
         if (!course || course.instituteId !== user.instituteId) {
             return { success: false, error: "Curso no encontrado o no pertenece a tu instituto" };
         }
+        if (!isPublishedCourse(course.status)) return { success: false, error: DRAFT_NOT_ALLOWED };
 
         // Verify teacher belongs to the same institute (if not clearing)
         if (teacherId) {
@@ -218,6 +178,7 @@ export async function updateCourseAction(formData: FormData) {
         if (!course || course.instituteId !== user.instituteId) {
             return { success: false, error: "Curso no encontrado o no pertenece a tu instituto" };
         }
+        if (!isPublishedCourse(course.status)) return { success: false, error: DRAFT_NOT_ALLOWED };
 
         const examDate = examDateStr ? new Date(examDateStr) : null;
 
@@ -352,6 +313,7 @@ export async function finishCourseAction(courseId: string) {
         if (!course || course.instituteId !== user.instituteId) {
             return { success: false, error: "Curso no encontrado o sin acceso" };
         }
+        if (!isPublishedCourse(course.status)) return { success: false, error: DRAFT_NOT_ALLOWED };
 
         // 1. Mark the course as FINISHED
         // 2. Mark all currently ACTIVE enrollments as FINISHED

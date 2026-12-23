@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { NOT_DELETED } from "@/lib/studentStatus";
+import { NOT_DELETED, STUDENT_STATUS } from "@/lib/studentStatus";
 import { formatDate, instituteToday } from "@/lib/dates";
 import prisma from "@/lib/prisma";
 import { Navbar } from "@/components/layout/Navbar";
@@ -20,6 +20,13 @@ import { BadgeCheck, Info } from "lucide-react";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { getPeerLevels, isPeerCourse } from "@/lib/peers";
 import { CourseReportsPanel } from "@/features/courses/CourseReportsPanel";
+import { nextCourses } from "@/lib/courseContinuation";
+import { courseSchoolYear, DRAFT, isPublishedCourse, upcomingSchoolYear } from "@/lib/courseDraft";
+import { whoSeesIt } from "@/lib/courseDraftTexts";
+import { feeStateOf, type EnrollmentFeeState } from "@/lib/enrollmentFees";
+import { DraftCoursePage } from "./draft/DraftCoursePage";
+import { EnrollmentFeeLabel } from "../components/EnrollmentFeeLabel";
+import { NextCourseCard, NextCourseChip } from "../components/NextCourseCard";
 
 
 /**
@@ -64,7 +71,7 @@ export default async function CourseDetailPage({
     searchParams,
 }: {
     params: Promise<{ id: string }>;
-    searchParams: Promise<{ mes?: string }>;
+    searchParams: Promise<{ mes?: string; publicado?: string }>;
 }) {
     // Antes esta página sólo pedía tener sesión y un instituto: entraba cualquier
     // usuario del instituto —un tutor incluido— a cualquier curso, y veía la lista
@@ -86,7 +93,7 @@ export default async function CourseDetailPage({
             schedules: { orderBy: { dayOfWeek: 'asc' } },
             enrollments: {
                 where: { student: NOT_DELETED },
-                select: { id: true, status: true, takesExam: true, customExamPrice: true, student: { select: { id: true, name: true, phone: true } } },
+                select: { id: true, status: true, takesExam: true, customExamPrice: true, student: { select: { id: true, name: true, phone: true, status: true, _count: { select: { guardianLinks: true } } } } },
                 orderBy: { student: { name: 'asc' } }
             }
         }
@@ -97,6 +104,14 @@ export default async function CourseDetailPage({
     if (!course || course.instituteId !== user.instituteId) {
         redirect("/courses");
     }
+
+    // ── El borrador (FEAT-40) ────────────────────────────────────────────────
+    // Mientras se arma, el curso no existe para nadie más que Dirección y
+    // secretaría: tampoco para el docente que ya tiene asignado. El descartado no
+    // se muestra a nadie.
+    const isAdminOrSecretary = activeRole === "ADMIN" || activeRole === "SECRETARY";
+    if (course.status === DRAFT && isAdminOrSecretary) return <DraftCoursePage courseId={course.id} auth={auth} />;
+    if (!isPublishedCourse(course.status)) redirect("/courses");
 
     // ── Vista de par (FEAT-07) ───────────────────────────────────────────────
     // Un docente que no dicta este curso entra sólo si el curso es del mismo
@@ -163,7 +178,7 @@ export default async function CourseDetailPage({
         .map(([key, count]) => ({ key, count }))
         .sort((a, b) => a.key.localeCompare(b.key));
 
-    const { mes } = await searchParams;
+    const { mes, publicado } = await searchParams;
     const requestedMonth = mes && monthCounts.has(mes) ? mes : null;
     const selectedMonth = requestedMonth ?? defaultMonthKey(allLessonDates.map(l => l.date));
     const { start: monthStart, end: monthEnd } = monthRange(selectedMonth);
@@ -239,6 +254,30 @@ export default async function CourseDetailPage({
     // Los que cambian al finalizar o al reabrir, para que la confirmación lo diga (FIN-37).
     const activeCount = course.enrollments.filter(e => e.status === "ACTIVE").length;
     const finishedCount = course.enrollments.filter(e => e.status === "FINISHED").length;
+
+    // ── El curso que sigue (FEAT-40) ─────────────────────────────────────────
+    // Cuentan los que lo terminaron y siguen en el instituto: el que se archivó no
+    // es alguien que falte pasar.
+    const courseYear = courseSchoolYear(course);
+    const upcomingYear = upcomingSchoolYear();
+    const continuing = course.enrollments.filter(e => e.status === "FINISHED" && e.student.status === STUDENT_STATUS.ACTIVE).map(e => e.student.id);
+    const next = isAdminOrSecretary && isFinished ? await nextCourses(course, continuing) : null;
+    // A un curso de hace dos años ya no se le ofrece armar el siguiente.
+    const showsNext = !!next && (next.courses.length > 0 || upcomingYear - courseYear <= 1);
+    const nextYear = next?.courses[0]?.year === courseYear ? null : next?.courses[0]?.year ?? null;
+    const nextCount = new Map<string, number>();
+    for (const c of next?.byStudent.values() ?? []) nextCount.set(c.id, (nextCount.get(c.id) ?? 0) + 1);
+
+    // ── Recién publicado ─────────────────────────────────────────────────────
+    const justPublished = publicado === "1" && isAdminOrSecretary && course.status === "ACTIVE";
+    const publishedFees = new Map<string, EnrollmentFeeState>();
+    if (justPublished) {
+        const fees = await prisma.fee.findMany({
+            where: { type: "ENROLLMENT", year: courseYear, enrollment: { courseId: course.id } },
+            select: { studentId: true, status: true, paidAmount: true, originalAmount: true },
+        });
+        for (const fee of fees) publishedFees.set(fee.studentId, feeStateOf(fee));
+    }
 
     return (
         <div className="min-h-screen bg-background text-foreground">
@@ -331,6 +370,34 @@ export default async function CourseDetailPage({
                 )}
 
                 <div className="space-y-6 lg:space-y-8">
+
+                    {justPublished && (
+                        <Card className="p-5 sm:p-6 rounded-2xl border-primary/45 shadow-md flex items-center gap-4">
+                            <span className="h-11 w-11 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center" aria-hidden="true"><BadgeCheck size={24} /></span>
+                            <div>
+                                <h2 className="text-xl font-extrabold tracking-tight">Curso publicado</h2>
+                                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                                    Ya lo {whoSeesIt({
+                                        students: activeCount,
+                                        hasFamilies: course.enrollments.some(e => e.status === "ACTIVE" && e.student._count.guardianLinks > 0),
+                                        teacher: course.teacher?.name ?? "el docente",
+                                    })}.
+                                </p>
+                            </div>
+                        </Card>
+                    )}
+
+                    {next && showsNext && (
+                        <NextCourseCard
+                            courseId={course.id}
+                            courseYear={courseYear}
+                            year={upcomingYear}
+                            total={continuing.length}
+                            next={next.byStudent.size}
+                            courses={next.courses}
+                            countByCourse={nextCount}
+                        />
+                    )}
 
                     {/* FILA SUPERIOR: Horarios */}
                     <Card className="p-6 shadow-md border-border/40 overflow-hidden bg-card/60 backdrop-blur-sm">
@@ -434,7 +501,7 @@ export default async function CourseDetailPage({
                                             </div>
                                         ) : (
                                             <div className="space-y-3 mt-4">
-                                                {listedEnrollments.map((enrol: any) => (
+                                                {listedEnrollments.map((enrol) => (
                                                     // `flex-wrap`: con «Cambiar curso» las acciones no entran al
                                                     // lado del nombre en el celular, y bajan a un segundo renglón.
                                                     <div key={enrol.student.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-3 rounded-lg border border-border/50 hover:bg-muted/30 transition-colors group">
@@ -467,7 +534,12 @@ export default async function CourseDetailPage({
                                                             </div>
                                                         </div>
                                                         <div className="flex items-center gap-2 ml-auto">
-                                                            {enrol.status === "FINISHED" && (
+                                                            {publishedFees.has(enrol.student.id) && (
+                                                                <EnrollmentFeeLabel state={publishedFees.get(enrol.student.id)!} year={courseYear} issued />
+                                                            )}
+                                                            {enrol.status === "FINISHED" && next && next.courses.length > 0 && enrol.student.status === STUDENT_STATUS.ACTIVE ? (
+                                                                <NextCourseChip next={next.byStudent.get(enrol.student.id)} year={nextYear} />
+                                                            ) : enrol.status === "FINISHED" && (
                                                                 <div className="px-2 py-1 rounded border border-emerald-500/30 text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20 uppercase tracking-tighter">
                                                                     Finalizado
                                                                 </div>
