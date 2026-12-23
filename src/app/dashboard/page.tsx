@@ -30,6 +30,8 @@ import { SeasonStaffHeader } from "@/components/seasons/SeasonStaffHeader";
 
 import { GuardianDashboardView } from "./components/GuardianDashboardView";
 import { getActiveRole } from "@/lib/roles";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
+import { attendanceSince, courseMoment, endedText, startsText } from "@/lib/courseMoment";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { StudentDashboardV2View } from "./components/StudentDashboardV2View";
 import { BirthdayWidgetServer, BirthdayWidgetTeacherServer } from "./components/BirthdayWidgetServer";
@@ -72,8 +74,10 @@ export default async function DashboardPage() {
                         id: true,
                         name: true,
                         institute: { select: { name: true } },
+                        // También el que terminó: entre un año y el otro, la familia tiene
+                        // que seguir leyendo en qué curso estuvo (FEAT-40).
                         enrollments: {
-                            where: { status: "ACTIVE" },
+                            where: { status: { in: [...COURSE_MEMBER_STATUSES] } },
                             include: {
                                 course: {
                                     select: {
@@ -81,6 +85,8 @@ export default async function DashboardPage() {
                                         name: true,
                                         level: true,
                                         color: true,
+                                        startDate: true,
+                                        endDate: true,
                                         lessons: {
                                             where: { status: "ACTIVE", date: { gte: instituteToday() } },
                                             orderBy: { date: 'asc' },
@@ -157,12 +163,26 @@ export default async function DashboardPage() {
             );
         }
 
-        const students = guardianLinks.map(l => l.student);
+        const students = guardianLinks.map(({ student }) => {
+            const moment = courseMoment(student.enrollments);
+            const course = (moment.current[0] ?? moment.finished)?.course;
+            return {
+                id: student.id,
+                name: student.name,
+                institute: student.institute,
+                fees: student.fees,
+                courseName: course ? familyCourseName(course) : null,
+                // «Children 3 empieza el 8 de marzo»
+                upcomingText: moment.upcoming
+                    ? `${familyCourseName(moment.upcoming.course)} ${startsText(moment.upcoming.course)!.toLowerCase()}`
+                    : null,
+            };
+        });
         const instituteName = students[0]?.institute?.name || "Lingua Campus";
 
         // Flatten lessons
         const allLessons = guardianLinks.flatMap(l =>
-            l.student.enrollments.flatMap(e =>
+            l.student.enrollments.filter(e => e.status === "ACTIVE").flatMap(e =>
                 e.course.lessons.map(lesson => ({
                     ...lesson,
                     color: e.course.color,
@@ -257,7 +277,7 @@ export default async function DashboardPage() {
             include: {
                 institute: { select: { name: true } },
                 enrollments: {
-                    where: { status: "ACTIVE" },
+                    where: { status: { in: [...COURSE_MEMBER_STATUSES] } },
                     include: {
                         course: {
                             include: {
@@ -293,7 +313,7 @@ export default async function DashboardPage() {
 
         if (!student) redirect("/login");
 
-        const courseIds = student.enrollments.map(e => e.course.id);
+        const courseIds = student.enrollments.filter(e => e.status === "ACTIVE").map(e => e.course.id);
 
         // Próximas clases de sus cursos
         const today = instituteToday();
@@ -320,12 +340,16 @@ export default async function DashboardPage() {
             l => l.date > today || !l.schedule || l.schedule.endTime > nowTime
         );
 
-        // Estadísticas de asistencia
+        // Estadísticas de asistencia: las del año del curso que se muestra, las mismas
+        // que ve la familia (FEAT-40).
+        const moment = courseMoment(student.enrollments, today);
+        const since = attendanceSince(moment.shown);
+        const ofTheYear = { status: "ACTIVE", ...(since ? { date: { gte: since } } : {}) };
         const totalAttendances = await prisma.attendance.count({
-            where: { studentId: student.id, lesson: { status: "ACTIVE" } }
+            where: { studentId: student.id, lesson: ofTheYear }
         });
         const presentCount = await prisma.attendance.count({
-            where: { studentId: student.id, lesson: { status: "ACTIVE" }, status: { in: ["PRESENT", "LATE"] } }
+            where: { studentId: student.id, lesson: ofTheYear, status: { in: ["PRESENT", "LATE"] } }
         });
 
         // Horas totales (clases asistidas)
@@ -367,16 +391,23 @@ export default async function DashboardPage() {
         // Avance del curso principal: los días que pasaron entre su inicio y su
         // fin. No se mide con las clases: muchas docentes las cargan cuando las
         // dan, así que las dictadas son todas las cargadas y daba 100% (BUG-29).
-        const mainCourse = student.enrollments[0]?.course;
-        const coursePercent = periodProgress(mainCourse?.startDate, mainCourse?.endDate);
+        //
+        // El principal es el que está cursando. Si no cursa ninguno, el que va a
+        // empezar, y si tampoco, el que terminó: entre diciembre y marzo leía «En
+        // este momento no estás cursando» (FEAT-40).
+        const current = moment.current[0]?.course;
+        const upcoming = current ? undefined : moment.upcoming?.course;
+        const finished = current ? undefined : moment.finished?.course;
+        const mainCourse = current ?? upcoming ?? finished ?? null;
+        const courseLabel = upcoming ? "Tu próximo curso" : finished ? "Curso terminado" : "Tu Curso Actual";
+        const courseNote = upcoming ? startsText(upcoming, today) : finished ? endedText(finished, today) : null;
+        const finishedNote = upcoming && finished ? `Terminaste ${familyCourseName(finished)}` : null;
+
+        const coursePercent = periodProgress(current?.startDate, current?.endDate);
         let courseTimeline: { percent: number; text: string } | null = null;
-        if (coursePercent !== null && mainCourse?.startDate && mainCourse.endDate) {
-            const start = formatDate(mainCourse.startDate, "day", "dayMonthLong");
-            const end = formatDate(mainCourse.endDate, "day", "dayMonthLong");
-            const text = today < mainCourse.startDate ? `Empieza el ${start}`
-                : today > mainCourse.endDate ? `Terminó el ${end}`
-                : `Termina el ${end}`;
-            courseTimeline = { percent: coursePercent, text };
+        if (coursePercent !== null && current?.endDate) {
+            const end = formatDate(current.endDate, "day", "dayMonthLong");
+            courseTimeline = { percent: coursePercent, text: today > current.endDate ? `Terminó el ${end}` : `Termina el ${end}` };
         }
 
         // Calcular promedio general (GPA)
@@ -398,6 +429,10 @@ export default async function DashboardPage() {
                 <Navbar currentActiveRole={activeRole} />
                 <StudentDashboardV2View
                     student={student}
+                    mainCourse={mainCourse}
+                    courseLabel={courseLabel}
+                    courseNote={courseNote}
+                    finishedNote={finishedNote}
                     attendance={{ present: presentCount, total: totalAttendances }}
                     practiceHours={practiceHours}
                     upcomingLessons={upcomingLessons}

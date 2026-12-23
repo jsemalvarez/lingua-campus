@@ -55,6 +55,8 @@ interface PracticeMetrics {
 
 interface StudentAcademicsViewProps {
   student: any;
+  /** El que está cursando o, entre un año y el otro, el que terminó. */
+  enrolledCourse: any | null;
   upcomingLessons: any[];
   pendingTasks: any[];
   isMinor: boolean;
@@ -73,6 +75,7 @@ interface StudentAcademicsViewProps {
 
 export function StudentAcademicsView({
   student,
+  enrolledCourse,
   upcomingLessons,
   pendingTasks,
   isMinor,
@@ -84,9 +87,8 @@ export function StudentAcademicsView({
 }: StudentAcademicsViewProps) {
   
   // Lógica robusta para encontrar el curso principal
-  // 1. Intentar obtener la primera matrícula
-  const mainEnrollment = student.enrollments?.[0];
-  let mainCourse = mainEnrollment?.course;
+  // 1. El de su inscripción
+  let mainCourse = enrolledCourse;
 
   // 2. Si no hay matrícula, intentar obtener el curso de la última asistencia
   if (!mainCourse && student.attendances && student.attendances.length > 0) {

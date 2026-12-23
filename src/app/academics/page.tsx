@@ -10,6 +10,8 @@ import { getActiveRole } from "@/lib/roles";
 import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 import { StudentAcademicsView } from "../dashboard/components/StudentAcademicsView";
 import { withSignatureLines } from "@/lib/reports/batchSignatureQuery";
+import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
+import { attendanceSince, courseMoment } from "@/lib/courseMoment";
 
 export default async function StudentAcademicsPage() {
     const session = await getServerSession(authOptions);
@@ -28,6 +30,8 @@ export default async function StudentAcademicsPage() {
         include: {
             institute: { select: { name: true } },
             enrollments: {
+                // Sin los borradores: el alumno no se entera hasta que se publica (FEAT-40).
+                where: { status: { in: [...COURSE_MEMBER_STATUSES] } },
                 include: {
                     course: {
                         include: {
@@ -84,7 +88,12 @@ export default async function StudentAcademicsPage() {
 
     if (!student) redirect("/login");
 
-    const courseIds = student.enrollments.map(e => e.course.id);
+    // El que está cursando; entre un año y el otro, el que terminó, que es del que hay
+    // clases y notas para mostrar. Antes era la primera inscripción, en cualquier orden.
+    const moment = courseMoment(student.enrollments);
+    const mainCourse = moment.shown[0]?.course ?? null;
+
+    const courseIds = student.enrollments.filter(e => e.status === "ACTIVE").map(e => e.course.id);
 
     // Próximas clases
     const upcomingLessons = await prisma.lesson.findMany({
@@ -113,12 +122,15 @@ export default async function StudentAcademicsPage() {
     // Estadísticas académicas
     let academicStats = { totalLessons: 0, passedLessons: 0, presentsCount: 0, absentsCount: 0 };
 
-    if (student.enrollments.length > 0) {
-        const mainCourseId = student.enrollments[0].courseId;
+    if (mainCourse) {
+        const mainCourseId = mainCourse.id;
+        // La asistencia es la del año de ese curso: en marzo empieza de cero.
+        const since = attendanceSince(moment.shown);
+        const ofTheYear = { status: "ACTIVE", ...(since ? { date: { gte: since } } : {}) };
         academicStats.totalLessons = await prisma.lesson.count({ where: { courseId: mainCourseId, status: "ACTIVE" } });
         academicStats.passedLessons = await prisma.lesson.count({ where: { courseId: mainCourseId, status: "ACTIVE", date: { lt: instituteToday() } } });
-        academicStats.presentsCount = await prisma.attendance.count({ where: { studentId: student.id, lesson: { status: "ACTIVE" }, status: { in: ["PRESENT", "LATE"] } } });
-        academicStats.absentsCount = await prisma.attendance.count({ where: { studentId: student.id, lesson: { status: "ACTIVE" }, status: "ABSENT" } });
+        academicStats.presentsCount = await prisma.attendance.count({ where: { studentId: student.id, lesson: ofTheYear, status: { in: ["PRESENT", "LATE"] } } });
+        academicStats.absentsCount = await prisma.attendance.count({ where: { studentId: student.id, lesson: ofTheYear, status: "ABSENT" } });
     }
 
     // ── Métricas de práctica ──────────────────────────────────────────────────
@@ -179,6 +191,7 @@ export default async function StudentAcademicsPage() {
             </div>
             <StudentAcademicsView
                 student={student}
+                enrolledCourse={mainCourse}
                 upcomingLessons={upcomingLessons}
                 pendingTasks={pendingTasks}
                 isMinor={isMinor}
