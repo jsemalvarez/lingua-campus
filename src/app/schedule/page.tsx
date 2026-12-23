@@ -4,6 +4,7 @@ import { familyCourseName } from "@/lib/courseLabel";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
+import { DISCARDED, DRAFT } from "@/lib/courseDraft";
 import Link from "next/link";
 import { Navbar } from "@/components/layout/Navbar";
 import { Card } from "@/components/ui/Card";
@@ -65,7 +66,7 @@ export default async function SchedulePage(props: PageProps) {
     if (role === "STUDENT") {
         const student = await prisma.student.findUnique({
             where: { id: session.user.id },
-            include: { enrollments: { select: { courseId: true } } }
+            include: { enrollments: { where: { status: { notIn: [DRAFT, DISCARDED] } }, select: { courseId: true } } }
         });
         if (!student) redirect("/login");
         instituteId = student.instituteId;
@@ -76,7 +77,7 @@ export default async function SchedulePage(props: PageProps) {
             where: { guardianId, student: NOT_DELETED },
             include: {
                 student: {
-                    include: { enrollments: { select: { courseId: true } } }
+                    include: { enrollments: { where: { status: { notIn: [DRAFT, DISCARDED] } }, select: { courseId: true } } }
                 }
             }
         });

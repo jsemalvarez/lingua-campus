@@ -4,6 +4,7 @@ import { useState } from "react";
 import { familyCourseName } from "@/lib/courseLabel";
 import { Card } from "@/components/ui/Card";
 import {
+    ArrowRight,
     GraduationCap,
     TrendingUp,
     CalendarDays,
@@ -51,11 +52,12 @@ export function GuardianAcademicsView({
     if (!currentStudent) return null;
 
     // Computed Properties para el estudiante actual
-    // Vienen el que se cursa y el que terminó, primero el que se cursa (FIN-37).
-    const enrollments = currentStudent.enrollments || [];
-    const activeCourse = enrollments[0]?.course;
-    const hasEnrollment = enrollments.length > 0;
-    const courseFinished = enrollments[0]?.status === "FINISHED";
+    // Cuál se muestra lo decide el servidor: el que cursa, el que terminó o el que
+    // va a empezar (`courseView`, FEAT-40).
+    const activeCourse = currentStudent.course;
+    const hasEnrollment = !!activeCourse;
+    const courseFinished = currentStudent.courseLabel === "finished";
+    const lessons = currentStudent.lessons || [];
 
     const attendances = currentStudent.attendances || [];
     const grades = currentStudent.grades || [];
@@ -132,12 +134,21 @@ export function GuardianAcademicsView({
                                     "text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full mb-3 inline-block",
                                     courseFinished ? "text-muted-foreground bg-muted" : "text-primary bg-primary/10"
                                 )}>
-                                    {courseFinished ? "Curso terminado" : "Curso Activo"}
+                                    {courseFinished ? "Curso terminado" : currentStudent.courseLabel === "upcoming" ? "Próximo curso" : "Curso Activo"}
                                 </span>
                                 <h2 className="text-3xl font-black mb-1">{activeCourse?.level || activeCourse?.name}</h2>
                                 <p className="text-muted-foreground font-medium flex items-center gap-2">
-                                    <BookOpen size={16} /> Nivel: {activeCourse?.level || "General"}
+                                    <BookOpen size={16} /> {currentStudent.startsText ?? `Nivel: ${activeCourse?.level || "General"}`}
                                 </p>
+                                {currentStudent.next && (
+                                    <div className="mt-4 flex items-center gap-3 rounded-2xl border border-primary/45 bg-primary/10 px-4 py-3.5">
+                                        <ArrowRight size={22} strokeWidth={2.4} className="shrink-0 text-primary" aria-hidden="true" />
+                                        <div>
+                                            <p className="text-[15px] font-extrabold leading-snug">{currentStudent.next.text}</p>
+                                            {currentStudent.next.startsText && <p className="text-[13px] text-muted-foreground font-medium mt-0.5">{currentStudent.next.startsText}</p>}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         ) : (
                             <div className="flex flex-col">
@@ -186,7 +197,7 @@ export function GuardianAcademicsView({
                         </div>
                     </div>
                     <p className="text-xs text-muted-foreground font-medium mt-4">
-                        {presentRate !== null ? "Asistencia general requerida." : "Sin actividad registrada aún."}
+                        {presentRate !== null ? `en ${currentStudent.attendanceOf}` : currentStudent.attendanceOf ? `Todavía sin asistencia tomada en ${currentStudent.attendanceOf}.` : "Sin actividad registrada aún."}
                     </p>
                 </Card>
             </div>
@@ -206,10 +217,10 @@ export function GuardianAcademicsView({
                     <div className="space-y-4 flex-1 overflow-y-auto pr-2 custom-scrollbar">
                         {!hasEnrollment ? (
                             <p className="text-sm text-muted-foreground italic">Pendiente de asignación de horarios.</p>
-                        ) : activeCourse?.lessons?.length === 0 ? (
+                        ) : lessons.length === 0 ? (
                             <p className="text-sm text-muted-foreground italic">No hay clases registradas en el calendario cercano.</p>
                         ) : (
-                            activeCourse?.lessons?.map((lesson: any) => (
+                            lessons.map((lesson: any) => (
                                 <div key={lesson.id} className="flex bg-muted/20 border border-border/50 rounded-2xl overflow-hidden hover:bg-muted/40 transition-colors">
                                     <div className="bg-primary/5 border-r border-border/50 p-4 flex flex-col justify-center items-center shrink-0 w-24">
                                         <span className="text-xs font-black text-primary/70 uppercase mb-0.5">{formatDate(lesson.date, "day", "month")}</span>
@@ -246,7 +257,7 @@ export function GuardianAcademicsView({
                             ) : attendances.filter((a: any) => a.status !== "PRESENT").length === 0 ? (
                                 <div className="h-full flex flex-col items-center justify-center py-4">
                                     <CheckCircle2 className="text-emerald-500 mb-2 opacity-50" size={32} />
-                                    <p className="text-muted-foreground font-medium text-xs text-center px-4">Asistencia perfecta. No se registran inasistencias.</p>
+                                    <p className="text-muted-foreground font-medium text-xs text-center px-4">{attendances.length === 0 ? "Todavía no se tomó asistencia." : "Asistencia perfecta. No se registran inasistencias."}</p>
                                 </div>
                             ) : (
                                 <div className="space-y-3">

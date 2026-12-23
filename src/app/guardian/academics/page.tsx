@@ -10,6 +10,37 @@ import { GUARDIAN_SECTIONS, recordActivity } from "@/lib/activity";
 import { instituteToday } from "@/lib/dates";
 import { signatureLinesByReport } from "@/lib/reports/batchSignatureQuery";
 import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
+import { attendanceSince, continuesText, courseMoment, startsText } from "@/lib/courseMoment";
+import { familyCourseName } from "@/lib/courseLabel";
+
+/**
+ * Qué curso muestra Progreso (FEAT-40): el que está cursando; si no, el que terminó,
+ * con el que sigue al lado si ya se publicó; y si es alumno nuevo, el que va a
+ * empezar. La asistencia y las faltas son las de ese año: en marzo empiezan de cero y
+ * no arrastran las del anterior.
+ */
+function courseView<
+    E extends { status: string; course: { id: string; name: string; level: string | null; startDate: Date | null; endDate: Date | null; lessons: unknown[] } },
+    A extends { lesson: { date: Date } }
+>(student: { enrollments: E[]; attendances: A[] }) {
+    const { current, finished, upcoming, shown } = courseMoment(student.enrollments);
+    const main = shown[0]?.course ?? null;
+    const label: "current" | "finished" | "upcoming" = current.length > 0 ? "current" : finished ? "finished" : "upcoming";
+    const since = attendanceSince(shown);
+    const next = upcoming && label !== "upcoming" ? upcoming.course : null;
+    const lessonsOf = label === "finished" && upcoming ? upcoming.course : main;
+
+    return {
+        course: main,
+        courseLabel: label,
+        startsText: label === "upcoming" && main ? startsText(main) : null,
+        next: next && { text: continuesText(main, next), startsText: startsText(next) },
+        lessons: lessonsOf?.lessons ?? [],
+        // «en Children 2»; con dos cursos a la vez, el porcentaje es de los dos.
+        attendanceOf: shown.length > 1 ? "sus cursos" : main ? familyCourseName(main) : null,
+        attendances: since ? student.attendances.filter(a => a.lesson.date >= since) : student.attendances,
+    };
+}
 
 export default async function GuardianAcademicsPage({
     searchParams
@@ -138,6 +169,7 @@ export default async function GuardianAcademicsPage({
 
     const students = guardianLinks.map(l => ({
         ...l.student,
+        ...courseView(l.student),
         studentReports: l.student.studentReports.map(r => ({
             ...r,
             signatureLines: signatureLines.get(r.id) ?? []

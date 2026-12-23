@@ -1,5 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import prisma from "@/lib/prisma";
+import { PUBLISHED_COURSE_STATUSES } from "@/lib/courseDraft";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import Link from "next/link";
 import { Navbar } from "@/components/layout/Navbar";
@@ -22,7 +23,8 @@ export default async function TeacherDetailPage({ params }: { params: Promise<{ 
         where: { id: id },
         include: {
             courses: {
-                where: { instituteId: user.instituteId }
+                // El borrador no cuenta hasta que se publica (FEAT-40).
+                where: { instituteId: user.instituteId, status: { in: [...PUBLISHED_COURSE_STATUSES] } }
             },
             expensesReceived: {
                 where: { instituteId: user.instituteId },

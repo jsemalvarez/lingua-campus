@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { PUBLISHED_COURSE_STATUSES } from "@/lib/courseDraft";
 import { INSTITUTE_ADMINS, requireRole } from "@/lib/authz";
 import { userMessageFor } from "@/lib/errors/report";
 
@@ -16,8 +17,9 @@ export async function DELETE(
         }
 
         // Verify course belongs to same institute
-        const course = await prisma.course.findUnique({
-            where: { id: courseId },
+        const course = await prisma.course.findFirst({
+            // El borrador no tiene boletines todavía (FEAT-40).
+            where: { id: courseId, status: { in: [...PUBLISHED_COURSE_STATUSES] } },
             select: { id: true, instituteId: true }
         });
 

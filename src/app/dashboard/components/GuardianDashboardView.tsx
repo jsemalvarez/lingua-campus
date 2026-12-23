@@ -1,7 +1,6 @@
 "use client";
 
 import { Card } from "@/components/ui/Card";
-import { familyCourseName } from "@/lib/courseLabel";
 import {
     Clock,
     Wallet,
@@ -125,7 +124,14 @@ interface PendingReportsData {
 interface GuardianDashboardViewProps {
     guardianName: string;
     instituteName: string;
-    students: any[];
+    students: {
+        id: string;
+        name: string;
+        /** El curso que hace o, entre un año y el otro, el que terminó. */
+        courseName: string | null;
+        /** «Children 3 empieza el 8 de marzo», si ya está en el del año que viene. */
+        upcomingText: string | null;
+    }[];
     upcomingLessons: any[];
     attendanceByStudent: StudentAttendanceData[];
     pendingReports: PendingReportsData[];
@@ -154,8 +160,7 @@ export function GuardianDashboardView({
     let narrativeGreeting = "Con gusto te presentamos el desempeño académico de los estudiantes.";
     if (students.length === 1) {
         const s = students[0];
-        const courseName = s.enrollments?.[0]?.course ? familyCourseName(s.enrollments[0].course) : "sus estudios";
-        narrativeGreeting = `Con gusto te presentamos el desempeño académico de ${s.name.split(" ")[0]} en el curso ${courseName}.`;
+        narrativeGreeting = `Con gusto te presentamos el desempeño académico de ${s.name.split(" ")[0]}${s.courseName ? ` en el curso ${s.courseName}` : ""}.`;
     } else if (students.length === 2) {
         narrativeGreeting = `Con gusto te presentamos el desempeño académico de ${students[0].name.split(" ")[0]} y ${students[1].name.split(" ")[0]}.`;
     } else if (students.length > 2) {
@@ -221,6 +226,9 @@ export function GuardianDashboardView({
                                 </div>
                                 <div>
                                     <span className="font-bold text-sm block">{student.name}</span>
+                                    {student.upcomingText && (
+                                        <span className="block text-[13px] leading-snug font-semibold text-primary my-0.5">{student.upcomingText}</span>
+                                    )}
                                     <span className="text-xs text-muted-foreground font-medium uppercase tracking-widest">
                                         Ver Perfil <ChevronRight size={12} className="inline -mt-0.5" />
                                     </span>

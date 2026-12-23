@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
+import { PUBLISHED_COURSE_STATUSES } from "@/lib/courseDraft";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import {
     reportContentHash,
@@ -41,8 +42,9 @@ export async function signReportBatchAction(input: SignBatchInput, strokeData?: 
         return { success: false, error: "Rol de firma inválido" };
     }
 
-    const course = await prisma.course.findUnique({
-        where: { id: courseId },
+    const course = await prisma.course.findFirst({
+        // El borrador no tiene boletines todavía (FEAT-40).
+        where: { id: courseId, status: { in: [...PUBLISHED_COURSE_STATUSES] } },
         select: { id: true, name: true, instituteId: true, teacherId: true }
     });
 
