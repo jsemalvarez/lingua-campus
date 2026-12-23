@@ -72,7 +72,7 @@ export function PublishDialog({ onClose, courseId, name, preview, schedules, tea
                         {linked > 0 && <Line icon={<CheckCircle2 size={18} className="text-primary" />}>{linkedFeesSentence(linked, year)}</Line>}
                         {issued > 0 && (
                             <Line icon={<CalendarClock size={18} className="text-purple-500" />}>
-                                {issuedFeesSentence({ linked, issued, price: preview.enrollmentPrice, hasFamilies, started })}
+                                {issuedFeesSentence({ linked, issued, year, price: preview.enrollmentPrice, hasFamilies, started })}
                             </Line>
                         )}
                         {preview.withoutFee > 0 && preview.enrollmentPrice === 0 && (

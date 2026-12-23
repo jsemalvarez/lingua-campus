@@ -297,7 +297,7 @@ export default async function CourseDetailPage({
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
-                            <div className="h-12 w-12 rounded-2xl flex items-center justify-center shadow-md text-white" style={{ backgroundColor: course.color || "#3b82f6" }}>
+                            <div className="h-12 w-12 shrink-0 rounded-2xl flex items-center justify-center shadow-md text-white" style={{ backgroundColor: course.color || "#3b82f6" }}>
                                 <BookOpen size={24} />
                             </div>
                             <div>
@@ -531,12 +531,13 @@ export default async function CourseDetailPage({
                                                                     {enrol.student.name}
                                                                 </Link>
                                                                 <p className="text-xs text-muted-foreground">{enrol.student.phone || "Sin teléfono"}</p>
+                                                                {/* Acá y no con los botones: en el celular quedaba partida en tres renglones. */}
+                                                                {publishedFees.has(enrol.student.id) && (
+                                                                    <p className="mt-0.5"><EnrollmentFeeLabel state={publishedFees.get(enrol.student.id)!} year={courseYear} issued /></p>
+                                                                )}
                                                             </div>
                                                         </div>
                                                         <div className="flex items-center gap-2 ml-auto">
-                                                            {publishedFees.has(enrol.student.id) && (
-                                                                <EnrollmentFeeLabel state={publishedFees.get(enrol.student.id)!} year={courseYear} issued />
-                                                            )}
                                                             {enrol.status === "FINISHED" && next && next.courses.length > 0 && enrol.student.status === STUDENT_STATUS.ACTIVE ? (
                                                                 <NextCourseChip next={next.byStudent.get(enrol.student.id)} year={nextYear} />
                                                             ) : enrol.status === "FINISHED" && (

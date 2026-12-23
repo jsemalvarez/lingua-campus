@@ -74,14 +74,16 @@ export function NextCourseCard({ courseId, courseYear, year, total, next, course
                     ))}
                 </ul>
             </div>
-            <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
-                {missing > 0 && (
-                    <Link href={`/courses/${courseId}/next?a=${target.id}`} className={outline}>{missing === 1 ? "Sumar al que falta" : "Sumar a los que faltan"}</Link>
-                )}
-                {draft && (
-                    <Link href={`/courses/${draft.id}`} className={primary}>Seguir armando <ArrowRight size={17} aria-hidden="true" /></Link>
-                )}
-            </div>
+            {(missing > 0 || draft) && (
+                <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
+                    {missing > 0 && (
+                        <Link href={`/courses/${courseId}/next?a=${target.id}`} className={outline}>{missing === 1 ? "Sumar al que falta" : "Sumar a los que faltan"}</Link>
+                    )}
+                    {draft && (
+                        <Link href={`/courses/${draft.id}`} className={primary}>Seguir armando <ArrowRight size={17} aria-hidden="true" /></Link>
+                    )}
+                </div>
+            )}
         </Frame>
     );
 }

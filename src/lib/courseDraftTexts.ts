@@ -16,11 +16,13 @@ export function linkedFeesSentence(linked: number, year: number): string {
  * «A los otros 5 se les emite la de $50.000. La familia la ve en «Próximos pagos»
  * hasta que empiece el curso.» Sin familias cargadas —un curso de adultos— la ve el
  * alumno. Si el curso ya empezó, la matrícula es deuda desde hoy (FIN-38) y lo de
- * «Próximos pagos» no va.
+ * «Próximos pagos» no va. La matrícula se nombra acá salvo que ya la haya nombrado
+ * la frase de arriba, la de los que la tienen.
  */
-export function issuedFeesSentence({ linked, issued, price, hasFamilies, started }: {
+export function issuedFeesSentence({ linked, issued, year, price, hasFamilies, started }: {
     linked: number;
     issued: number;
+    year: number;
     price: number;
     hasFamilies: boolean;
     started: boolean;
@@ -30,7 +32,7 @@ export function issuedFeesSentence({ linked, issued, price, hasFamilies, started
         : (issued === 1 ? "A 1 alumno se le emite" : `A los ${issued} se les emite`);
     const seenBy = hasFamilies ? "La familia la ve" : issued === 1 ? "La ve" : "La ven";
     const where = started ? "" : ` ${seenBy} en «Próximos pagos» hasta que empiece el curso.`;
-    return `${who} la de $${formatCurrency(price)}.${where}`;
+    return `${who} la ${linked > 0 ? "" : `matrícula ${year} `}de $${formatCurrency(price)}.${where}`;
 }
 
 /** «ven los 8 alumnos, sus familias y Laura Benítez», con el verbo que corresponde. */

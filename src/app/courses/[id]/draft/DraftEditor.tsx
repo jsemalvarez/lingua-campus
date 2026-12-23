@@ -113,11 +113,12 @@ export function DraftEditor({ course, year, schedules, previous, enrollmentHint,
     useEffect(() => { if (pending.current <= 1) setSlots(schedules); }, [schedules]);
     useEffect(() => { if (pending.current <= 1) setPeople(students); }, [students]);
 
-    const run = (action: () => Promise<{ success: true } | { success: false; error: string }>, undo: () => void) => {
+    /** Lo pone en la fila. Devuelve si se guardó. */
+    const run = (action: () => Promise<{ success: true } | { success: false; error: string }>, undo: () => void): Promise<boolean> => {
         setError("");
         pending.current += 1;
         setSaving(pending.current);
-        queue.current = queue.current.then(async () => {
+        const result = queue.current.then(async () => {
             const res = await action().catch(() => ({ success: false as const, error: "Se cortó la conexión. Ese cambio no se guardó: probá de nuevo." }));
             if (res.success) setSaved(true);
             else {
@@ -126,7 +127,10 @@ export function DraftEditor({ course, year, schedules, previous, enrollmentHint,
             }
             pending.current -= 1;
             setSaving(pending.current);
+            return res.success;
         });
+        queue.current = result.then(() => undefined);
+        return result;
     };
 
     // ── Los campos ──────────────────────────────────────────────────────────
@@ -147,15 +151,16 @@ export function DraftEditor({ course, year, schedules, previous, enrollmentHint,
     };
 
     // ── Los días ────────────────────────────────────────────────────────────
+    // Si uno falla se deshace sólo ese: volver a la lista de antes se llevaría lo que
+    // se haya cambiado mientras tanto.
     const addSlot = (slot: Omit<Slot, "id">) => {
-        const before = slots;
-        setSlots([...slots, { ...slot, id: `${UNSAVED}-${slots.length}` }]);
-        run(() => addDraftScheduleAction(course.id, slot), () => setSlots(before));
+        const id = `${UNSAVED}-${slot.dayOfWeek}-${slot.startTime}`;
+        setSlots((all) => [...all, { ...slot, id }]);
+        return run(() => addDraftScheduleAction(course.id, slot), () => setSlots((all) => all.filter((s) => s.id !== id)));
     };
     const removeSlot = (slot: Slot) => {
-        const before = slots;
-        setSlots(slots.filter((s) => s.id !== slot.id));
-        run(() => removeDraftScheduleAction(course.id, slot.id), () => setSlots(before));
+        setSlots((all) => all.filter((s) => s.id !== slot.id));
+        run(() => removeDraftScheduleAction(course.id, slot.id), () => setSlots((all) => [...all, slot]));
     };
     const [copying, startCopying] = useTransition();
     const copySlots = () => startCopying(async () => {
@@ -165,9 +170,11 @@ export function DraftEditor({ course, year, schedules, previous, enrollmentHint,
 
     // ── Los alumnos ─────────────────────────────────────────────────────────
     const removeStudent = (student: DraftStudent) => {
-        const before = people;
-        setPeople(people.filter((p) => p.id !== student.id));
-        run(() => removeStudentFromDraftAction(course.id, student.enrollmentId), () => setPeople(before));
+        setPeople((all) => all.filter((p) => p.id !== student.id));
+        run(
+            () => removeStudentFromDraftAction(course.id, student.enrollmentId),
+            () => setPeople((all) => [...all, student].sort((a, b) => a.name.localeCompare(b.name, "es")))
+        );
     };
 
     // ── Qué falta ───────────────────────────────────────────────────────────
@@ -465,7 +472,8 @@ function MoneyInput({ id, value, onType, onSave }: { id: string; value: number; 
 
 function SlotList({ slots, onAdd, onRemove, previousText, onUsePrevious, copying }: {
     slots: Slot[];
-    onAdd: (slot: Omit<Slot, "id">) => void;
+    /** Devuelve si se guardó. */
+    onAdd: (slot: Omit<Slot, "id">) => Promise<boolean>;
     onRemove: (slot: Slot) => void;
     previousText: string;
     onUsePrevious: () => void;
@@ -487,6 +495,13 @@ function SlotList({ slots, onAdd, onRemove, previousText, onUsePrevious, copying
             setDay(Math.min(last.dayOfWeek + 2, 6));
         }
         setOpen(true);
+    };
+
+    // El formulario se cierra enseguida. Si no se pudo, vuelve con lo que se había
+    // cargado: corregir una hora no puede costar escribir todo de nuevo.
+    const add = async () => {
+        setOpen(false);
+        if (!(await onAdd({ dayOfWeek: day, startTime: from, endTime: to }))) setOpen(true);
     };
 
     return (
@@ -536,7 +551,7 @@ function SlotList({ slots, onAdd, onRemove, previousText, onUsePrevious, copying
                             type="button"
                             disabled={!from || !to}
                             className={cn(miniButtonClass, "bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:border-primary")}
-                            onClick={() => { onAdd({ dayOfWeek: day, startTime: from, endTime: to }); setOpen(false); }}
+                            onClick={add}
                         >
                             Agregar
                         </button>

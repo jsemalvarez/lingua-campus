@@ -170,7 +170,9 @@ export function NextCourseForm({ course, year, levels, suggestion, suggestedName
                     </h2>
                     <div className="flex flex-wrap gap-2">
                         <button type="button" className={miniButtonClass} onClick={() => setSelected(new Set(students.map((s) => s.id)))}>Todos</button>
-                        <button type="button" className={miniButtonClass} onClick={() => setSelected(new Set(students.filter((s) => hasFee(s.fee)).map((s) => s.id)))}>Los que tienen matrícula</button>
+                        {students.some((s) => hasFee(s.fee)) && (
+                            <button type="button" className={miniButtonClass} onClick={() => setSelected(new Set(students.filter((s) => hasFee(s.fee)).map((s) => s.id)))}>Los que tienen matrícula</button>
+                        )}
                     </div>
                 </div>
                 {students.length === 0 && (
@@ -208,7 +210,7 @@ export function NextCourseForm({ course, year, levels, suggestion, suggestedName
                             {withFee > 0 && <Line icon={<CheckCircle2 size={17} className="text-primary" />}>{linkedFeesSentence(withFee, year)}</Line>}
                             {toIssue > 0 && (
                                 <Line icon={<CalendarClock size={17} className="text-purple-500" />}>
-                                    {issuedFeesSentence({ linked: withFee, issued: toIssue, price: target.enrollmentPrice, hasFamilies, started: target.started })}
+                                    {issuedFeesSentence({ linked: withFee, issued: toIssue, year, price: target.enrollmentPrice, hasFamilies, started: target.started })}
                                 </Line>
                             )}
                         </>
