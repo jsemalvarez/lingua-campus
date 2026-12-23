@@ -11593,7 +11593,24 @@ publica cuando lo tiene completo.
 
 ### Estado
 
-En código en `feat/curso-que-sigue`. Trae una migración aditiva.
+En código en `feat/curso-que-sigue`. Trae una migración aditiva (dos columnas que admiten nulo).
+
+Recorrida por pantalla el 2026-12-23 en una copia local con datos de prod, con los cinco perfiles: Dirección,
+secretaría, docente, tutora (una con el curso en borrador y otra con el curso publicado) y alumno. Faltan stage y
+producción. En stage hay que mirar, además, una familia con la matrícula del curso publicado sin pagar, y que después
+de publicar la barra siga con el nombre del instituto: en local dice «Lingua Campus» hasta recargar, porque
+`next start` resuelve el `redirect` de la acción contra `localhost`.
+
+**Lo que conviene saber.**
+
+- El precio propio de una inscripción no pasa al curso nuevo: cada alumno arranca con la cuota del curso.
+- La asistencia que ven la familia y el alumno se cuenta por año lectivo y no por curso, porque al que cambia de curso
+  a mitad de año las clases que ya tomó le quedan en el anterior.
+- «Usar» copia el horario tal como está cargado: si el de este año está mal, pasa mal al que sigue.
+
+**Sin decidir.** El formulario «Matrícula» de Finanzas emite una anticipada aunque el alumno ya tenga la de ese año por
+un curso publicado. Es la regla de [FIN-12](#fin-12), pensada para quien hace dos cursos; ahora que publicar las emite,
+es más fácil duplicarla por costumbre.
 
 **Relacionado.** [FIN-14](#fin-14) y [FIN-18](#fin-18) (la matrícula y su año), [FIN-28](#fin-28) (la fecha de inicio
 da el año), [FIN-37](#fin-37) (finalizar y reabrir), [FIN-38](#fin-38) (la matrícula en «Próximos pagos»),
