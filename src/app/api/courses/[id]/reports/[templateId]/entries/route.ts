@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { NOT_DELETED } from "@/lib/studentStatus";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import prisma from "@/lib/prisma";
+import { PUBLISHED_COURSE_STATUSES } from "@/lib/courseDraft";
 import { instituteMonth } from "@/lib/dates";
 import { reportContentHash } from "@/lib/reports/signatures";
 import { asSignedHashes, fallenStudentIds } from "@/lib/reports/batchSignatures";
@@ -20,8 +21,9 @@ export async function GET(
             return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
 
-        const course = await prisma.course.findUnique({
-            where: { id: courseId },
+        const course = await prisma.course.findFirst({
+            // El borrador no tiene boletines todavía (FEAT-40).
+            where: { id: courseId, status: { in: [...PUBLISHED_COURSE_STATUSES] } },
             select: { id: true, instituteId: true, teacherId: true }
         });
 
@@ -143,8 +145,9 @@ export async function POST(
             return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
 
-        const course = await prisma.course.findUnique({
-            where: { id: courseId },
+        const course = await prisma.course.findFirst({
+            // El borrador no tiene boletines todavía (FEAT-40).
+            where: { id: courseId, status: { in: [...PUBLISHED_COURSE_STATUSES] } },
             select: { id: true, name: true, instituteId: true, teacherId: true }
         });
 

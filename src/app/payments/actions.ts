@@ -1,6 +1,7 @@
 "use server";
 
 import prisma from "@/lib/prisma";
+import { DRAFT_NOT_ALLOWED, isPublishedCourse } from "@/lib/courseDraft";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/authz";
@@ -310,6 +311,11 @@ export async function registerFullCoursePaymentAction(formData: FormData) {
 
             if (!enrollment || enrollment.course.instituteId !== user.instituteId) {
                 return { success: false, error: "Inscripción no encontrada" } as const;
+            }
+            // En un borrador no se cobra nada: la cuota quedaría atada a un curso que
+            // se puede descartar (FEAT-40).
+            if (!isPublishedCourse(enrollment.course.status)) {
+                return { success: false, error: DRAFT_NOT_ALLOWED } as const;
             }
 
             // Regla de negocio (2026-08-10): si la inscripción ya tiene algún pago, el

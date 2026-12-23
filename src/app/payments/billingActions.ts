@@ -1,6 +1,7 @@
 "use server";
 
 import prisma from "@/lib/prisma";
+import { DISCARDED, DRAFT } from "@/lib/courseDraft";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/authz";
@@ -327,7 +328,9 @@ export async function getDebtorsReportAction() {
                         phone: true,
                         status: true,
                         // Para decir su situación: cursando, terminó o dejó el curso.
+                        // Estar en un borrador no es ninguna de las tres (FEAT-40).
                         enrollments: {
+                            where: { status: { notIn: [DRAFT, DISCARDED] } },
                             select: { status: true, enrolledAt: true, course: { select: { startDate: true, endDate: true } } },
                         },
                     }

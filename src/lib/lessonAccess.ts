@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import { INSTITUTE_STAFF, requireRole, type StaffContext } from "@/lib/authz";
+import { DRAFT_NOT_ALLOWED, isPublishedCourse } from "@/lib/courseDraft";
 
 /**
  * Autoriza a **escribir** sobre una clase, con la misma política que aplican las
@@ -68,7 +69,7 @@ export async function requireCourseWriteAccess(
 
     const course = await prisma.course.findUnique({
         where: { id: courseId },
-        select: { instituteId: true, teacherId: true }
+        select: { instituteId: true, teacherId: true, status: true }
     });
 
     if (!course || course.instituteId !== auth.instituteId) {
@@ -78,6 +79,10 @@ export async function requireCourseWriteAccess(
     if (auth.activeRole === "TEACHER" && course.teacherId !== auth.userId) {
         return { error: "No autorizado (no dictás este curso)" };
     }
+
+    // Un borrador todavía no tiene clases: se cargan cuando se publica (FEAT-40). Con
+    // esto alcanza para que ninguna otra pantalla de clases lo encuentre.
+    if (!isPublishedCourse(course.status)) return { error: DRAFT_NOT_ALLOWED };
 
     return { auth };
 }
