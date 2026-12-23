@@ -185,7 +185,8 @@ export default async function StudentAcademicsPage() {
     return (
         <div className="min-h-screen bg-background pb-20">
             <Navbar currentActiveRole={activeRole} />
-            <div className="container mx-auto px-6 pt-12">
+            {/* Va afuera del `main`, que es a quien la barra de la izquierda le hace lugar. */}
+            <div className="container mx-auto px-6 md:pl-20 pt-12">
                 <h1 className="text-3xl font-black italic uppercase tracking-tight"><SeasonTitle text="Hub de Progreso" /></h1>
                 <p className="text-muted-foreground font-medium">Análisis detallado de tu trayectoria académica.</p>
             </div>

@@ -9,6 +9,7 @@ import { Plus, BookOpen, Layers, MapPin, Archive, CheckCircle2, FileSpreadsheet,
 import { CourseListClientRenderer } from "./components/CourseListClientRenderer";
 import { DraftCourseCard } from "./components/DraftCourseCard";
 import { DRAFT } from "@/lib/courseDraft";
+import { notStartedText } from "@/lib/courseMoment";
 import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 
 const DAYS_OF_WEEK = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -220,7 +221,7 @@ export default async function CoursesPage(props: PageProps) {
                     </div>
                 ) : (
                     <CourseListClientRenderer
-                        initialCourses={sortedCourses}
+                        initialCourses={sortedCourses.map((course) => ({ ...course, startsText: notStartedText(course) }))}
                         userRole={activeRole}
                         DAYS_OF_WEEK={DAYS_OF_WEEK}
                         isDraggable={isActiveTab}

@@ -31,7 +31,7 @@ import { SeasonStaffHeader } from "@/components/seasons/SeasonStaffHeader";
 import { GuardianDashboardView } from "./components/GuardianDashboardView";
 import { getActiveRole } from "@/lib/roles";
 import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
-import { attendanceSince, courseMoment, endedText, startsText } from "@/lib/courseMoment";
+import { attendanceSince, courseMoment, endedText, notStartedText, startsText } from "@/lib/courseMoment";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { StudentDashboardV2View } from "./components/StudentDashboardV2View";
 import { BirthdayWidgetServer, BirthdayWidgetTeacherServer } from "./components/BirthdayWidgetServer";
@@ -565,6 +565,10 @@ export default async function DashboardPage() {
                                                     <p className="text-xs text-muted-foreground">
                                                         {course.level || "Sin nivel"}
                                                     </p>
+                                                    {/* El de marzo figura desde que se publica, al lado de los de ahora (FEAT-40). */}
+                                                    {notStartedText(course, today) && (
+                                                        <p className="mt-0.5 text-xs font-semibold text-primary">{notStartedText(course, today)}</p>
+                                                    )}
                                                 </div>
                                             </div>
                                             {course.schedules.length > 0 && (

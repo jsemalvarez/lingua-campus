@@ -80,6 +80,14 @@ export function startsText(course: MomentCourse, today: Date = instituteToday())
     return course.startDate ? `Empieza el ${dayInWords(course.startDate, today)}` : null;
 }
 
+/**
+ * Lo mismo, pero sólo si todavía no empezó. Para el personal: desde que el curso de
+ * marzo se publica en diciembre, figura en la lista al lado de los que se están dictando.
+ */
+export function notStartedText(course: MomentCourse, today: Date = instituteToday()): string | null {
+    return course.startDate && course.startDate > today ? startsText(course, today) : null;
+}
+
 /** «Terminó el 18 de diciembre». Si se cerró antes de su fecha de fin, no se dice ninguna. */
 export function endedText(course: MomentCourse, today: Date = instituteToday()): string | null {
     return course.endDate && course.endDate <= today ? `Terminó el ${dayInWords(course.endDate, today)}` : null;
