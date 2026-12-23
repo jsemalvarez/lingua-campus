@@ -352,6 +352,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FEAT-37](#feat-37) | P2 | Alumnos y tutores ven el nivel del curso, no su nombre interno | [ ] |
 | [FEAT-38](#feat-38) | P2 | Ver por pantalla quién pagó el examen final, quién pagó una parte y quién no | [x] |
 | [FEAT-39](#feat-39) | P2 | Finanzas: una barra de secciones en lugar de los botones, y un solo «Generar cuotas» | [x] |
+| [FEAT-40](#feat-40) | P2 | El curso que sigue: del curso terminado sale el del año próximo, en borrador hasta que se publica | [ ] |
 | [ARQ-01](#arq-01) | P2 | Multi-tenancy manual: FK e índices faltantes | [ ] |
 | [ARQ-02](#arq-02) | P2 | Pooling de conexiones Prisma/Supabase | [ ] |
 | [ARQ-03](#arq-03) | P2 | Dominios hardcodeados en `tenant.ts` | [ ] |
@@ -11554,6 +11555,49 @@ También en 390, 768, 1024 y 1280 px, en claro y oscuro, y con la versión compi
 derecho de cada docente; y a 1024 px el gráfico de mora del Resumen se pasa 15 px del ancho.
 
 **Relacionado.** [FEAT-38](#feat-38) (la sección Examen), [FIN-14](#fin-14) (las dos emisiones).
+
+---
+
+<a id="feat-40"></a>
+## FEAT-40 · El curso que sigue: del curso terminado sale el del año próximo, en borrador hasta que se publica · **P2**
+
+**Pedido del dueño (2026-12-22).** Al cerrar un curso, poder crear el del año que viene con los mismos alumnos en el
+nivel que sigue: de Children 2, Children 3. Hoy el curso nuevo se carga a mano y los alumnos se inscriben de a uno.
+
+**El borrador (2026-12-23).** Al cerrar un curso faltan definir los días, el aula y la docente del próximo. Si el
+curso nace publicado, las familias se enteran de algo que todavía no está decidido. Nace en borrador, y Dirección lo
+publica cuando lo tiene completo.
+
+### Reglas aprobadas (2026-12-23, con el lienzo)
+
+- **Para crearlo** alcanza con el nivel, el nombre y quiénes siguen.
+- **En borrador lo ven sólo Dirección y secretaría**, en una solapa «Borradores» de Cursos que dice qué le falta a
+  cada uno. La docente tampoco lo ve. Familias y alumnos ven que terminó el curso, y nada del siguiente.
+- **Mientras es borrador no toca la plata**: se suman y se sacan alumnos sin efectos, y la matrícula anticipada se
+  sigue cobrando suelta.
+- **Para publicar** hacen falta el nivel, los días y horarios, la docente, cuándo empieza y la cuota. El aula no frena.
+- **Al publicar**, la matrícula anticipada del que la tiene queda en el curso y al que no la tiene se le emite, con la
+  misma regla que el alta de una inscripción. La confirmación dice antes a cuántos les pasa cada cosa.
+- **Publicado no vuelve a borrador**: se edita como cualquier curso.
+- Vale también para «+ Curso», el grupo que arranca de cero.
+- **Lo del año anterior se ofrece, no se carga solo**: los días, la docente, el aula y las fechas van con un botón
+  «Usar»; la cuota anterior, sólo como referencia.
+- **Sumar alumnos a un curso ya publicado** tiene efecto en el momento, y la pantalla lo avisa.
+
+### Lo que hoy ven las familias y se corrige con esto
+
+- En el inicio del tutor, terminado el curso, se lee «el desempeño académico de … en el curso sus estudios».
+- En Progreso, con el curso del año que viene ya cargado, se leería «Curso Activo» de uno que empieza en marzo, con la
+  asistencia del anterior.
+- El alumno lee «En este momento no estás cursando», sin saber cuál terminó ni cuál sigue.
+
+### Estado
+
+En código en `feat/curso-que-sigue`. Trae una migración aditiva.
+
+**Relacionado.** [FIN-14](#fin-14) y [FIN-18](#fin-18) (la matrícula y su año), [FIN-28](#fin-28) (la fecha de inicio
+da el año), [FIN-37](#fin-37) (finalizar y reabrir), [FIN-38](#fin-38) (la matrícula en «Próximos pagos»),
+[FEAT-37](#feat-37) (la familia ve el nivel), [ARQ-01](#arq-01) (`Course.level` es texto).
 
 ---
 
