@@ -352,6 +352,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FEAT-37](#feat-37) | P2 | Alumnos y tutores ven el nivel del curso, no su nombre interno | [ ] |
 | [FEAT-38](#feat-38) | P2 | Ver por pantalla quién pagó el examen final, quién pagó una parte y quién no | [x] |
 | [FEAT-39](#feat-39) | P2 | Finanzas: una barra de secciones en lugar de los botones, y un solo «Generar cuotas» | [x] |
+| [FEAT-40](#feat-40) | P2 | El curso que sigue: del curso terminado sale el del año próximo, en borrador hasta que se publica | [ ] |
 | [ARQ-01](#arq-01) | P2 | Multi-tenancy manual: FK e índices faltantes | [ ] |
 | [ARQ-02](#arq-02) | P2 | Pooling de conexiones Prisma/Supabase | [ ] |
 | [ARQ-03](#arq-03) | P2 | Dominios hardcodeados en `tenant.ts` | [ ] |
@@ -4623,7 +4624,7 @@ impaga de otro año.
 4. **En noviembre y diciembre, la pestaña «Matrícula» de Cobros abre con el año que viene ya elegido**; el resto
    del año, con el año en curso. El otro año sigue en la lista (2026-12-16).
 
-### Hecho — 2026-12-17 · en `stage` (`4788e1a`), verificado por pantalla en local
+### Hecho — 2026-12-17 · en `stage` (`4788e1a`), verificado por pantalla en local; en producción desde esa noche (PR #64)
 
 - **La regla:** `isUpcomingEnrollmentFee` y `upcomingFeeDate` en [`feeDue.ts`](../src/lib/feeDue.ts), y su
   espejo en `excludeNotYetDueFees`. Las dos formas se compararon sobre las 2.368 cuotas de la copia en diez
@@ -4742,7 +4743,7 @@ recargo: en esas, el monto del historial no coincide con el del recibo.
 **Queda afuera el adelanto cargado directo como saldo a favor** (`registerAdvanceAction`). Es un ingreso suelto y
 no el pago de una cuota: no sale en el historial ni tiene recibo en el portal. En producción no se usó nunca.
 
-### Hecho — 2026-12-17 · en `stage` (`4788e1a`), verificado por pantalla en local
+### Hecho — 2026-12-17 · en `stage` (`4788e1a`), verificado por pantalla en local; en producción desde esa noche (PR #64)
 
 Sin migración: los pagos ya se guardaban uno por uno.
 
@@ -4770,7 +4771,7 @@ llega hasta agosto, y los recibos de marzo a junio y el de la matrícula 2026 le
 Medido en stage, sobre 174 tutores con pagos: 127 ya tenían más de diez cuotas saldadas, y 136 tienen más de diez
 pagos. En «Administración», el alumno adulto tiene el mismo tope, de cinco.
 
-**Resuelto el mismo día** (`5cc5c65`, en stage desde el 2026-12-17 con `2556e80`; falta promover). El dueño eligió
+**Resuelto el mismo día** (`5cc5c65`, en stage desde el 2026-12-17 con `2556e80`; en producción desde esa noche, PR #64). El dueño eligió
 páginas, como en Movimientos, y no un botón que traiga todo: con cincuenta pagos la pantalla se hacía interminable.
 
 - Debajo del último renglón, «Anterior», «Página 1 de 2» y «Siguiente»: de a diez el tutor, de a cinco el alumno
@@ -11519,9 +11520,10 @@ para recién ahí ir a otra.
 
 ### Hecho — 2026-12-17 · `6277c29`, verificado por pantalla en una copia local
 
-**Estado: en stage desde el 2026-12-17 (`935541e`), vista ahí como Dirección; falta promover.** Las siete secciones
-abren, la barra responde al instante y los importes son los de su base. «Generar cuotas» se miró sin emitir. El lienzo
-se aprobó el mismo día, antes del código.
+**Estado: en producción desde el 2026-12-17 a la noche (PR #64).** En stage se vio como Dirección, con «Generar
+cuotas» mirado sin emitir; en producción, las siete secciones con la barra y los importes de diciembre contra la base:
+iguales. Ahí cada sección carga en 0,4 a 1,9 s; en stage, hasta 9, porque sus funciones corren lejos de su base. El
+lienzo se aprobó el mismo día, antes del código.
 
 - **La barra** ([`FinanceSections`](../src/app/payments/components/FinanceSections.tsx)): Resumen, Deudores, Examen,
   Cobros, Gastos, Sueldos y Eliminadas, en el mismo lugar en todas las pantallas y con la actual marcada. Reemplaza
@@ -11553,6 +11555,79 @@ También en 390, 768, 1024 y 1280 px, en claro y oscuro, y con la versión compi
 derecho de cada docente; y a 1024 px el gráfico de mora del Resumen se pasa 15 px del ancho.
 
 **Relacionado.** [FEAT-38](#feat-38) (la sección Examen), [FIN-14](#fin-14) (las dos emisiones).
+
+---
+
+<a id="feat-40"></a>
+## FEAT-40 · El curso que sigue: del curso terminado sale el del año próximo, en borrador hasta que se publica · **P2**
+
+**Pedido del dueño (2026-12-22).** Al cerrar un curso, poder crear el del año que viene con los mismos alumnos en el
+nivel que sigue: de Children 2, Children 3. Hoy el curso nuevo se carga a mano y los alumnos se inscriben de a uno.
+
+**El borrador (2026-12-23).** Al cerrar un curso faltan definir los días, el aula y la docente del próximo. Si el
+curso nace publicado, las familias se enteran de algo que todavía no está decidido. Nace en borrador, y Dirección lo
+publica cuando lo tiene completo.
+
+### Reglas aprobadas (2026-12-23, con el lienzo)
+
+- **Para crearlo** alcanza con el nivel, el nombre y quiénes siguen.
+- **En borrador lo ven sólo Dirección y secretaría**, en una solapa «Borradores» de Cursos que dice qué le falta a
+  cada uno. La docente tampoco lo ve. Familias y alumnos ven que terminó el curso, y nada del siguiente.
+- **Mientras es borrador no toca la plata**: se suman y se sacan alumnos sin efectos, y la matrícula anticipada se
+  sigue cobrando suelta.
+- **Para publicar** hacen falta el nivel, los días y horarios, la docente, cuándo empieza y la cuota. El aula no frena.
+- **Al publicar**, la matrícula anticipada del que la tiene queda en el curso y al que no la tiene se le emite, con la
+  misma regla que el alta de una inscripción. La confirmación dice antes a cuántos les pasa cada cosa.
+- **Publicado no vuelve a borrador**: se edita como cualquier curso.
+- Vale también para «+ Curso», el grupo que arranca de cero.
+- **Lo del año anterior se ofrece, no se carga solo**: los días, la docente, el aula y las fechas van con un botón
+  «Usar»; la cuota anterior, sólo como referencia.
+- **Sumar alumnos a un curso ya publicado** tiene efecto en el momento, y la pantalla lo avisa.
+
+### Lo que hoy ven las familias y se corrige con esto
+
+- En el inicio del tutor, terminado el curso, se lee «el desempeño académico de … en el curso sus estudios».
+- En Progreso, con el curso del año que viene ya cargado, se leería «Curso Activo» de uno que empieza en marzo, con la
+  asistencia del anterior.
+- El alumno lee «En este momento no estás cursando», sin saber cuál terminó ni cuál sigue.
+
+### Estado
+
+En `stage` desde el 2026-12-23. Trae una migración aditiva (dos columnas que admiten nulo).
+
+Recorrida por pantalla el 2026-12-23 en una copia local con datos de prod, con los cinco perfiles: Dirección,
+secretaría, docente, tutora (una con el curso en borrador y otra con el curso publicado) y alumno. En local, después de
+publicar, la barra dice «Lingua Campus» hasta recargar, porque `next start` resuelve el `redirect` de la acción contra
+`localhost`; en stage sigue el nombre del instituto.
+
+Recorrida en stage el mismo día, como secretaría y como docente; y a mano por el dueño, que probó el
+cierre del curso y lo dio por bueno. De las dos salió:
+
+- Al finalizar, el botón «Finalizar Curso» volvía a aparecer mientras la página se actualizaba, y lo que seguía estaba
+  sólo arriba de todo. Ahora queda en «Procesando…» y en el mismo lugar dice «Curso finalizado», con «Crear el curso que
+  sigue». La tarjeta de arriba queda para el que vuelve otro día.
+- La confirmación decía «se puede reabrir» y a una secretaria no le aparece dónde: dice que lo reabre Dirección.
+- En el borrador, lo que se lee debajo de la matrícula acompaña el monto que se escribe.
+- Al sumar alumnos a un curso ya creado, los que ya están ahí figuran como tales y no se pueden elegir. Antes decía que
+  tenían la matrícula en otro curso, y que se les iba a emitir otra; no se emitía.
+
+Falta producción. Sin mirar por pantalla quedó una familia con la matrícula del curso publicado sin pagar: la muestra
+«Próximos pagos» (FIN-38), que ya está en producción.
+
+**Lo que conviene saber.**
+
+- El precio propio de una inscripción no pasa al curso nuevo: cada alumno arranca con la cuota del curso.
+- La asistencia que ven la familia y el alumno se cuenta por año lectivo y no por curso, porque al que cambia de curso
+  a mitad de año las clases que ya tomó le quedan en el anterior.
+- «Usar» copia el horario tal como está cargado: si el de este año está mal, pasa mal al que sigue.
+
+**Sin decidir.** El formulario «Matrícula» de Finanzas emite una anticipada aunque el alumno ya tenga la de ese año por
+un curso publicado. Es la regla de [FIN-12](#fin-12), pensada para quien hace dos cursos; ahora que publicar las emite,
+es más fácil duplicarla por costumbre.
+
+**Relacionado.** [FIN-14](#fin-14) y [FIN-18](#fin-18) (la matrícula y su año), [FIN-28](#fin-28) (la fecha de inicio
+da el año), [FIN-37](#fin-37) (finalizar y reabrir), [FIN-38](#fin-38) (la matrícula en «Próximos pagos»),
+[FEAT-37](#feat-37) (la familia ve el nivel), [ARQ-01](#arq-01) (`Course.level` es texto).
 
 ---
 

@@ -4,10 +4,11 @@ import prisma from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { INSTITUTE_ADMINS, INSTITUTE_STAFF, requireRole } from "@/lib/authz";
-import { ENROLLMENT_FEE_MONTH, EXAM_FEE_MONTH } from "@/lib/utils";
+import { EXAM_FEE_MONTH } from "@/lib/utils";
 import { finalExamLessonWrites, syncFinalExamLesson } from "@/lib/feeDue";
 import { instituteMonth } from "@/lib/dates";
-import { monthlyFeesToIssue } from "@/lib/monthlyFees";
+import { DRAFT } from "@/lib/courseDraft";
+import { chargeOnEnroll } from "@/lib/enrollmentFees";
 import { reportError } from "@/lib/errors/report";
 import { STUDENT_STATUS } from "@/lib/studentStatus";
 
@@ -50,6 +51,9 @@ export async function createEnrollmentAction(formData: FormData) {
         if (!course || course.instituteId !== user.instituteId) {
             return { success: false, error: "No se encontró el curso." };
         }
+        if (course.status === DRAFT) {
+            return { success: false, error: "Ese curso todavía está en borrador. Sumá al alumno desde el borrador." };
+        }
         if (course.status !== "ACTIVE") {
             return { success: false, error: "Ese curso ya está finalizado. Elegí uno que se esté dictando." };
         }
@@ -90,112 +94,10 @@ export async function createEnrollmentAction(formData: FormData) {
                 }
             });
 
-        // Año lectivo de la inscripción. La matrícula es anual y por curso, así que
-        // el año lo tiene que dar el curso; el de calendario es sólo el recambio de
-        // cuando el curso no dice cuándo empieza.
-        //
-        // `getUTCFullYear` porque las fechas se guardan a medianoche UTC: un curso
-        // que arranca el 1 de enero, leído en hora local, cae en diciembre del año
-        // anterior.
-        const calendarYear = instituteMonth().year;
-        const academicYear = enrollment.course.startDate
-            ? enrollment.course.startDate.getUTCFullYear()
-            : calendarYear;
-
-        // 3. Vincular o Generar la "Matrícula" (Enrollment Fee) automáticamente
-        //
-        // El precio propio de la inscripción manda, igual que en la corrida anual.
-        // Una inscripción nueva no lo tiene; una reactivada puede traerlo.
-        const finalEnrollmentPrice = enrollment.customEnrollmentPrice ?? enrollment.course.enrollmentPrice;
-
-        // A una inscripción reactivada no se le vuelve a emitir la matrícula del año
-        // si ya la tiene: la pagó cuando entró. Sin esto, el `create` de más abajo
-        // choca contra la restricción única de FIN-06 y el alta falla entera con un
-        // mensaje genérico.
-        const alreadyHasEnrollmentFee = existing
-            ? (await prisma.fee.count({
-                where: { enrollmentId: enrollment.id, type: "ENROLLMENT", year: academicYear }
-            })) > 0
-            : false;
-
-        if (!alreadyHasEnrollmentFee) {
-            // La matrícula es por curso (FIN-12): esta inscripción lleva la suya.
-            // Antes de emitirla buscamos una matrícula anticipada sin vincular —la
-            // seña que se cobró antes de saber a qué curso iba— y la consumimos.
-            // Sólo la primera inscripción del alumno la aprovecha; la segunda paga
-            // su propia matrícula.
-            //
-            // **Se busca aunque el curso no cobre matrícula** (FIN-18, 2026-11-30).
-            // La seña ya está cobrada y es de este alumno: si el curso es de
-            // matrícula $ 0 —los de adultos de la segunda mitad del año—, igual es
-            // el curso al que fue. Buscándola sólo cuando el curso cobraba, quedaba
-            // suelta para siempre: así quedaron las de Joaquín Fidalgo y Aylen
-            // Zunda, atadas después por soporte. Lo que depende del precio es
-            // emitir una nueva, no atar la que ya hay.
-            //
-            // Si el curso no tiene fecha de inicio no sabemos de qué ciclo es, así
-            // que aceptamos también la del año siguiente, prefiriendo siempre la más
-            // vieja. Es el caso normal del instituto: cobrar la seña de 2027 en
-            // diciembre y armar los cursos de 2027 también en diciembre. Buscando
-            // sólo por año de calendario esa seña no aparecía y el alumno terminaba
-            // con la seña pagada más una matrícula del año en curso a precio de lista.
-            const candidateYears = enrollment.course.startDate
-                ? [academicYear]
-                : [academicYear, academicYear + 1];
-
-            const existingStandaloneFee = await prisma.fee.findFirst({
-                where: {
-                    studentId,
-                    type: "ENROLLMENT",
-                    year: { in: candidateYears },
-                    enrollmentId: null
-                },
-                orderBy: { year: "asc" }
-            });
-
-            if (existingStandaloneFee) {
-                // Vincular la existente, conservando **su** año: el de la seña es el
-                // dato bueno, el `academicYear` de acá es el que puede ser una
-                // suposición cuando el curso no trae fecha.
-                await prisma.fee.update({
-                    where: { id: existingStandaloneFee.id },
-                    data: { enrollmentId: enrollment.id, month: ENROLLMENT_FEE_MONTH }
-                });
-            } else if (finalEnrollmentPrice > 0) {
-                // Crear una nueva
-                await prisma.fee.create({
-                    data: {
-                        studentId,
-                        enrollmentId: enrollment.id,
-                        type: "ENROLLMENT",
-                        originalAmount: finalEnrollmentPrice,
-                        paidAmount: 0,
-                        status: "PENDING",
-                        month: ENROLLMENT_FEE_MONTH,
-                        year: academicYear,
-                        instituteId: user.instituteId as string
-                    }
-                });
-            }
-        }
-
-        // 4. La cuota del mes en curso (FIN-29). La corrida del botón la emite para
-        // los que ya estaban inscriptos; el que entra después no la tenía, y como no
-        // había fila, tampoco figuraba en deudores. Se cobra entera, sin importar el
-        // día del mes. La regla es la de la corrida, en el mismo lugar: si la
-        // inscripción no se cobra por mes, ya tiene la cuota o el instituto se la
-        // borró, no se emite nada.
-        const period = instituteMonth();
-        const { fees: monthlyFees } = await monthlyFeesToIssue(prisma, {
-            instituteId: user.instituteId as string,
-            month: period.month,
-            year: period.year,
-            enrollmentId: enrollment.id
-        });
-
-        if (monthlyFees.length > 0) {
-            await prisma.fee.createMany({ data: monthlyFees, skipDuplicates: true });
-        }
+        // La matrícula —atar la anticipada o emitir la del curso— y la cuota del mes en
+        // curso. La regla vive en `enrollmentFees.ts`: es la misma que usa publicar un
+        // borrador y sumar alumnos a un curso publicado (FEAT-40).
+        const { monthly } = await chargeOnEnroll(prisma, enrollment.course, [enrollment]);
 
         // Revalidamos las pantallas afectadas
         revalidatePath(`/courses/${courseId}`);
@@ -206,8 +108,8 @@ export async function createEnrollmentAction(formData: FormData) {
             success: true,
             // Para que la pantalla diga qué se le emitió: quien inscribe es quien
             // después cobra, y tiene que saber que ese mes ya está en la cuenta.
-            monthlyFee: monthlyFees.length > 0
-                ? { month: period.month, year: period.year, amount: monthlyFees[0].originalAmount }
+            monthlyFee: monthly.fees.length > 0
+                ? { month: monthly.month, year: monthly.year, amount: monthly.fees[0].originalAmount }
                 : null
         };
     } catch (e: any) {

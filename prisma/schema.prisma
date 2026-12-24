@@ -243,7 +243,18 @@ model Course {
   name        String
   level       String?
   color       String   @default("#3b82f6") // Default blue-500
-  status      String   @default("ACTIVE") // ACTIVE, FINISHED
+  // ACTIVE, FINISHED o DRAFT. El borrador (FEAT-40) es un curso que Dirección está
+  // armando: hasta que se publica no lo ven docentes, alumnos ni familias. Ver
+  // `src/lib/courseDraft.ts`.
+  status      String   @default("ACTIVE")
+
+  // El curso del que salió (FEAT-40): Children 3 de 2027 viene de Children 2 de
+  // 2026. Es de dónde se ofrecen los días, la docente y las fechas del borrador.
+  // Quiénes siguen no se lee de acá sino de las inscripciones: a un mismo curso
+  // pueden llegar dos grupos.
+  previousCourseId String?
+  previousCourse   Course?  @relation("CourseContinuation", fields: [previousCourseId], references: [id], onDelete: SetNull)
+  nextCourses      Course[] @relation("CourseContinuation")
   
   teacherId   String?
   teacher     User?     @relation("CourseTeacher", fields: [teacherId], references: [id])
@@ -294,7 +305,7 @@ model Enrollment {
   course      Course   @relation(fields: [courseId], references: [id])
   
   enrolledAt  DateTime @default(now())
-  status      String   @default("ACTIVE") // ACTIVE, FINISHED, INCOMPLETE
+  status      String   @default("ACTIVE") // ACTIVE, FINISHED, INCOMPLETE, DRAFT (en un curso en borrador)
 
   // Billing & Custom Pricing (Scholarships / Upfront)
   billingMode           BillingMode @default(MONTHLY)
@@ -349,6 +360,12 @@ model Classroom {
 model Level {
   id          String    @id @default(cuid())
   name        String
+
+  // El nivel que le sigue, cuando no se deduce del nombre: a «Children 4» le sigue
+  // «Pre-adolescents 1». Lo elige Dirección la primera vez (FEAT-40).
+  nextLevelId    String?
+  nextLevel      Level?  @relation("LevelContinuation", fields: [nextLevelId], references: [id], onDelete: SetNull)
+  previousLevels Level[] @relation("LevelContinuation")
   
   instituteId String
   institute   Institute @relation(fields: [instituteId], references: [id])

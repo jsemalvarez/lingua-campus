@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { reportError } from "@/lib/errors/report";
+import { DRAFT_NOT_ALLOWED, isPublishedCourse } from "@/lib/courseDraft";
 
 export async function createScheduleAction(formData: FormData) {
     const user = await requireRole(INSTITUTE_STAFF);
@@ -28,6 +29,7 @@ export async function createScheduleAction(formData: FormData) {
         if (!course || course.instituteId !== user.instituteId) {
             return { success: false, error: "Curso no encontrado o sin permisos" };
         }
+        if (!isPublishedCourse(course.status)) return { success: false, error: DRAFT_NOT_ALLOWED };
 
         // Prevenir solapamiento de aulas en el mismo horario (Opcional, pero ideal)
         // Por simplicidad, en este MVP se registra directamente. Se puede agregar lógica extra aquí.

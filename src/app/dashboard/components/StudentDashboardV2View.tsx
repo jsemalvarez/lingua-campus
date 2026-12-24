@@ -5,6 +5,7 @@ import { familyCourseName } from "@/lib/courseLabel";
 import { Card } from "@/components/ui/Card";
 import {
    Calendar,
+   Check,
    Video,
    ArrowRight,
    Clock,
@@ -27,6 +28,14 @@ dayjs.extend(relativeTime);
 
 interface StudentDashboardV2ViewProps {
    student: any;
+   /** El curso que se muestra: el que hace, el que va a empezar o el que terminó, en ese orden. */
+   mainCourse: { name: string; level: string | null; teacher: { name: string; avatarUrl: string | null } | null } | null;
+   /** «Tu Curso Actual», «Tu próximo curso» o «Curso terminado». */
+   courseLabel: string;
+   /** «Empieza el 8 de marzo» o «Terminó el 18 de diciembre». */
+   courseNote: string | null;
+   /** «Terminaste Children 2», junto al que va a empezar. */
+   finishedNote: string | null;
    /** Las marcas del alumno. Sin ninguna (`total` 0) no hay porcentaje: no es 0%. */
    attendance: { present: number; total: number };
    practiceHours: string;
@@ -40,6 +49,10 @@ interface StudentDashboardV2ViewProps {
 
 export function StudentDashboardV2View({
    student,
+   mainCourse,
+   courseLabel,
+   courseNote,
+   finishedNote,
    attendance,
    practiceHours,
    upcomingLessons,
@@ -68,10 +81,6 @@ export function StudentDashboardV2View({
       ];
       setMotivationQuote(quotes[Math.floor(Math.random() * quotes.length)]);
    }, []);
-
-   // Obtenemos el curso principal (la primera matrícula activa)
-   const mainEnrollment = student.enrollments[0];
-   const mainCourse = mainEnrollment?.course;
 
    return (
       <main className="container mx-auto px-4 sm:px-6 py-8 space-y-12 animate-in mt-12 mb-24">
@@ -140,7 +149,7 @@ export function StudentDashboardV2View({
                      <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shadow-lg shadow-primary/30">
                         <Sparkles size={16} className="text-slate-900" />
                      </div>
-                     <span className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Tu Curso Actual</span>
+                     <span className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">{courseLabel}</span>
                   </div>
 
                   {mainCourse ? (
@@ -148,6 +157,17 @@ export function StudentDashboardV2View({
                         <h2 className="text-4xl md:text-5xl font-black tracking-tighter italic uppercase leading-none max-w-xl">
                            {familyCourseName(mainCourse)}
                         </h2>
+
+                        {(courseNote || finishedNote) && (
+                           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                              {courseNote && <p className="text-sm font-semibold text-white/70">{courseNote}</p>}
+                              {finishedNote && (
+                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 text-xs font-bold text-primary">
+                                    <Check size={14} strokeWidth={2.6} aria-hidden="true" /> {finishedNote}
+                                 </span>
+                              )}
+                           </div>
+                        )}
 
                         {/* Avance del curso: tiempo entre su inicio y su fin */}
                         {courseTimeline && (
@@ -170,7 +190,7 @@ export function StudentDashboardV2View({
                      </div>
                   ) : (
                      // «Matrícula» acá es el cobro de inscripción: no sirve para decir que
-                     // no hay curso. Pasa sobre todo cuando el curso terminó (FIN-37).
+                     // no hay curso. Al que terminó le queda el que terminó (FEAT-40).
                      <p className="text-white/40 italic">En este momento no estás cursando.</p>
                   )}
                </div>

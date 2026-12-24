@@ -1,6 +1,7 @@
 "use server";
 
 import prisma from "@/lib/prisma";
+import { DRAFT } from "@/lib/courseDraft";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { DEFAULT_PASSWORDS, isDefaultForStudent } from "@/lib/defaultPasswords";
@@ -322,6 +323,9 @@ export async function changeStudentCourseAction(enrollmentId: string, newCourseI
             return { success: false, error: "El curso de destino no existe o no pertenece a tu instituto" };
         }
 
+        if (newCourse.status === DRAFT) {
+            return { success: false, error: "Ese curso todavía está en borrador. Publicalo primero, o sumá al alumno desde el borrador." };
+        }
         if (newCourse.status !== "ACTIVE") {
             return { success: false, error: "Ese curso ya está finalizado. Elegí uno que se esté dictando." };
         }

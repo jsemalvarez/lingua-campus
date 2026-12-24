@@ -75,6 +75,11 @@ export function SortableCourseCard({ course, userRole, DAYS_OF_WEEK, isDraggable
                                     <span className="inline-block px-2 py-1 rounded-md text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
                                         Nivel: {course.level || "General"}
                                     </span>
+                                    {!isFinished && course.startsText && (
+                                        <span className="inline-block px-2 py-1 rounded-md text-xs font-semibold border border-border/60 text-foreground">
+                                            {course.startsText}
+                                        </span>
+                                    )}
                                 </div>
                             </div>
                         </div>

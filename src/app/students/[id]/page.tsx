@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/layout/Navbar";
 import { ArrowLeft, BookOpen, Clock, Wallet } from "lucide-react";
 import { Card } from "@/components/ui/Card";
-import { formatDate } from "@/lib/dates";
+import { formatDate, instituteToday } from "@/lib/dates";
 import { StudentProfileView } from "./StudentProfileView";
 import { ActivateStudentBanner } from "./components/ActivateStudentBanner";
 import { StudentDangerZone } from "./StudentDangerZone";
@@ -21,6 +21,8 @@ import { getActiveRole } from "@/lib/roles";
 import { muestraSeccionDeTutores } from "@/lib/tutores";
 import { formatCurrency, formatFeeLabel } from "@/lib/utils";
 import { enrollmentStatusLabel } from "@/lib/enrollmentStatus";
+import { courseSchoolYear, DISCARDED, DRAFT } from "@/lib/courseDraft";
+import { DraftChip } from "@/app/courses/components/DraftChip";
 import { STUDENT_STATUS } from "@/lib/studentStatus";
 
 export const dynamic = "force-dynamic";
@@ -126,6 +128,9 @@ export default async function StudentDetailPage({
         where: { id: id },
         include: {
             enrollments: {
+                // El curso en borrador lo ven sólo Dirección y secretaría: ni la familia
+                // ni el docente se enteran hasta que se publica (FEAT-40).
+                where: { status: { notIn: isAdmin ? [DISCARDED] : [DISCARDED, DRAFT] } },
                 include: { course: true },
                 orderBy: { enrolledAt: 'desc' }
             },
@@ -269,11 +274,22 @@ export default async function StudentDetailPage({
                                 </Card>
                             ) : (
                                 <div className="grid sm:grid-cols-2 gap-4">
-                                    {student.enrollments.map(e => (
+                                    {student.enrollments.map(e => {
+                                        const { startDate, endDate } = e.course;
+                                        const isDraft = e.status === DRAFT;
+                                        const startsLater = e.status === "ACTIVE" && startDate !== null && startDate > instituteToday();
+                                        const dates = startDate && endDate ? `Del ${formatDate(startDate, "day", "numericFull")} al ${formatDate(endDate, "day", "numericFull")}`
+                                            : startDate ? `Desde el ${formatDate(startDate, "day", "numericFull")}`
+                                            : isDraft ? "Fechas a definir"
+                                            : null;
+                                        return (
                                         <Card key={e.id} className="p-5 border-border/40 hover:border-primary/50 transition-colors group relative overflow-hidden bg-card/50" style={{ borderLeft: `4px solid ${e.course.color || "#3b82f6"}` }}>
                                             <div className="flex items-start justify-between">
                                                 <Link href={isAdmin ? `/courses/${e.course.id}` : "#"} className={isAdmin ? "" : "pointer-events-none"}>
                                                     <div>
+                                                        {/* Con el curso que sigue al lado del que terminó, el año
+                                                            es lo primero que los distingue. */}
+                                                        <span className="block text-xs font-bold tracking-wider text-muted-foreground">{courseSchoolYear(e.course)}</span>
                                                         <h4 className="font-bold text-lg group-hover:text-primary transition-colors">
                                                             {courseName(e.course)}
                                                         </h4>
@@ -281,9 +297,11 @@ export default async function StudentDetailPage({
                                                     </div>
                                                 </Link>
                                                 <div className="flex flex-col items-end gap-1.5">
-                                                    <span className={`px-2 py-1 text-xs font-bold rounded-lg ${e.status === 'ACTIVE' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-orange-500/10 text-orange-600'}`}>
-                                                        {enrollmentStatusLabel(e.status)}
-                                                    </span>
+                                                    {isDraft ? <DraftChip /> : (
+                                                        <span className={`px-2 py-1 text-xs font-bold rounded-lg ${e.status === 'ACTIVE' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-orange-500/10 text-orange-600'}`}>
+                                                            {startsLater ? `Empieza el ${formatDate(startDate, "day", "numericDayMonth")}` : enrollmentStatusLabel(e.status)}
+                                                        </span>
+                                                    )}
                                                     {(e as any).billingMode === "FULL_COURSE" && (
                                                         <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 shadow-xs">
                                                             💎 Pago Único 100%
@@ -303,9 +321,13 @@ export default async function StudentDetailPage({
                                                 </div>
                                             </div>
                                             <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground font-medium border-t border-border/20 pt-3">
-                                                <Clock size={14} /> Fecha de alta: {formatDate(e.enrolledAt, "moment", "numericFull")}
+                                                <Clock size={14} className="shrink-0" />
+                                                <span>
+                                                    {dates && <span className="block">{dates}</span>}
+                                                    {!isDraft && <span className="block">Fecha de alta: {formatDate(e.enrolledAt, "moment", "numericFull")}</span>}
+                                                </span>
                                             </div>
-                                            {(isAdmin || e.takesExam) && (
+                                            {!isDraft && (isAdmin || e.takesExam) && (
                                                 <ExamRegistrationToggle
                                                     enrollmentId={e.id}
                                                     takesExam={e.takesExam}
@@ -313,7 +335,8 @@ export default async function StudentDetailPage({
                                                 />
                                             )}
                                         </Card>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
                         </div>

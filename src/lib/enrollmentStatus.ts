@@ -3,6 +3,8 @@
  *
  * `ACTIVE` — está cursando. `FINISHED` — terminó el curso: lo puso «Finalizar
  * curso», y es lo único que lo pone (FIN-37). `INCOMPLETE` — dejó el curso.
+ * `DRAFT` — está en un curso que todavía es borrador: lo ven sólo Dirección y
+ * secretaría, y pasa a `ACTIVE` cuando se publica (FEAT-40, `courseDraft.ts`).
  */
 
 /**
@@ -19,6 +21,7 @@ export function enrollmentStatusLabel(status: string): string {
         case "ACTIVE": return "Activo";
         case "FINISHED": return "Finalizado";
         case "INCOMPLETE": return "Incompleto";
+        case "DRAFT": return "Borrador";
         default: return status;
     }
 }

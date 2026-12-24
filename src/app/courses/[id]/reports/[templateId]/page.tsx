@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
+import { PUBLISHED_COURSE_STATUSES } from "@/lib/courseDraft";
 import { Navbar } from "@/components/layout/Navbar";
 import { getActiveRole } from "@/lib/roles";
 import { ReportGradeSheet } from "./ReportGradeSheet";
@@ -37,8 +38,9 @@ export default async function ReportGradeSheetPage({
     const { id: courseId, templateId } = await params;
 
     // Validate course exists and belongs to institute
-    const course = await prisma.course.findUnique({
-        where: { id: courseId },
+    const course = await prisma.course.findFirst({
+        // El borrador no tiene boletines todavía (FEAT-40).
+        where: { id: courseId, status: { in: [...PUBLISHED_COURSE_STATUSES] } },
         select: { id: true, name: true, level: true, color: true, instituteId: true, teacherId: true }
     });
 

@@ -26,7 +26,7 @@ function alumnos(n: number, singular: string, plural: string): string {
 function confirmText(mode: "finish" | "reopen", courseName: string, n: number): string {
     if (mode === "finish") {
         const quienes = n > 0 ? `${alumnos(n, "pasa", "pasan")} a «Finalizado», ` : "";
-        return `Finalizar ${courseName}: ${quienes}el curso deja de emitir cuotas y la asistencia y las notas quedan de sólo lectura. Si fue un error, se puede reabrir.`;
+        return `Finalizar ${courseName}: ${quienes}el curso deja de emitir cuotas y la asistencia y las notas quedan de sólo lectura. Si fue un error, Dirección lo puede reabrir.`;
     }
     const quienes = n > 0
         ? `${alumnos(n, "vuelve", "vuelven")} a estar cursando y, si el curso se dicta este mes, se les emite la cuota si no la tienen.`
@@ -49,8 +49,12 @@ export function CourseCycleButton({ mode, courseId, courseName, studentCount }: 
                 ? await finishCourseAction(courseId)
                 : await reopenCourseAction(courseId);
             if (result.success) {
-                setShowConfirm(false);
-                router.refresh();
+                // Dentro de la transición: la confirmación sigue en «Procesando…» hasta que
+                // la página muestra el cambio. Cerrada antes, volvía el botón de recién.
+                startTransition(() => {
+                    setShowConfirm(false);
+                    router.refresh();
+                });
             } else {
                 setError(result.error || (finishing ? "No se pudo finalizar el curso" : "No se pudo reabrir el curso"));
             }

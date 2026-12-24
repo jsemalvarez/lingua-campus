@@ -1,12 +1,15 @@
 import { redirect } from "next/navigation";
-import { NOT_DELETED } from "@/lib/studentStatus";
+import { NOT_DELETED, STUDENT_STATUS } from "@/lib/studentStatus";
 import prisma from "@/lib/prisma";
 import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
 import { Navbar } from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
-import { Plus, BookOpen, Layers, MapPin, Archive, CheckCircle2, FileSpreadsheet, Bus } from "lucide-react";
+import { Plus, BookOpen, Layers, MapPin, Archive, CheckCircle2, FileSpreadsheet, Bus, Pencil } from "lucide-react";
 import { CourseListClientRenderer } from "./components/CourseListClientRenderer";
+import { DraftCourseCard } from "./components/DraftCourseCard";
+import { DRAFT } from "@/lib/courseDraft";
+import { notStartedText } from "@/lib/courseMoment";
 import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 
 const DAYS_OF_WEEK = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -33,8 +36,11 @@ export default async function CoursesPage(props: PageProps) {
 
     const tab = typeof searchParams.tab === 'string' ? searchParams.tab : 'active';
     const isActiveTab = tab === 'active';
-    const status = isActiveTab ? "ACTIVE" : "FINISHED";
+    const isDraftsTab = tab === 'drafts';
+    const status = isActiveTab ? "ACTIVE" : isDraftsTab ? DRAFT : "FINISHED";
 
+    // El docente ve sólo sus cursos activos. Los borradores no existen para él, ni
+    // siquiera el que ya lo tiene asignado: lo ve cuando se publica (FEAT-40).
     const isTeacher = activeRole === "TEACHER";
 
     if (isTeacher && !isActiveTab) {
@@ -45,6 +51,9 @@ export default async function CoursesPage(props: PageProps) {
     if (isTeacher) {
         whereClause.teacherId = user.id;
     }
+
+    // Cuántos hay sin publicar, para el número de la solapa.
+    const draftCount = isTeacher ? 0 : await prisma.course.count({ where: { instituteId: user.instituteId, status: DRAFT } });
 
     // Listar cursos del instituto según el estado seleccionado
     const courses = await prisma.course.findMany({
@@ -57,7 +66,11 @@ export default async function CoursesPage(props: PageProps) {
             // curso: con sólo `ACTIVE` un curso terminado decía cero alumnos, y la
             // tarjeta y la pantalla del curso contaban distinto. Ver FEAT-18.
             enrollments: {
-                where: { status: { in: ["ACTIVE", "FINISHED"] }, student: NOT_DELETED },
+                // Del borrador, los mismos que muestra su pantalla: el que se archivó mientras
+                // se armaba no entra al publicar.
+                where: isDraftsTab
+                    ? { status: DRAFT, student: { status: STUDENT_STATUS.ACTIVE } }
+                    : { status: { in: ["ACTIVE", "FINISHED"] }, student: NOT_DELETED },
                 select: { id: true, student: { select: { id: true, name: true } } },
                 orderBy: { student: { name: 'asc' } }
             },
@@ -154,7 +167,7 @@ export default async function CoursesPage(props: PageProps) {
 
                 {/* Tabs de Estado */}
                 {!isTeacher && (
-                    <div className="flex items-center gap-1 bg-muted/30 p-1 rounded-xl w-fit border border-border/40">
+                    <div className="flex flex-wrap items-center gap-1 bg-muted/30 p-1 rounded-xl w-fit border border-border/40">
                         <Link href="/courses?tab=active">
                             <Button
                                 variant="ghost"
@@ -164,11 +177,23 @@ export default async function CoursesPage(props: PageProps) {
                                 <CheckCircle2 size={16} className="mr-2 text-emerald-500" /> Activos
                             </Button>
                         </Link>
+                        <Link href="/courses?tab=drafts">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className={`px-4 sm:px-6 py-2 rounded-lg transition-all ${isDraftsTab ? "bg-background shadow-sm border border-border/60 text-foreground font-bold" : "text-muted-foreground hover:text-foreground"}`}
+                            >
+                                <Pencil size={15} className="mr-2" /> Borradores
+                                {draftCount > 0 && (
+                                    <span className="ml-2 min-w-5 px-1.5 py-0.5 rounded-full bg-muted-foreground/20 text-foreground text-xs font-bold text-center leading-none">{draftCount}</span>
+                                )}
+                            </Button>
+                        </Link>
                         <Link href="/courses?tab=finished">
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                className={`px-4 sm:px-6 py-2 rounded-lg transition-all ${!isActiveTab ? "bg-background shadow-sm border border-border/60 text-foreground font-bold" : "text-muted-foreground hover:text-foreground"}`}
+                                className={`px-4 sm:px-6 py-2 rounded-lg transition-all ${!isActiveTab && !isDraftsTab ? "bg-background shadow-sm border border-border/60 text-foreground font-bold" : "text-muted-foreground hover:text-foreground"}`}
                             >
                                 <Archive size={16} className="mr-2 text-amber-500" /> Historial
                             </Button>
@@ -180,18 +205,23 @@ export default async function CoursesPage(props: PageProps) {
                 {courses.length === 0 ? (
                     <div className="text-center py-20 bg-muted/20 rounded-3xl border border-dashed border-border/60">
                         <div className="h-16 w-16 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto mb-4">
-                            <Archive size={32} />
+                            {isDraftsTab ? <Pencil size={30} /> : <Archive size={32} />}
                         </div>
-                        <h2 className="text-xl font-bold">{isActiveTab ? "No hay cursos activos" : "El historial está vacío"}</h2>
+                        <h2 className="text-xl font-bold">{isActiveTab ? "No hay cursos activos" : isDraftsTab ? "No hay cursos en borrador" : "El historial está vacío"}</h2>
                         <p className="text-muted-foreground mt-2 max-w-xs mx-auto text-sm">
                             {isActiveTab 
                                 ? "Comienza creando tu primer curso para empezar a gestionar los niveles y alumnos."
+                                : isDraftsTab ? "Acá quedan los cursos que estás armando, hasta que los publiques."
                                 : "Aquí aparecerán los cursos que hayas finalizado para su consulta histórica."}
                         </p>
                     </div>
+                ) : isDraftsTab ? (
+                    <div className="space-y-5">
+                        {courses.map((course) => <DraftCourseCard key={course.id} course={course} />)}
+                    </div>
                 ) : (
                     <CourseListClientRenderer
-                        initialCourses={sortedCourses}
+                        initialCourses={sortedCourses.map((course) => ({ ...course, startsText: notStartedText(course) }))}
                         userRole={activeRole}
                         DAYS_OF_WEEK={DAYS_OF_WEEK}
                         isDraggable={isActiveTab}

@@ -5,9 +5,10 @@ import { monthDays, type YearMonth } from "@/lib/dates";
  * A quién le corresponde la cuota mensual de un período (FIN-29).
  *
  * **Una sola regla para los caminos que emiten cuotas mensuales**: la corrida
- * del botón *Generar Cuotas*, que la pide para todo el instituto, el alta de una
- * inscripción, que la pide para una sola, y reabrir un curso finalizado, que la
- * pide para las de ese curso (FIN-37). Antes sólo emitía la corrida, y el que
+ * del botón *Generar Cuotas*, que la pide para todo el instituto, inscribir —de a
+ * uno, o a los que entran juntos al publicar un curso (FEAT-40)—, que la pide para
+ * esas inscripciones, y reabrir un curso finalizado, que la pide para las de ese
+ * curso (FIN-37). Antes sólo emitía la corrida, y el que
  * se inscribía después de apretar el botón se quedaba sin la cuota de ese mes —
  * sin fila, así que tampoco figuraba en deudores. Las reglas viven acá y en ningún
  * otro lado: si se copiaran, la próxima se agregaría en uno solo de los dos, que
@@ -88,21 +89,21 @@ export async function monthlyFeesToIssue(
         instituteId,
         month,
         year,
-        enrollmentId,
+        enrollmentIds,
         courseId,
     }: {
         instituteId: string;
         month: number;
         year: number;
-        /** Para el alta: sólo esta inscripción. Sin él, todo el instituto. */
-        enrollmentId?: string;
+        /** Para el alta: sólo estas inscripciones. Sin él, todo el instituto. */
+        enrollmentIds?: string[];
         /** Para reabrir un curso finalizado: sólo las de ese curso (FIN-37). */
         courseId?: string;
     }
 ): Promise<MonthlyFeesToIssue> {
     const enrollments = await db.enrollment.findMany({
         where: {
-            ...(enrollmentId ? { id: enrollmentId } : {}),
+            ...(enrollmentIds ? { id: { in: enrollmentIds } } : {}),
             ...(courseId ? { courseId } : {}),
             status: "ACTIVE",
             billingMode: "MONTHLY",
@@ -120,7 +121,7 @@ export async function monthlyFeesToIssue(
     const none = { students: 0, courses: 0 };
     if (enrollments.length === 0) return { fees: [], skippedLoose: 0, skippedDeleted: 0, outOfPeriod: none };
 
-    const enrollmentIds = enrollments.map(e => e.id);
+    const reachedIds = enrollments.map(e => e.id);
     const studentIds = [...new Set(enrollments.map(e => e.studentId))];
     const period = { instituteId, type: "MONTHLY" as const, month, year };
 
@@ -128,7 +129,7 @@ export async function monthlyFeesToIssue(
     // inscripción, lo emitido suelto y lo borrado.
     const [existingFees, looseFees, deletions] = await Promise.all([
         db.fee.findMany({
-            where: { ...period, enrollmentId: { in: enrollmentIds } },
+            where: { ...period, enrollmentId: { in: reachedIds } },
             select: { enrollmentId: true, status: true },
         }),
         // Las sueltas no están en el `in` de arriba, y el índice único tampoco las
