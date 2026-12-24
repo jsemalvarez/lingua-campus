@@ -229,6 +229,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [SEC-12](#sec-12) | P1 | El login del alumno no mira el estado: el preinscripto y el dado de baja entran igual | [x] |
 | [SEC-13](#sec-13) | P2 · hoy inofensivo | El login del alumno no ata la búsqueda al instituto | [ ] |
 | [SEC-14](#sec-14) | P2 | Las acciones de la campana no miran quién las llama | [x] |
+| [SEC-15](#sec-15) | P1 | La contraseña cifrada viaja al navegador | [ ] |
 | [FIN-01](#fin-01) | P0 | Anular un pago no devuelve el saldo a favor | [x] |
 | [FIN-02](#fin-02) | P0 | Anular un pago con saldo saca plata inexistente | [x] |
 | [FIN-03](#fin-03) | P1 | `datePaid` se borra siempre al anular (código muerto) | [x] |
@@ -1236,6 +1237,42 @@ parámetro**: con el id de otro se leían sus avisos o se marcaban como leídos.
 id de otro puede escucharlo. Cerrarlo pide autorización de Realtime en Supabase.
 
 **En stage.** La campana pasó de 21 a 22 en vivo, y el aviso se marcó sin recargar, sólo para Leticia. Llamando a la acción a mano con la sesión de Leticia y el id del aviso de Patricia, quedó sin leer; un id vacío no marcó nada.
+
+---
+
+<a id="sec-15"></a>
+## SEC-15 · La contraseña cifrada viaja al navegador · **P1**
+
+**De dónde sale.** Se vio el **2026-12-23** haciendo [FEAT-40](#feat-40), y ese día se midió el alcance leyendo el
+código **(falta verlo en la respuesta del navegador)**. Es anterior a FEAT-40: está en producción.
+
+**Lo que pasa.** Una página del servidor pide la persona entera a la base y se la pasa a un componente que corre en el
+navegador. En pantalla se ve el nombre, pero en la respuesta va la fila completa: la contraseña cifrada, el correo, el
+teléfono y el resto. Se lee con las herramientas del navegador, sin ningún permiso especial.
+
+| Pantalla | Qué manda | A quién |
+|---|---|---|
+| Agenda, los filtros ([`schedule/page.tsx:139`](../src/app/schedule/page.tsx)) | La fila de **todos los docentes activos** | **Cualquiera que abra la agenda**, también alumnos y tutores |
+| Agenda, la grilla ([`schedule/page.tsx:216`](../src/app/schedule/page.tsx), `teacher: true`) | La fila de la docente de cada curso | Los mismos |
+| Ficha del alumno ([`students/[id]/page.tsx:138`](../src/app/students/[id]/page.tsx), `guardian: true`) | La fila del alumno y la de **cada tutor vinculado** | Dirección, secretaría, sus docentes y **el otro tutor** |
+| Ficha del tutor ([`guardians/[id]/page.tsx:19`](../src/app/guardians/[id]/page.tsx)) | La fila del tutor y la de sus hijos | Dirección |
+| Ficha del docente ([`teachers/[id]/page.tsx:22`](../src/app/teachers/[id]/page.tsx)) | La fila del docente | Quien puede abrir esa ficha |
+
+**Por qué P1.** La contraseña no va en claro: es `bcrypt`. Pero las de reparto son fijas y están en el código
+([SEC-06](#sec-06)), así que contra una cuenta que no la cambió alcanza con probar ésas. Y hay docentes que además
+son secretaría: esa cuenta cobra y anula.
+
+**El arreglo.** Que cada consulta pida los campos que la pantalla usa (`select`), empezando por la agenda. `omit` no
+sirve acá: el proyecto tiene Prisma 5.0.0 y es posterior.
+
+**Para que no vuelva.** Una lista en un solo lugar con los campos públicos de una persona, y buscar en `src/app` toda
+consulta de `User` o `Student` sin `select` que termine en un componente `"use client"`. Donde la persona recibe su
+propia fila (`profile`, `dashboard`, `academics`, `administration`) el riesgo es menor, pero va en el mismo barrido.
+
+**Criterio de aceptación.** Con la agenda abierta como alumno, tutor y docente, y la ficha del alumno como tutor, la
+respuesta no contiene `password` ni `$2`, y las pantallas se ven igual.
+
+**Relacionado.** [SEC-06](#sec-06) y [SEC-11](#sec-11) (las contraseñas de reparto), [ARQ-01](#arq-01).
 
 ---
 
