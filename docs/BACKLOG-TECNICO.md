@@ -229,7 +229,8 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [SEC-12](#sec-12) | P1 | El login del alumno no mira el estado: el preinscripto y el dado de baja entran igual | [x] |
 | [SEC-13](#sec-13) | P2 · hoy inofensivo | El login del alumno no ata la búsqueda al instituto | [ ] |
 | [SEC-14](#sec-14) | P2 | Las acciones de la campana no miran quién las llama | [x] |
-| [SEC-15](#sec-15) | P1 | La contraseña cifrada viaja al navegador | [ ] |
+| [SEC-15](#sec-15) | P1 | La contraseña cifrada viaja al navegador | [~] |
+| [SEC-16](#sec-16) | P1 | La ficha del docente le muestra los sueldos a cualquiera del personal | [ ] |
 | [FIN-01](#fin-01) | P0 | Anular un pago no devuelve el saldo a favor | [x] |
 | [FIN-02](#fin-02) | P0 | Anular un pago con saldo saca plata inexistente | [x] |
 | [FIN-03](#fin-03) | P1 | `datePaid` se borra siempre al anular (código muerto) | [x] |
@@ -1273,6 +1274,71 @@ propia fila (`profile`, `dashboard`, `academics`, `administration`) el riesgo es
 respuesta no contiene `password` ni `$2`, y las pantallas se ven igual.
 
 **Relacionado.** [SEC-06](#sec-06) y [SEC-11](#sec-11) (las contraseñas de reparto), [ARQ-01](#arq-01).
+
+### Hecho — 2026-12-24 · en `fix/datos-al-navegador` (`c59b56e`), verificado por pantalla en una copia local · falta stage
+
+**El alcance era mayor que la tabla de arriba.** Se le preguntó al compilador de TypeScript qué trae cada consulta y
+qué se le pasa a cada componente del navegador: eran **once** lugares, más «Mi perfil», que se escapaba por estar
+tipado como `any`. **El más serio no estaba en la tabla:** el formulario de datos que se manda por enlace
+(`/complete-profile/[token]`) **se abre sin ingresar** y mandaba la contraseña cifrada del alumno.
+
+**Lo que se hizo**
+
+- Cada página pide los campos que usa. También las que traían la fila entera sin mandarla (Alumnos, Personal, Portal de
+  Tutores), para que la regla sea una sola.
+- Los datos de la ficha del alumno, que comparten la ficha, «Mi perfil» y el formulario por enlace, están en
+  [`studentFields.ts`](../src/lib/studentFields.ts).
+- Las tres fichas ya no pasan `as any`: si falta un campo, avisa el compilador.
+- **`npm run lint:datos`** ([`revisar-datos.mjs`](../revisar-datos.mjs)) va en el build, después de `prisma generate` y
+  antes de tocar la base. Frena la página que pide la contraseña y la acción que la devuelve. Contra el código anterior
+  marca veinte lugares; si faltan los tipos de la base, avisa en lugar de pasar sin mirar. Tarda entre 20 y 30 segundos.
+
+**Cómo se probó.** Las dos versiones compiladas, lado a lado y con la misma sesión. En cada pantalla se contaron las
+contraseñas cifradas de la respuesta y se comparó el texto visible, que dio idéntico en todas.
+
+| Pantalla | Alumno | Tutora | Docente | Dirección | Después |
+|---|---|---|---|---|---|
+| Agenda, semana | 10 | 10 | 19 | 66 | 0 |
+| Agenda, día | 8 | 8 | 8 | 8 | 0 |
+| Ficha del alumno | — | 2 | 2 | 2 | 0 |
+| Ficha del docente | — | — | 1 | 1 | 0 |
+| Ficha del tutor | — | — | — | 2 | 0 |
+| Inicio, Progreso, Administración y Mi perfil del alumno | 1 en cada una | — | — | — | 0 |
+| Formulario por enlace, sin ingresar | 1 | | | | 0 |
+
+Los tres «Editar Perfil» de Dirección y el formulario por enlace se compararon además campo por campo.
+
+**Sin probar por pantalla:** el alta y la edición de institutos, que son del super administrador.
+
+**De paso** apareció [SEC-16](#sec-16).
+
+---
+
+<a id="sec-16"></a>
+## SEC-16 · La ficha del docente le muestra los sueldos a cualquiera del personal · **P1**
+
+**De dónde sale.** Se vio el **2026-12-24** probando [SEC-15](#sec-15) en una copia local. El permiso es el mismo en
+producción.
+
+**Lo que pasa.** [`teachers/[id]/page.tsx`](../src/app/teachers/[id]/page.tsx) deja entrar a todo `INSTITUTE_STAFF`:
+Dirección, secretaría y docentes. Con la cuenta de una docente se abrió la ficha de una colega y se vio el
+**«Historial de Pagos / Sueldos», mes por mes, con los importes**. El menú no la ofrece (es sólo para Dirección): se
+llega escribiendo la dirección. Con secretaría el permiso es el mismo; no se probó por pantalla.
+
+**Contradice una decisión ya tomada.** En [SEC-03](#sec-03) quedó que los sueldos los ve sólo Dirección, y se cerraron
+`/payments/payroll` y `/api/teachers/[id]/payroll`. Ésta es la tercera puerta y no se vio.
+
+**Lo que no pasa.** También aparecen «Editar Perfil», «Restablecer contraseña» y «Eliminar Profesor», pero esas
+acciones aceptan sólo a `ADMIN`. Y la liquidación del mes la filtra la API.
+
+**El arreglo.** Que el historial de sueldos se pida y se muestre sólo a Dirección, y a cada docente el suyo, como hace
+la API con `isSelf`; y que los botones que no van a andar no aparezcan. **A definir:** si el docente y la secretaría
+tienen que poder abrir la ficha de otra persona y la lista de Personal, o eso también es sólo de Dirección.
+
+**Criterio de aceptación.** Una docente y una secretaria que escriben la dirección de la ficha de otra persona no ven
+importes, ni en pantalla ni en la respuesta. Dirección ve lo mismo que hoy.
+
+**Relacionado.** [SEC-03](#sec-03), [SEC-15](#sec-15).
 
 ---
 
