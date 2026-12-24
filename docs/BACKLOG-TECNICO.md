@@ -230,7 +230,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [SEC-13](#sec-13) | P2 · hoy inofensivo | El login del alumno no ata la búsqueda al instituto | [ ] |
 | [SEC-14](#sec-14) | P2 | Las acciones de la campana no miran quién las llama | [x] |
 | [SEC-15](#sec-15) | P1 | La contraseña cifrada viaja al navegador | [~] |
-| [SEC-16](#sec-16) | P1 | La ficha del docente le muestra los sueldos a cualquiera del personal | [ ] |
+| [SEC-16](#sec-16) | P1 | La ficha del docente le muestra los sueldos a cualquiera del personal | [~] |
 | [FIN-01](#fin-01) | P0 | Anular un pago no devuelve el saldo a favor | [x] |
 | [FIN-02](#fin-02) | P0 | Anular un pago con saldo saca plata inexistente | [x] |
 | [FIN-03](#fin-03) | P1 | `datePaid` se borra siempre al anular (código muerto) | [x] |
@@ -246,10 +246,10 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FIN-13](#fin-13) | P2 | 🗣️ No se ve quién aplicó un descuento o recargo, ni por qué | [ ] |
 | [FIN-14](#fin-14) | P1 | La generación masiva de matrículas ignora el año lectivo | [x] |
 | [FIN-15](#fin-15) | P2 | La matrícula anticipada no tiene restricción única en la base | [ ] |
-| [FIN-16](#fin-16) | P2 | El generador mensual ignora el período lectivo y a los alumnos de baja | [ ] |
+| [FIN-16](#fin-16) | P2 | El generador mensual ignora el período lectivo y a los alumnos de baja | [x] |
 | [FIN-17](#fin-17) | P2 | Las cuotas de examen quedaron fuera de la normalización del mes | [x] |
-| [FIN-18](#fin-18) | P3 | La matrícula anticipada del que sigue en el mismo curso queda sin curso | [ ] |
-| [FIN-19](#fin-19) | P3 | Dos matrículas del mismo año se ven idénticas fuera del cobro | [ ] |
+| [FIN-18](#fin-18) | P3 | La matrícula anticipada del que sigue en el mismo curso queda sin curso | [x] |
+| [FIN-19](#fin-19) | P3 | Dos matrículas del mismo año se ven idénticas fuera del cobro | [x] |
 | [FIN-20](#fin-20) | P1 | 🗣️ Cuotas duplicadas al cambiar de curso: la regla única es por inscripción | [ ] |
 | [FIN-21](#fin-21) | P2 | No se puede registrar un pago con fecha pasada | [ ] |
 | [FIN-22](#fin-22) | P1 | 🗣️ El generador mensual no ve las cuotas sin inscripción y las duplica | [x] |
@@ -267,7 +267,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FIN-34](#fin-34) | P2 | Un cobro de después de las 21 aparece al día siguiente en los movimientos | [x] |
 | [FIN-35](#fin-35) | P1 | El cobro elige sola la cuota más nueva | [x] |
 | [FIN-36](#fin-36) | P2 | Anular un adelanto no le saca el saldo a favor al alumno | [x] |
-| [FIN-37](#fin-37) | P2 · antes de cerrar los cursos | «Finalizar curso» nunca se usó con alumnos, y en diciembre se usa en casi todos | [ ] |
+| [FIN-37](#fin-37) | P2 · antes de cerrar los cursos | «Finalizar curso» nunca se usó con alumnos, y en diciembre se usa en casi todos | [x] |
 | [FIN-38](#fin-38) | P2 · antes del 1° de enero | La matrícula del año que viene, como próximo pago hasta que empieza el curso | [x] |
 | [FIN-39](#fin-39) | P2 | En Pagos, el tutor no ve lo que pagó a cuenta | [x] |
 | [FIN-40](#fin-40) | P2 | El monto de una cuota se corrige igual en todas las pantallas, tenga o no pagos | [ ] |
@@ -278,7 +278,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [BUG-05](#bug-05) | P1 | 🗣️ El admin ve el hilo en la bandeja pero recibe 404 al abrirlo | [x] |
 | [BUG-06](#bug-06) | P2 | El admin ve todos los hilos del instituto como no leídos | [x] |
 | [BUG-07](#bug-07) | P1 | 🗣️ No se pueden guardar las asistencias de la clase | [x] |
-| [BUG-08](#bug-08) | P1 | 🗣️ La preinscripción duplica alumnos y se la puede inscribir a un curso | [~] |
+| [BUG-08](#bug-08) | P1 | 🗣️ La preinscripción duplica alumnos y se la puede inscribir a un curso | [x] |
 | [BUG-09](#bug-09) | P3 | Los meses salen en inglés en todo lo que no es del alumno, empezando por la liquidación | [x] |
 | [BUG-10](#bug-10) | P2 | 🗣️ Un concepto largo empuja el importe fuera de la pantalla | [x] |
 | [BUG-11](#bug-11) | P3 | El saldo a favor del formulario queda viejo si se anula desde la tabla | [ ] |
@@ -350,8 +350,8 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FEAT-33](#feat-33) | P3 · en el radar para 2027 | 🗣️ Incorporar las clases particulares al sistema, y los alumnos de apoyo | [ ] |
 | [FEAT-34](#feat-34) | P3 | Que cada instituto conecte su Mercado Pago y la familia pague la cuota desde el campus | [ ] |
 | [FEAT-35](#feat-35) | P3 | Preguntarle al campus por el instituto y que conteste con los datos de las pantallas | [ ] |
-| [FEAT-36](#feat-36) | P2 | Salidas: armarlas como un curso, cargar quiénes van y saber quién pagó | [ ] |
-| [FEAT-37](#feat-37) | P2 | Alumnos y tutores ven el nivel del curso, no su nombre interno | [ ] |
+| [FEAT-36](#feat-36) | P2 | Salidas: armarlas como un curso, cargar quiénes van y saber quién pagó | [x] |
+| [FEAT-37](#feat-37) | P2 | Alumnos y tutores ven el nivel del curso, no su nombre interno | [x] |
 | [FEAT-38](#feat-38) | P2 | Ver por pantalla quién pagó el examen final, quién pagó una parte y quién no | [x] |
 | [FEAT-39](#feat-39) | P2 | Finanzas: una barra de secciones en lugar de los botones, y un solo «Generar cuotas» | [x] |
 | [FEAT-40](#feat-40) | P2 | El curso que sigue: del curso terminado sale el del año próximo, en borrador hasta que se publica | [x] |
@@ -363,7 +363,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [ARQ-06](#arq-06) | P3 | Limpiar props de identidad sin uso en `MessagesBell` | [x] |
 | [ARQ-07](#arq-07) | P2 | Completar los tipos de sesión en `next-auth.d.ts` | [x] |
 | [ARQ-08](#arq-08) | P3 | Los archivos del Storage no se borran nunca | [ ] |
-| [ARQ-09](#arq-09) | P2 | Los errores no se registran en ningún lado | [ ] |
+| [ARQ-09](#arq-09) | P2 | Los errores no se registran en ningún lado | [x] |
 | [ARQ-10](#arq-10) | P2 | No hay auditoría de las acciones del panel | [ ] |
 | [ARQ-11](#arq-11) | P2 | Guardar las notas de un informe cuesta 250 sentencias | [ ] |
 | [ARQ-12](#arq-12) | P2 | Versionar el proyecto y mostrar la versión en la app | [ ] |
@@ -374,7 +374,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [ARQ-17](#arq-17) | P1 · antes de fin de 2026 | Supabase retira las claves heredadas y prod puede estar usándolas | [ ] |
 | [ARQ-18](#arq-18) | P2 | Mostrar una fecha, sólo con `dates.ts`: faltan ocho archivos | [ ] |
 | [ARQ-19](#arq-19) | P2 | Finanzas lee la caja entera para mostrar veinte renglones | [ ] |
-| [ARQ-20](#arq-20) | P2 | Archivar y eliminar: cada uno con su nombre, y eliminar sólo desde Archivados | [ ] |
+| [ARQ-20](#arq-20) | P2 | Archivar y eliminar: cada uno con su nombre, y eliminar sólo desde Archivados | [~] |
 | [PED-01](#ped-01) | P1 | Generar la práctica desde `topic`/`content` con un botón | [x] |
 | [PED-02](#ped-02) | P1 | Devolver el `weakArea` agregado al docente | [ ] |
 | [PED-03](#ped-03) | P1 | Validez de la evaluación de pronunciación | [ ] |
@@ -1337,6 +1337,12 @@ tienen que poder abrir la ficha de otra persona y la lista de Personal, o eso ta
 
 **Criterio de aceptación.** Una docente y una secretaria que escriben la dirección de la ficha de otra persona no ven
 importes, ni en pantalla ni en la respuesta. Dirección ve lo mismo que hoy.
+
+### Hecho — 2026-12-24 · en `fix/datos-al-navegador` · falta verlo por pantalla
+
+La ficha del docente y la lista de Personal piden rol de Dirección, igual que Sueldos y que la ficha del tutor. A las dos
+se llega sólo desde pantallas que ya eran de Dirección (el menú, Sueldos y Contraseñas por defecto), así que a nadie se
+le va un camino que tuviera a la vista. El que abre la dirección a mano ve lo mismo que en Sueldos.
 
 **Relacionado.** [SEC-03](#sec-03), [SEC-15](#sec-15).
 
@@ -2652,7 +2658,7 @@ El dueño contestó las dos preguntas que lo frenaban:
 
 ### Hecho — 2026-11-30 · en `feat/cambio-de-anio` (`bd58e3c`), verificado por pantalla en la copia
 
-**Estado: resuelto en la rama; falta mezclarlo a `stage`.**
+**Estado: en producción desde el 2026-12-01 (PR #60).**
 
 [`monthlyFeesToIssue`](../src/lib/monthlyFees.ts) emite sólo si **el curso se dicta ese mes**: el mes
 toca el período que va del inicio al fin del curso (`courseRunsInMonth`). Sin fecha de fin, ese lado no
@@ -2839,7 +2845,7 @@ cuando esté. Es el único lugar donde se decide; los llamadores le pasan lo que
 
 ### Hecho — 2026-11-30 · en `feat/cambio-de-anio` (`a234950`), verificado por pantalla en la copia
 
-**Estado: resuelto en la rama; falta mezclarlo a `stage`.**
+**Estado: en producción desde el 2026-12-01 (PR #60).**
 
 `formatFeeLabel` recibe el curso opcional y lo agrega con un guion, como ya hacían el recibo y el cobro:
 *«Matrícula 2026 - Children 3 L-M TT»*. Vale para todos los tipos de cuota, porque con dos cursos o dos
@@ -4670,7 +4676,7 @@ No lleva migración. Se verifica en la misma copia del ensayo, reabriendo uno de
 los números predichos antes de mirar.
 
 **Estado: resuelto en `feat/cambio-de-anio` (`aa93723`) y verificado por pantalla en la copia el
-2026-11-29; falta mezclarlo a `stage`.** Los arreglos 1 a 5 y «Reabrir curso». La regla «los que
+2026-11-29; en producción desde el 2026-12-01 (PR #60).** Los arreglos 1 a 5 y «Reabrir curso». La regla «los que
 cursaron» (`ACTIVE` y `FINISHED`) quedó en un solo lugar,
 [`enrollmentStatus.ts`](../src/lib/enrollmentStatus.ts), junto con la etiqueta de la inscripción. La
 práctica abre también en el servidor ([`guard.ts`](../src/lib/practice/guard.ts) y
@@ -8329,7 +8335,7 @@ estado en los generadores, que es la otra mitad de la incoherencia).
 
 ### Parte 2 hecha — 2026-11-30 · en `feat/cambio-de-anio` (`bbe47d5`), verificada por pantalla en la copia
 
-**Estado: resuelta en la rama; con la parte 1 ya cerrada, la ficha se cierra al mezclarla a `stage`.**
+**Estado: en producción desde el 2026-12-01 (PR #60). Con la parte 1 ya cerrada, la ficha queda cerrada.**
 
 [`createEnrollmentAction`](../src/app/enrollments/actions.ts) mira al alumno y al curso antes de inscribir, y
 también antes de reactivar una inscripción cerrada:
@@ -11431,7 +11437,7 @@ Dirección vea quién pagó y quién no, y también quién fue y quién se bajó
 
 ### Hecho — 2026-12-01 · en `feat/cambio-de-anio` (`dc54506`), verificado por pantalla en la copia
 
-**Estado: resuelto en la rama; falta mezclarlo a `stage`.** Lleva una migración aditiva,
+**Estado: en producción desde el 2026-12-01 (PR #60).** Lleva una migración aditiva,
 `20261201120000_salidas`, que no toca ninguna fila existente.
 
 **Qué se agregó.**
@@ -11527,7 +11533,7 @@ el curso seguía diciendo lo viejo, y al editar el curso el selector aparecía v
 
 ### Hecho — 2026-11-30 · en `feat/cambio-de-anio` (`43b4cf5`), verificado por pantalla en la copia
 
-**Estado: resuelto en la rama; falta mezclarlo a `stage`.**
+**Estado: en producción desde el 2026-12-01 (PR #60).**
 
 - **La regla, en un solo lugar:** [`familyCourseName`](../src/lib/courseLabel.ts) devuelve el nivel y, si el
   curso no lo tiene, el nombre. Varias pantallas de las familias ya mostraban el nivel con la regla escrita
@@ -12783,7 +12789,7 @@ convierta un borrado, la acción se llama por lo que hace.
 ### Hecho — 2026-11-29, alumnos
 
 **Estado: resuelto en `feat/cambio-de-anio` (`39c209c`) y verificado por pantalla en la copia local con
-datos de prod el 2026-11-29; falta mezclarlo a `stage`.** Los docentes quedan afuera, como estaba previsto.
+datos de prod el 2026-11-29; en producción desde el 2026-12-01 (PR #60).** Los docentes quedan afuera, como estaba previsto.
 
 **Cómo quedó.** Los estados viven en [`studentStatus.ts`](../src/lib/studentStatus.ts), con
 `NOT_DELETED` para las listas que llegan al alumno por otro lado.
@@ -12824,8 +12830,7 @@ de ingreso.
 
 ### Decidido y hecho — 2026-11-30 · la deuda del eliminado, y Archivados en el celular
 
-**Estado: en `feat/cambio-de-anio` (`c0ff94b`), verificado por pantalla en la copia; falta mezclarlo a
-`stage`.**
+**Estado: en `feat/cambio-de-anio` (`c0ff94b`), verificado por pantalla en la copia; en producción desde el 2026-12-01 (PR #60).**
 
 **Del eliminado, sus pagos suman y su deuda no** (decisión del dueño). Deudores ya no lo mostraba, y ahora
 Finanzas tampoco suma su cuota impaga en la mora ni en lo pendiente; de su cuota del mes cuenta, en «a

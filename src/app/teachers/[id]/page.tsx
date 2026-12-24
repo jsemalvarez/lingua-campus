@@ -1,7 +1,7 @@
 import { redirect, notFound } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { PUBLISHED_COURSE_STATUSES } from "@/lib/courseDraft";
-import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
+import { requireRole } from "@/lib/authz";
 import Link from "next/link";
 import { Navbar } from "@/components/layout/Navbar";
 import { ArrowLeft, BookOpen, Clock, DollarSign, Calendar as CalendarIcon } from "lucide-react";
@@ -12,7 +12,9 @@ import { TeacherDangerZone } from "./TeacherDangerZone";
 import { TeacherPayrollSection } from "./TeacherPayrollSection";
 
 export default async function TeacherDetailPage({ params }: { params: Promise<{ id: string }> }) {
-    const user = await requireRole(INSTITUTE_STAFF);
+    // La ficha muestra lo que cobró la persona, y los sueldos los ve sólo Dirección
+    // (SEC-03): es la misma puerta que la liquidación (SEC-16).
+    const user = await requireRole(["ADMIN"]);
     if (!user) redirect("/dashboard");
 
     const activeRole = user.activeRole;
