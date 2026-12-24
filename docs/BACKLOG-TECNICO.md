@@ -353,7 +353,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FEAT-37](#feat-37) | P2 | Alumnos y tutores ven el nivel del curso, no su nombre interno | [ ] |
 | [FEAT-38](#feat-38) | P2 | Ver por pantalla quién pagó el examen final, quién pagó una parte y quién no | [x] |
 | [FEAT-39](#feat-39) | P2 | Finanzas: una barra de secciones en lugar de los botones, y un solo «Generar cuotas» | [x] |
-| [FEAT-40](#feat-40) | P2 | El curso que sigue: del curso terminado sale el del año próximo, en borrador hasta que se publica | [ ] |
+| [FEAT-40](#feat-40) | P2 | El curso que sigue: del curso terminado sale el del año próximo, en borrador hasta que se publica | [x] |
 | [ARQ-01](#arq-01) | P2 | Multi-tenancy manual: FK e índices faltantes | [ ] |
 | [ARQ-02](#arq-02) | P2 | Pooling de conexiones Prisma/Supabase | [ ] |
 | [ARQ-03](#arq-03) | P2 | Dominios hardcodeados en `tenant.ts` | [ ] |
@@ -11630,7 +11630,8 @@ publica cuando lo tiene completo.
 
 ### Estado
 
-En `stage` desde el 2026-12-23. Trae una migración aditiva (dos columnas que admiten nulo).
+**En producción desde el 2026-12-23 a la noche** (PR #65, `e953ea3`); en `stage`, desde ese mismo día. Trae una migración
+aditiva (dos columnas que admiten nulo).
 
 Recorrida por pantalla el 2026-12-23 en una copia local con datos de prod, con los cinco perfiles: Dirección,
 secretaría, docente, tutora (una con el curso en borrador y otra con el curso publicado) y alumno. En local, después de
@@ -11648,7 +11649,9 @@ cierre del curso y lo dio por bueno. De las dos salió:
 - Al sumar alumnos a un curso ya creado, los que ya están ahí figuran como tales y no se pueden elegir. Antes decía que
   tenían la matrícula en otro curso, y que se les iba a emitir otra; no se emitía.
 
-Falta producción. Sin mirar por pantalla quedó una familia con la matrícula del curso publicado sin pagar: la muestra
+En producción se leyeron, como Dirección y sin tocar nada, los cursos con la solapa «Borradores», el cierre de un curso
+activo, un curso ya terminado y su «El curso que sigue»; la base quedó igual que el backup de esa noche. Sin mirar por
+pantalla quedó una familia con la matrícula del curso publicado sin pagar: la muestra
 «Próximos pagos» (FIN-38), que ya está en producción.
 
 **Lo que conviene saber.**
