@@ -27,7 +27,10 @@ export default async function StudentAdministrationPage() {
 
     const student = await prisma.student.findUnique({
         where: { id: session.user.id },
-        include: {
+        select: {
+            name: true,
+            birthDate: true,
+            creditBalance: true,
             fees: {
                 // La anulada no es deuda ni pago (FIN-33): la vista cuenta como
                 // impago todo lo que no sea PAID.

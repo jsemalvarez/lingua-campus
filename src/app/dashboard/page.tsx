@@ -274,7 +274,10 @@ export default async function DashboardPage() {
     if (activeRole === "STUDENT") {
         const student = await prisma.student.findUnique({
             where: { id: session.user.id },
-            include: {
+            select: {
+                id: true,
+                name: true,
+                birthDate: true,
                 institute: { select: { name: true } },
                 enrollments: {
                     where: { status: { in: [...COURSE_MEMBER_STATUSES] } },

@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import type { ComponentProps } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { AdminNavbar } from "../admin/institutes/AdminNavbar";
 import { ProfileForm } from "./ProfileForm";
@@ -10,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { getActiveRole } from "@/lib/roles";
 import { SignatureManager } from "@/components/reports/SignatureManager";
 import { muestraSeccionDeTutores } from "@/lib/tutores";
+import { STUDENT_PROFILE_FIELDS } from "@/lib/studentFields";
 import type { StrokeData } from "@/lib/reports/signatureCompare";
 
 export default async function ProfilePage() {
@@ -22,11 +24,12 @@ export default async function ProfilePage() {
     const userRoles = sessionUser.roles ?? [];
     const activeRole = await getActiveRole(userRoles);
 
-    let userData: any = null;
+    let userData: ComponentProps<typeof ProfileForm>["initialData"] | null = null;
 
     if (userRoles.includes("STUDENT")) {
         const student = await prisma.student.findUnique({
             where: { id: sessionUser.id },
+            select: { ...STUDENT_PROFILE_FIELDS, id: true },
         });
         if (student) {
             let registeredLevelName = student.registeredLevel || undefined;

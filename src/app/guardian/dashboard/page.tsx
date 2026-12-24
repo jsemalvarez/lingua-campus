@@ -29,9 +29,12 @@ export default async function GuardianDashboard() {
   // Buscar todos los alumnos vinculados a este tutor
   const guardianLinks = await prisma.guardianStudentLink.findMany({
     where: { guardianId: session.user.id, student: NOT_DELETED },
-    include: {
+    select: {
       student: {
-        include: {
+        select: {
+          id: true,
+          name: true,
+          joinDate: true,
           enrollments: {
             include: { course: true },
             where: { status: "ACTIVE" }

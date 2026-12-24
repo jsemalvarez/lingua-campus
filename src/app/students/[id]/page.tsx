@@ -24,6 +24,7 @@ import { enrollmentStatusLabel } from "@/lib/enrollmentStatus";
 import { courseSchoolYear, DISCARDED, DRAFT } from "@/lib/courseDraft";
 import { DraftChip } from "@/app/courses/components/DraftChip";
 import { STUDENT_STATUS } from "@/lib/studentStatus";
+import { STUDENT_PROFILE_FIELDS } from "@/lib/studentFields";
 
 export const dynamic = "force-dynamic";
 
@@ -126,7 +127,13 @@ export default async function StudentDetailPage({
 
     const student = await prisma.student.findUnique({
         where: { id: id },
-        include: {
+        select: {
+            ...STUDENT_PROFILE_FIELDS,
+            id: true,
+            instituteId: true,
+            status: true,
+            joinDate: true,
+            creditBalance: true,
             enrollments: {
                 // El curso en borrador lo ven sólo Dirección y secretaría: ni la familia
                 // ni el docente se enteran hasta que se publica (FEAT-40).
@@ -135,7 +142,7 @@ export default async function StudentDetailPage({
                 orderBy: { enrolledAt: 'desc' }
             },
             guardianLinks: {
-                include: { guardian: true }
+                include: { guardian: { select: { id: true, name: true, email: true, phone: true } } }
             }
         }
     });
@@ -246,7 +253,7 @@ export default async function StudentDetailPage({
                 <div className="grid gap-8 lg:grid-cols-4 items-start">
                     <div className="lg:col-span-3">
                         <StudentProfileView
-                            student={student as any}
+                            student={student}
                             userRoles={[activeRole]}
                             instituteLevels={instituteLevels}
                             mostrarTutores={mostrarTutores}

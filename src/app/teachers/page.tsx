@@ -24,7 +24,13 @@ export default async function TeachersPage() {
             status: "ACTIVE",
             roles: { hasSome: ["TEACHER", "SECRETARY"] }
         },
-        include: {
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            roles: true,
+            createdAt: true,
             // Los cursos donde figuran como titulares. El borrador no cuenta hasta que se publica (FEAT-40).
             courses: { where: { status: { in: [...PUBLISHED_COURSE_STATUSES] } } }
         },

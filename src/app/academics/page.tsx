@@ -27,7 +27,10 @@ export default async function StudentAcademicsPage() {
 
     const student = await prisma.student.findUnique({
         where: { id: session.user.id },
-        include: {
+        select: {
+            id: true,
+            name: true,
+            birthDate: true,
             institute: { select: { name: true } },
             enrollments: {
                 // Sin los borradores: el alumno no se entera hasta que se publica (FEAT-40).
