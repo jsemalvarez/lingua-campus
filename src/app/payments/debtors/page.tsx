@@ -70,7 +70,11 @@ export default async function DebtorsPage() {
             label: `${formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name)}${courseText}`,
             isCurrent,
             amount: owed,
-            isPaid: fee.paidAmount > 0,
+            // «Pagó $30.000 de $80.000», debajo de lo que debe.
+            paid: fee.paidAmount,
+            total: fee.originalAmount,
+            // La cuota de una salida no se corrige acá: su precio es de la salida.
+            isOuting: fee.type === "OUTING",
             // El período crudo, además de la etiqueta ya armada: es con lo que
             // filtra por mes la pantalla. Ojo con las matrículas y los derechos
             // de examen, que van con `month = 0` a propósito (FIN-12, FIN-17) y

@@ -9,6 +9,8 @@ import { ENROLLMENT_FEE_MONTH, formatCurrency, formatFeeLabel } from "@/lib/util
 import { cashDayProblem, dayFromKey, instituteMonth, instituteToday } from "@/lib/dates";
 import { orderForCollection } from "@/lib/feeDue";
 import { feeAfterPayment, paymentProblem } from "@/lib/feePayment";
+import { collectedOf, creditGivenByFee, TOLERANCE } from "@/lib/feeAmount";
+import { lockFee, takeBackCredit } from "@/lib/feeCorrections";
 import { reportError, userMessageFor } from "@/lib/errors/report";
 import { UserError } from "@/lib/errors/userError";
 
@@ -69,10 +71,6 @@ async function getAdminAndInstitute() {
  */
 function lockPayment(tx: Prisma.TransactionClient, paymentId: string) {
     return tx.$queryRaw`SELECT id FROM "Payment" WHERE id = ${paymentId} FOR UPDATE`;
-}
-
-function lockFee(tx: Prisma.TransactionClient, feeId: string) {
-    return tx.$queryRaw`SELECT id FROM "Fee" WHERE id = ${feeId} FOR UPDATE`;
 }
 
 function lockEnrollment(tx: Prisma.TransactionClient, enrollmentId: string) {
@@ -334,8 +332,10 @@ export async function registerFullCoursePaymentAction(formData: FormData) {
             const paidFee = await tx.fee.findFirst({
                 where: {
                     enrollmentId,
-                    type: { in: ["MONTHLY", "FULL_COURSE"] },
-                    payments: { some: { status: "VALID" } }
+                    payments: { some: { status: "VALID" } },
+                    // La cuota del mes que se borró con pagos no cuenta: lo que había
+                    // pagado ya está en su saldo a favor (FIN-40).
+                    OR: [{ type: "MONTHLY", status: { not: "CANCELLED" } }, { type: "FULL_COURSE" }]
                 },
                 select: { id: true }
             });
@@ -657,7 +657,9 @@ export async function generateStandaloneEnrollmentFeeAction(formData: FormData) 
                 year,
                 type: "ENROLLMENT",
                 enrollmentId: null,
-                instituteId: user.instituteId
+                instituteId: user.instituteId,
+                // La que se borró no cuenta: sin esto no se podía volver a cargar.
+                status: { not: "CANCELLED" }
             }
         });
 
@@ -683,71 +685,6 @@ export async function generateStandaloneEnrollmentFeeAction(formData: FormData) 
     } catch (e) {
         return { success: false, error: "Error al generar la matrícula" };
     }
-}
-
-/**
- * Capital que un pago le descuenta a la deuda: lo que entró, más lo que se perdonó,
- * menos el recargo (que es interés, no capital). Misma cuenta que hace
- * `createPaymentAction` con los datos del formulario.
- */
-function capitalOf(payment: { amount: number; surcharge: number; discount: number }) {
-    return payment.amount + payment.discount - payment.surcharge;
-}
-
-/**
- * Le saca al alumno un saldo a favor que se le había acreditado: el excedente de un
- * cobro que se anula, o un adelanto que se anula (FIN-36).
- *
- * **El saldo no puede quedar negativo**: sería una deuda que la UI no muestra en
- * ningún lado. Si ya se consumió, la anulación se traba hasta que se anulen los
- * pagos que lo gastaron.
- *
- * La condición viaja en el `where` en lugar de chequearse antes: así el control y el
- * descuento son una sola operación atómica y dos anulaciones simultáneas sobre el
- * mismo alumno no pueden pasar las dos.
- *
- * La tolerancia de medio centavo es por los montos en Float, que arrastran ruido
- * binario (FIN-05): sin ella un 1e-13 traba una anulación legítima.
- */
-async function takeBackCredit(tx: Prisma.TransactionClient, studentId: string, amount: number) {
-    const updated = await tx.student.updateMany({
-        where: { id: studentId, creditBalance: { gte: amount - 0.005 } },
-        data: { creditBalance: { increment: -amount } }
-    });
-    if (updated.count > 0) return;
-
-    const student = await tx.student.findUnique({
-        where: { id: studentId },
-        select: { creditBalance: true }
-    });
-
-    if (!student) throw new UserError("Alumno no encontrado");
-
-    // Decir "anulá primero los pagos hechos con ese saldo" sin decir cuáles
-    // deja al operador buscándolos, y no están en el libro mayor: el asiento
-    // de una aplicación de saldo es de $0 y la tabla filtra los $0 (FIN-11).
-    // Nombrar las cuotas lo manda derecho al bloque de la ficha del alumno.
-    const creditPayments = await tx.payment.findMany({
-        where: {
-            method: "SALDO",
-            status: "VALID",
-            fee: { studentId }
-        },
-        select: { fee: { select: { type: true, month: true, year: true, outing: { select: { name: true } } } } }
-    });
-
-    // Dos aplicaciones sobre la misma cuota son un solo nombre para quien lee.
-    const heldBy = [...new Set(
-        creditPayments.map(p => formatFeeLabel(p.fee.type, p.fee.month, p.fee.year, p.fee.outing?.name))
-    )];
-
-    throw new UserError(
-        `No se puede anular: hay que devolver $${formatCurrency(amount)} de saldo a favor ` +
-        `y el alumno sólo tiene $${formatCurrency(student.creditBalance)}. ` +
-        (heldBy.length > 0
-            ? `Anulá primero, desde la ficha del alumno, los pagos hechos con ese saldo: ${heldBy.join(", ")}.`
-            : `Anulá primero los pagos hechos con ese saldo.`)
-    );
 }
 
 export async function voidPaymentAction(paymentId: string, reason?: string) {
@@ -781,15 +718,15 @@ export async function voidPaymentAction(paymentId: string, reason?: string) {
             // saldo a favor es, entonces, cuánto baja ese excedente al sacarlo del medio.
             // Se recalcula desde los pagos VALID en vez de guardarlo en el Payment porque
             // así también sirve para los pagos ya registrados, que no tendrían el dato.
+            // De una cuota que se borró con pagos (FIN-40), al saldo había ido todo.
             const remainingPayments = await tx.payment.findMany({
                 where: { feeId: payment.feeId, status: "VALID", id: { not: payment.id } },
                 select: { amount: true, surcharge: true, discount: true }
             });
 
-            const capitalAfter = remainingPayments.reduce((total, p) => total + capitalOf(p), 0);
-            const capitalBefore = capitalAfter + capitalOf(payment);
-            const surplusAfter = Math.max(0, capitalAfter - fee.originalAmount);
-            const surplusBefore = Math.max(0, capitalBefore - fee.originalAmount);
+            const collectedAfter = collectedOf(remainingPayments);
+            const surplusAfter = creditGivenByFee(collectedAfter, fee);
+            const surplusBefore = creditGivenByFee(collectedOf([...remainingPayments, payment]), fee);
 
             // Un pago con método SALDO no fue plata que entró: fue crédito que salió.
             // Anularlo se lo devuelve al alumno.
@@ -847,11 +784,14 @@ export async function voidPaymentAction(paymentId: string, reason?: string) {
                 }
             });
 
+            // La borrada sigue borrada: anularle un pago no la vuelve a poner como deuda.
+            if (fee.status === "CANCELLED") return;
+
             // Recalcular la cuota desde los pagos que siguen en pie, no restándole el pago
             // al snapshot: el snapshot está topeado en el importe de la cuota, así que si
             // hubo excedente le restaba de más y el alumno quedaba debiendo plata que ya
             // había pagado.
-            const newPaidAmount = Math.min(capitalAfter, fee.originalAmount);
+            const newPaidAmount = Math.min(collectedAfter.capital, fee.originalAmount);
 
             // Mismo medio centavo de tolerancia que arriba, y por lo mismo (FIN-05): con
             // comparaciones exactas una cuota saldada queda `PARTIAL` por un 1e-13 y el
@@ -1014,15 +954,18 @@ export async function registerAdvanceAction(formData: FormData) {
 }
 
 /**
- * Permite pagar una cuota usando el saldo a favor (creditBalance) del alumno.
+ * Paga una cuota con el saldo a favor del alumno: todo lo que tenga, hasta lo que
+ * falta de la cuota.
+ *
+ * **Cuánto se aplica lo decide el servidor**, con el saldo y la deuda de este
+ * momento. Antes lo mandaba la pantalla, calculado con lo que había leído al elegir
+ * al alumno: si el saldo había crecido se aplicaba de menos, y si había bajado se
+ * rechazaba entero (BUG-11). Devuelve cuánto aplicó y cuánto falta, que es lo que la
+ * pantalla dice y con lo que sigue cobrando el resto (FIN-27).
  */
-export async function applyCreditToFeeAction(feeId: string, creditAmount: number) {
+export async function applyCreditToFeeAction(feeId: string) {
     const user = await getAuthAndInstitute();
-    if (!user) return { success: false, error: "No autorizado" };
-
-    if (isNaN(creditAmount) || creditAmount <= 0) {
-        return { success: false, error: "Monto de crédito inválido" };
-    }
+    if (!user) return { success: false, error: "No autorizado" } as const;
 
     try {
         const result = await prisma.$transaction(async (tx) => {
@@ -1030,10 +973,10 @@ export async function applyCreditToFeeAction(feeId: string, creditAmount: number
 
             const fee = await tx.fee.findFirst({
                 where: { id: feeId, instituteId: user.instituteId },
-                include: { student: true, outing: { select: { name: true } } }
+                include: { student: { select: { creditBalance: true } }, outing: { select: { name: true } } }
             });
 
-            if (!fee || !fee.student) return { success: false, error: "Cuota o alumno no encontrado" } as const;
+            if (!fee) return { success: false, error: "Cuota no encontrada" } as const;
             // Una anulada tiene `paidAmount` en 0 y pasaría el control de abajo como
             // si se debiera entera (FIN-33).
             if (fee.status === "CANCELLED") return { success: false, error: "La cuota está anulada." } as const;
@@ -1044,20 +987,20 @@ export async function applyCreditToFeeAction(feeId: string, creditAmount: number
             // rechazar el caso sin sentido en vez de aplicar un importe negativo.
             if (remainingDebt <= 0) return { success: false, error: "La cuota no tiene deuda pendiente" } as const;
 
-            const actualApplication = Math.min(creditAmount, remainingDebt);
+            if (fee.student.creditBalance <= TOLERANCE) return { success: false, error: "El alumno ya no tiene saldo a favor." } as const;
+
+            const actualApplication = Math.min(fee.student.creditBalance, remainingDebt);
 
             // 1. Descontar del saldo del alumno
             // El saldo se descuenta con la condición en el `where`: antes se leía, se
             // validaba y después se descontaba, así que dos aplicaciones simultáneas
-            // pasaban las dos el control y el balance quedaba negativo. Se exige el
-            // `creditAmount` pedido, no lo que se termina aplicando, que es lo que
-            // validaba el chequeo original.
+            // pasaban las dos el control y el balance quedaba negativo.
             const debited = await tx.student.updateMany({
-                where: { id: fee.studentId, creditBalance: { gte: creditAmount } },
+                where: { id: fee.studentId, creditBalance: { gte: actualApplication } },
                 data: { creditBalance: { decrement: actualApplication } }
             });
 
-            if (debited.count === 0) return { success: false, error: "Saldo insuficiente" } as const;
+            if (debited.count === 0) return { success: false, error: "El saldo a favor cambió recién. Probá de nuevo." } as const;
 
             // 2. Crear registro de pago (virtualmente es un pago con método 'SALDO')
             const payment = await tx.payment.create({
@@ -1091,7 +1034,7 @@ export async function applyCreditToFeeAction(feeId: string, creditAmount: number
             // 4. Actualizar estado de la cuota
             // (el saldo del alumno ya se descontó arriba, junto con su control)
             const newTotalPaid = fee.paidAmount + actualApplication;
-            const newStatus = newTotalPaid >= fee.originalAmount ? "PAID" : "PARTIAL";
+            const newStatus = newTotalPaid >= fee.originalAmount - TOLERANCE ? "PAID" : "PARTIAL";
 
             await tx.fee.update({
                 where: { id: feeId },
@@ -1102,7 +1045,11 @@ export async function applyCreditToFeeAction(feeId: string, creditAmount: number
                 }
             });
 
-            return { success: true } as const;
+            return {
+                success: true,
+                applied: actualApplication,
+                remaining: newStatus === "PAID" ? 0 : fee.originalAmount - newTotalPaid
+            } as const;
         }, COLLECTION_TX_OPTIONS);
 
         if (!result.success) return result;
@@ -1110,10 +1057,10 @@ export async function applyCreditToFeeAction(feeId: string, creditAmount: number
         revalidatePath("/payments");
         revalidatePath("/payments/debtors");
         revalidatePath("/students");
-        return { success: true };
-    } catch (e: any) {
+        return result;
+    } catch (e) {
         await reportError(e, { action: "cobros.aplicar-saldo" });
-        return { success: false, error: "Error al aplicar el saldo a favor" };
+        return { success: false, error: "Error al aplicar el saldo a favor" } as const;
     }
 }
 

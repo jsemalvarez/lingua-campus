@@ -925,8 +925,55 @@ model FeeDeletion {
   deletedById String
   deletedAt   DateTime @default(now())
 
+  // La cuota que tenía pagos no se puede borrar —los pagos la nombran—: queda en
+  // `CANCELLED` y acá va su id. Vacío si la fila se borró. Ver FIN-40.
+  feeId        String?
+  // De qué inscripción era, para reponerla sin adivinar el curso por el nombre
+  // (FEAT-26). Vacío en las anteriores al 24/12/2026.
+  enrollmentId String?
+  // Lo que había pagado y pasó a su saldo a favor.
+  credited     Float   @default(0)
+
+  // La que se repuso. La foto queda: es el registro de que se borró (FEAT-26).
+  restoredAt   DateTime?
+  restoredById String?
+
   // Es como lo lista la pantalla: el instituto, lo último arriba.
   @@index([instituteId, deletedAt])
+}
+
+// Un cambio en lo que vale una cuota: quién, cuándo, de cuánto a cuánto y por qué.
+// Ver FIN-40. Hasta entonces el lápiz de Deudores no dejaba rastro.
+//
+// Va aparte de `FeeDeletion`, que es la foto de algo que ya no está y la leen la
+// emisión del mes y el examen para no volver a emitirlo. Comparte su regla: sin
+// claves foráneas, porque el registro tiene que sobrevivir a lo que nombra.
+//
+// El precio de una salida no pasa por acá: cambia para todos, desde la salida.
+model FeeAmountChange {
+  id          String   @id @default(cuid())
+  instituteId String
+
+  feeId       String
+  studentId   String
+  studentName String
+  type        FeeType
+  year        Int
+  month       Int
+  courseName  String?
+
+  // `originalAmount` antes y después.
+  fromAmount  Float
+  toAmount    Float
+  // Cuánto se movió su saldo a favor: suma si había pagado de más, resta si un
+  // monto que había bajado vuelve a subir.
+  credited    Float    @default(0)
+
+  reason      String
+  changedById String
+  changedAt   DateTime @default(now())
+
+  @@index([instituteId, changedAt])
 }
 
 model Payment {

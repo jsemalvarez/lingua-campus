@@ -1,62 +1,12 @@
 /**
  * Las cuentas de las salidas (FEAT-36), sin base de datos: las usan el servidor
  * al grabar y las pantallas al anunciar cómo queda, para que lo que se anuncia
- * sea lo que pasa (como `feePayment.ts` con el cobro).
+ * sea lo que pasa. Cómo queda una cuota que cambia de precio es de todas, y vive en
+ * `feeAmount.ts`.
  */
 
 import { formatCurrency } from "@/lib/utils";
-
-// Medio centavo, por los montos en Float (FIN-05).
-const TOLERANCE = 0.005;
-
-/** Lo que importa de un pago válido para repartir la plata. */
-export type PaymentAmounts = { amount: number; discount: number; surcharge: number };
-
-/** Lo que ya se le cobró a una cuota, sumando sus pagos válidos. */
-export function collectedOf(payments: PaymentAmounts[]) {
-    return {
-        /** Lo que los pagos le descontaron a la cuota: plata, más descuentos, menos recargos. */
-        capital: payments.reduce((t, p) => t + p.amount + p.discount - p.surcharge, 0),
-        /** La plata que entró para la cuota. El recargo es interés: no cuenta. */
-        cash: payments.reduce((t, p) => t + p.amount - p.surcharge, 0),
-        /** Lo que se le perdonó. */
-        discount: payments.reduce((t, p) => t + p.discount, 0),
-    };
-}
-
-/**
- * Cómo queda la cuota de una salida cuando cambia lo que se le cobra: el precio
- * nuevo, al editar la salida, o lo que «se cobra igual» al que no asiste.
- *
- * - Lo que pagó de más va al **saldo a favor**. Es sólo plata: **un descuento
- *   nunca se vuelve saldo** (el cobro ya lo impide, `paymentProblem`).
- * - Lo que pagó de menos lo queda debiendo.
- *
- * El importe de la cuota no siempre es el precio: con un descuento en el medio
- * queda en `capital - saldo`, para que valga lo que suponen la anulación de un
- * pago y el cobro, que el saldo acreditado es `capital - importe`. Camila pagó
- * $ 15.000 con $ 3.000 de descuento; si la salida baja a $ 15.000, su cuota queda
- * en $ 18.000 saldada y sin saldo, no en $ 15.000 con $ 3.000 a favor.
- */
-export function feeAtPrice(
-    collected: { capital: number; cash: number },
-    price: number,
-) {
-    const credit = Math.max(0, collected.cash - price);
-    const originalAmount = Math.max(price, collected.capital - credit);
-    const paidAmount = Math.min(collected.capital, originalAmount);
-    const remaining = Math.max(0, originalAmount - paidAmount);
-    const status: "PAID" | "PARTIAL" | "PENDING" =
-        remaining <= TOLERANCE ? "PAID"
-        : collected.capital > TOLERANCE ? "PARTIAL"
-        : "PENDING";
-    return { originalAmount, paidAmount, remaining, credit, status };
-}
-
-/** El saldo a favor que la cuota ya le dio al alumno: lo cobrado por encima de su importe. */
-export function creditGivenBy(collected: { capital: number }, originalAmount: number) {
-    return Math.max(0, collected.capital - originalAmount);
-}
+import { creditGivenBy, feeAtPrice, TOLERANCE } from "@/lib/feeAmount";
 
 /**
  * Lo que se le cobra de la salida, sin los descuentos que se le hicieron: a quien no

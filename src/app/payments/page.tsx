@@ -381,6 +381,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             discount: t.type === "PAYMENT" && !isFullDiscount ? (t.payment?.discount ?? 0) : 0,
             methodGroup: isIncome ? collectionGroup(t) : null,
             methodLabel: isIncome ? collectionMethodLabel(t) : null,
+            // La de una salida se cambia desde la salida, y la borrada ya no está.
+            correctableFeeId: t.payment?.fee && t.payment.fee.type !== "OUTING" && t.payment.fee.status !== "CANCELLED"
+                ? t.payment.feeId : null,
             type: t.amount >= 0 ? "INCOME" as const : "EXPENSE" as const,
             status: t.status,
             method: t.method,

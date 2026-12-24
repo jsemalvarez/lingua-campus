@@ -38,6 +38,8 @@ interface Transaction {
     /** La forma de pago de lo que entró, agrupada como en Cobros. `null` si no entró plata. */
     methodGroup?: CollectionGroup | null;
     methodLabel?: string | null;
+    /** La cuota del pago, si se puede corregir desde acá. Ver FIN-40. */
+    correctableFeeId?: string | null;
 }
 
 interface TransactionTableProps {
@@ -324,7 +326,8 @@ export function TransactionTable({ transactions, totalPages, currentPage, search
                 amount: tx.amount,
                 source: tx.category!,
                 isCreditApplication: tx.isCreditApplication,
-                isFullDiscount: tx.isFullDiscount
+                isFullDiscount: tx.isFullDiscount,
+                correctableFeeId: tx.correctableFeeId
             }}
         />
     );

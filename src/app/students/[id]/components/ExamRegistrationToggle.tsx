@@ -1,8 +1,9 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toggleExamRegistrationAction } from "@/app/enrollments/actions";
 import { FileText, Loader2, Check } from "lucide-react";
+import { FeeCorrectionDialog } from "@/components/financials/FeeCorrectionDialog";
 
 interface Props {
     enrollmentId: string;
@@ -12,13 +13,17 @@ interface Props {
 
 export function ExamRegistrationToggle({ enrollmentId, takesExam, isAdmin }: Props) {
     const [isPending, startTransition] = useTransition();
+    // El examen que ya tiene algo pagado: se borra con la ventana de corregir, que dice
+    // adónde va la plata (FIN-40).
+    const [paidFeeId, setPaidFeeId] = useState<string | null>(null);
 
     const handleToggle = () => {
         if (!isAdmin) return; // Only prevent action from UI, server will also validate
         startTransition(async () => {
             const res = await toggleExamRegistrationAction(enrollmentId, !takesExam);
             if (!res.success) {
-                alert(res.error);
+                if (res.paidFeeId) setPaidFeeId(res.paidFeeId);
+                else alert(res.error);
             }
         });
     };
@@ -53,6 +58,18 @@ export function ExamRegistrationToggle({ enrollmentId, takesExam, isAdmin }: Pro
                         {!isPending && takesExam && <Check size={12} className="text-purple-600" />}
                     </span>
                 </button>
+            )}
+            {paidFeeId && (
+                <FeeCorrectionDialog
+                    feeId={paidFeeId}
+                    mode="delete"
+                    onClose={() => setPaidFeeId(null)}
+                    onSaved={(done) => {
+                        setPaidFeeId(null);
+                        // Si en vez de borrarla le cambió el monto, sigue rindiendo.
+                        if (done === "delete") startTransition(async () => { await toggleExamRegistrationAction(enrollmentId, false); });
+                    }}
+                />
             )}
         </div>
     );

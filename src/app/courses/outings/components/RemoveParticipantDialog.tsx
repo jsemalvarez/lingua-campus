@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { UserMinus, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { formatCurrency } from "@/lib/utils";
-import { feeAtPrice } from "@/lib/outings";
+import { feeAtPrice } from "@/lib/feeAmount";
 import type { ParticipantRow } from "../data";
 import { removeOutingParticipantAction } from "../actions";
 

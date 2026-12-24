@@ -36,7 +36,7 @@ import { getActiveRole } from "@/lib/roles";
 import { GUARDIAN_SECTIONS, recordActivity } from "@/lib/activity";
 import { formatDate, instituteToday } from "@/lib/dates";
 import { feeStanding, upcomingFeeDate } from "@/lib/feeDue";
-import { paymentRows } from "@/lib/paymentRows";
+import { FAMILY_FEES, paymentRows } from "@/lib/paymentRows";
 import { UpcomingFeesSection } from "@/components/financials/UpcomingFeesSection";
 import { FeeProgress } from "@/components/financials/FeeProgress";
 import { CreditPaymentTag } from "@/components/financials/CreditPaymentTag";
@@ -79,9 +79,7 @@ export default async function GuardianPaymentsPage() {
                     name: true,
                     creditBalance: true,
                     fees: {
-                        // La anulada no es deuda ni pago: para la familia no existe
-                        // (FIN-33). Más abajo lo impago se cuenta como "no PAID".
-                        where: { status: { not: "CANCELLED" } },
+                        where: FAMILY_FEES,
                         orderBy: [{ year: 'desc' }, { month: 'desc' }],
                         include: {
                             payments: { where: { status: "VALID" } },
@@ -118,7 +116,8 @@ export default async function GuardianPaymentsPage() {
             return b.month - a.month;
         });
 
-    const unpaidFees = allFees.filter(f => f.status !== "PAID");
+    // La anulada no es deuda (FIN-33): sólo está por los pagos que tuvo.
+    const unpaidFees = allFees.filter(f => f.status !== "PAID" && f.status !== "CANCELLED");
     const pendingFees = unpaidFees.filter(f => f.standing !== "UPCOMING");
     const upcomingFees = unpaidFees.filter(f => f.standing === "UPCOMING");
     // Un renglón por pago, también los parciales (FIN-39).
@@ -271,7 +270,7 @@ export default async function GuardianPaymentsPage() {
                                 {students.map(student => {
                                     const studentDebt = student.fees
                                         // Lo vencido y el mes en curso: lo que todavía no es deuda queda afuera.
-                                        .filter((f:any) => f.status !== "PAID" && f.status !== "VOIDED" && ["OVERDUE", "CURRENT"].includes(feeStanding(f, today)))
+                                        .filter((f:any) => f.status !== "PAID" && f.status !== "CANCELLED" && ["OVERDUE", "CURRENT"].includes(feeStanding(f, today)))
                                         .reduce((acc:number, f:any) => acc + (f.originalAmount - f.paidAmount), 0);
                                     
                                     return (

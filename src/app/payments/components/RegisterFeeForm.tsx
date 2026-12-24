@@ -2,11 +2,10 @@
 
 import { useTransition, useState, useRef, useEffect } from "react";
 import { createPaymentAction, getStudentPendingFeesAction, applyCreditToFeeAction } from "../actions";
-import { generateMonthlyFeesAction } from "../billingActions";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { CheckCircle, AlertCircle, Wallet } from "lucide-react";
+import { CheckCircle, AlertCircle, Pencil, Trash2, Wallet } from "lucide-react";
 import { EntitySearch } from "./EntitySearch";
+import { FeeCorrectionDialog, type CorrectionMode } from "@/components/financials/FeeCorrectionDialog";
 import { formatCurrency, getMonthName } from "@/lib/utils";
 import { feeAfterPayment, paymentProblem } from "@/lib/feePayment";
 
@@ -62,7 +61,6 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
     initialFeeId?: string;
     onPaid?: () => void;
 }) {
-    const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const [status, setStatus] = useState<"idle" | "success" | "error" | "credit">("idle");
     const [errorMsg, setErrorMsg] = useState("");
@@ -75,32 +73,36 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
     const [isLoadingFees, setIsLoadingFees] = useState(false);
     const [studentCredit, setStudentCredit] = useState(0);
     const [isApplyingCredit, setIsApplyingCredit] = useState(false);
+    // La ventana de corregir la cuota elegida (FIN-40).
+    const [correcting, setCorrecting] = useState<CorrectionMode | null>(null);
+    // Cuál es la última lectura de cuotas que se pidió: una más vieja que llega tarde no
+    // pisa a la nueva.
+    const lastRead = useRef(0);
 
     // Form states for dynamic calculation
     const [baseAmount, setBaseAmount] = useState<number>(0);
     const [surcharge, setSurcharge] = useState<number>(0);
     const [discount, setDiscount] = useState<number>(0);
     
-    // Desde un diálogo (`onPaid`): «Pago registrado» queda 2 s y se cierra. Corre
-    // cuando el aviso ya se mostró, que es cuando la pantalla de atrás ya está al día.
-    useEffect(() => {
-        if (status !== "success" || !onPaid) return;
-        const timer = setTimeout(onPaid, 2000);
-        return () => clearTimeout(timer);
-    }, [status, onPaid]);
+    const selectedFee = pendingFees.find(f => f.id === selectedFeeId);
+    // Lo que falta de la cuota elegida; 0 sin cuota, y ahí no queda el importe de la anterior.
+    const debt: number = selectedFee ? selectedFee.originalAmount - selectedFee.paidAmount : 0;
 
-    // Auto-select fee and populate base amount
+    // Desde un diálogo (`onPaid`): el aviso queda un momento y se cierra. Corre cuando ya
+    // se mostró, que es cuando la pantalla de atrás ya está al día. El del saldo aplicado
+    // trae más para leer. Si falta algo de la cuota, no se cierra: se sigue cobrando.
+    const closesWhenDone = status === "success" || (status === "credit" && !selectedStudent);
     useEffect(() => {
-        if (selectedFeeId && pendingFees.length > 0) {
-            const fee = pendingFees.find(f => f.id === selectedFeeId);
-            if (fee) {
-                setBaseAmount(fee.originalAmount - fee.paidAmount);
-            }
-        } else {
-            // Sin cuota elegida no queda el importe de la anterior.
-            setBaseAmount(0);
-        }
-    }, [selectedFeeId, pendingFees]);
+        if (!closesWhenDone || !onPaid) return;
+        const timer = setTimeout(onPaid, status === "credit" ? 4000 : 2000);
+        return () => clearTimeout(timer);
+    }, [closesWhenDone, status, onPaid]);
+
+    // El importe arranca en lo que falta. Se vuelve a poner sólo si cambia la cuota o lo
+    // que falta: releer las cuotas no pisa un importe que ya se escribió.
+    useEffect(() => {
+        setBaseAmount(debt);
+    }, [selectedFeeId, debt]);
 
     useEffect(() => {
         if (selectedStudent) {
@@ -111,53 +113,77 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
             }
             loadFees(selectedStudent.id);
         } else {
+            lastRead.current++;
             setPendingFees([]);
             setSelectedFeeId("");
         }
     }, [selectedStudent]);
 
-    async function loadFees(studentId: string) {
-        setIsLoadingFees(true);
+    // La página se volvió a leer —un cobro, una corrección, una anulación en
+    // Movimientos—, y con ella pudo cambiar lo que debe el alumno o su saldo a favor.
+    // Antes había que elegirlo de nuevo para verlo (BUG-11).
+    const readFor = useRef(students);
+    useEffect(() => {
+        if (readFor.current === students) return;
+        readFor.current = students;
+        if (selectedStudent) loadFees(selectedStudent.id, { keep: selectedFeeId });
+    }, [students]);
+
+    /**
+     * Las cuotas y el saldo del alumno. Con `keep` se releen en silencio y queda la cuota
+     * que estaba elegida; si ya no está, **ninguna**: armar el cobro sobre otra cuota sin
+     * que nadie la elija es como se asienta un pago que no ocurrió (FIN-27).
+     */
+    async function loadFees(studentId: string, { keep }: { keep?: string } = {}) {
+        const read = ++lastRead.current;
+        const silent = keep !== undefined;
+        if (!silent) setIsLoadingFees(true);
         const res = await getStudentPendingFeesAction(studentId);
+        if (read !== lastRead.current) return;
         if (res.success) {
+            const fees = (res.fees || []) as { id: string }[];
+            const isThere = (id?: string) => !!id && fees.some(f => f.id === id);
             setPendingFees(res.fees || []);
             setStudentCredit(res.creditBalance || 0);
             // La deuda más vieja, o ninguna si está al día: lo que todavía no venció
             // lo elige quien cobra (FIN-35). Salvo que se haya elegido afuera, y
             // sólo para ese alumno: si se cambia de alumno, se elige como siempre.
             const preferred = initialStudent && studentId === initialStudent.id ? initialFeeId : undefined;
-            const fees = (res.fees || []) as { id: string }[];
-            setSelectedFeeId(preferred && fees.some(f => f.id === preferred) ? preferred : res.suggestedFeeId ?? "");
+            if (silent) setSelectedFeeId(isThere(keep) ? keep : "");
+            else setSelectedFeeId(isThere(preferred) ? preferred! : res.suggestedFeeId ?? "");
         }
         setIsLoadingFees(false);
     }
 
     const handleApplyCredit = async () => {
-        if (!selectedFeeId || studentCredit <= 0) return;
+        if (!selectedStudent || !selectedFee || studentCredit <= 0) return;
 
         setIsApplyingCredit(true);
-        const fee = pendingFees.find(f => f.id === selectedFeeId);
-        const debt = fee.originalAmount - fee.paidAmount;
-        const toApply = Math.min(studentCredit, debt);
-
-        const res = await applyCreditToFeeAction(selectedFeeId, toApply);
+        const label = feeLabel(selectedFee);
+        // Cuánto se aplica lo dice el servidor, con el saldo de ahora (BUG-11).
+        const res = await applyCreditToFeeAction(selectedFeeId);
         if (res.success) {
-            // Antes esto mostraba "Pago registrado exitosamente" —el cartel del cobro
-            // normal, que acá dice algo que no pasó— y después recargaba las cuotas,
-            // con lo cual el formulario quedaba auto-seleccionado en la cuota
-            // siguiente y con el importe cargado, bajo un botón que dice "Confirmar
-            // Ingreso (+)". Un clic de más asentaba un cobro en efectivo que nunca
-            // ocurrió. Ahora dice qué se hizo y suelta al alumno: el formulario
-            // queda vacío, no armado sobre otra cuota. Ver FIN-27.
-            setStatus("credit");
-            setCreditMsg(`Saldo aplicado: $${formatCurrency(toApply)} a ${feeLabel(fee)}.`);
-            setSelectedStudent(null);
-            setBaseAmount(0);
+            // El recargo y el descuento eran para el cobro que se estaba armando antes.
             setSurcharge(0);
             setDiscount(0);
+            setStatus("credit");
+            if (res.remaining > 0) {
+                // El saldo no alcanzó: sigue en la misma cuota, con lo que falta, para
+                // cobrar el resto sin buscar al alumno de nuevo (FIN-27).
+                setCreditMsg(`Saldo aplicado: $${formatCurrency(res.applied)} a ${label}. Quedan $${formatCurrency(res.remaining)} por pagar.`);
+                await loadFees(selectedStudent.id, { keep: selectedFeeId });
+            } else {
+                // Saldada: suelta al alumno. Pasar solo a la cuota siguiente, con el
+                // importe cargado bajo «Confirmar Ingreso (+)», terminaba con un clic de
+                // más en un cobro en efectivo que nunca ocurrió. Ver FIN-27.
+                setCreditMsg(`Saldo aplicado: $${formatCurrency(res.applied)} a ${label}. La cuota queda saldada.`);
+                setSelectedStudent(null);
+            }
         } else {
             setStatus("error");
             setErrorMsg(res.error || "Error al aplicar saldo");
+            // El saldo que se veía ya no era el que tiene: que se vea el de ahora.
+            await loadFees(selectedStudent.id, { keep: selectedFeeId });
         }
         setIsApplyingCredit(false);
     };
@@ -223,7 +249,6 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
         });
     };
 
-    const selectedFee = pendingFees.find(f => f.id === selectedFeeId);
     const rawTotal = baseAmount + surcharge - discount;
     const totalToCollect = Math.max(0, rawTotal);
     // Cómo queda la cuota si se confirma, con la misma cuenta y las mismas reglas
@@ -237,6 +262,7 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
     const isFullDiscount = !!outcome && totalToCollect === 0;
 
     return (
+        <>
         <form id="fee-form" action={handleSubmit} className="space-y-4">
 
             {/* Buscador de Estudiantes Autocompletable */}
@@ -261,18 +287,32 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
                                 Este alumno no tiene cuotas pendientes registradas.
                             </div>
                         ) : (
-                            <select
-                                value={selectedFeeId}
-                                onChange={(e) => setSelectedFeeId(e.target.value)}
-                                className="w-full px-4 py-2 rounded-lg border border-input bg-background/50 text-sm outline-none shadow-sm focus:ring-2 focus:ring-emerald-500/20"
-                            >
-                                {!selectedFeeId && <option value="">Elegí qué se paga…</option>}
-                                {pendingFees.map(f => (
-                                    <option key={f.id} value={f.id}>
-                                        {feeLabel(f)} (${formatCurrency(f.originalAmount - f.paidAmount)} pendientes)
-                                    </option>
-                                ))}
-                            </select>
+                            <div className="flex items-center gap-2">
+                                <select
+                                    aria-label="Cuota pendiente"
+                                    value={selectedFeeId}
+                                    onChange={(e) => setSelectedFeeId(e.target.value)}
+                                    className="h-11 min-w-0 flex-1 px-4 rounded-lg border border-input bg-background/50 text-sm outline-none shadow-sm focus:ring-2 focus:ring-emerald-500/20"
+                                >
+                                    {!selectedFeeId && <option value="">Elegí qué se paga…</option>}
+                                    {pendingFees.map(f => (
+                                        <option key={f.id} value={f.id}>
+                                            {feeLabel(f)} (${formatCurrency(f.originalAmount - f.paidAmount)} pendientes)
+                                        </option>
+                                    ))}
+                                </select>
+                                {/* En la cuota de una salida no van: su precio es de la salida. */}
+                                {selectedFee && selectedFee.type !== "OUTING" && (
+                                    <>
+                                        <button type="button" onClick={() => setCorrecting("amount")} title="Corregir la cuota" aria-label="Corregir la cuota" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-input text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                                            <Pencil size={17} />
+                                        </button>
+                                        <button type="button" onClick={() => setCorrecting("delete")} title="Borrar la cuota" aria-label="Borrar la cuota" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-red-200 text-red-600 transition-colors hover:bg-red-50 dark:border-red-900/50 dark:text-red-300 dark:hover:bg-red-950/40">
+                                            <Trash2 size={17} />
+                                        </button>
+                                    </>
+                                )}
+                            </div>
                         )}
                         {!isLoadingFees && pendingFees.length > 0 && !selectedFeeId && (
                             <p className="text-xs text-muted-foreground">
@@ -417,5 +457,17 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
                 {isPending ? "Grabando..." : "Confirmar Ingreso (+)"}
             </Button>
         </form>
+        {correcting && selectedFee && selectedStudent && (
+            <FeeCorrectionDialog
+                feeId={selectedFee.id}
+                mode={correcting}
+                onClose={() => setCorrecting(null)}
+                onSaved={() => {
+                    setCorrecting(null);
+                    loadFees(selectedStudent.id, { keep: selectedFee.id });
+                }}
+            />
+        )}
+        </>
     );
 }

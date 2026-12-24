@@ -1,12 +1,11 @@
 "use server";
 
 import prisma from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/authz";
 import { dayFromKey } from "@/lib/dates";
 import { formatCurrency } from "@/lib/utils";
-import { collectedOf, creditGivenBy, feeAtPrice } from "@/lib/outings";
+import { lockedFee, removeFee, repriceFee } from "@/lib/feeCorrections";
 import { STUDENT_STATUS } from "@/lib/studentStatus";
 import { userMessageFor } from "@/lib/errors/report";
 import { UserError } from "@/lib/errors/userError";
@@ -20,11 +19,6 @@ async function getAuthAndInstitute() {
     const auth = await requireRole(["ADMIN", "SECRETARY"]);
     if (!auth) return null;
     return { id: auth.userId, instituteId: auth.instituteId as string };
-}
-
-/** Mismo lock y mismo orden que el cobro (`payments/actions.ts`): Fee primero. */
-function lockFee(tx: Prisma.TransactionClient, feeId: string) {
-    return tx.$queryRaw`SELECT id FROM "Fee" WHERE id = ${feeId} FOR UPDATE`;
 }
 
 const TX_OPTIONS = { maxWait: 3000, timeout: 15000 };
@@ -51,67 +45,6 @@ function revalidateOuting(outingId?: string) {
     revalidatePath("/payments");
     revalidatePath("/payments/debtors");
     revalidatePath("/students");
-}
-
-/**
- * Le saca al alumno saldo a favor que le había dado la cuota de la salida, cuando
- * el precio vuelve a subir. Si ya lo usó, no alcanza: se traba, como al anular un
- * pago (`takeBackCredit`), en vez de dejar el saldo en negativo.
- */
-async function takeBackCredit(tx: Prisma.TransactionClient, student: { id: string; name: string }, amount: number) {
-    const updated = await tx.student.updateMany({
-        where: { id: student.id, creditBalance: { gte: amount - 0.005 } },
-        data: { creditBalance: { increment: -amount } }
-    });
-    if (updated.count > 0) return;
-    throw new UserError(
-        `No se puede: a ${student.name} habría que descontarle $${formatCurrency(amount)} de saldo a favor ` +
-        `que ya usó. Anulá primero, desde su ficha, el pago hecho con ese saldo.`
-    );
-}
-
-/**
- * Lleva la cuota de la salida a un importe nuevo —el precio, o lo que se cobra
- * igual—, con la regla de `feeAtPrice`: lo pagado de más va al saldo, lo de menos
- * queda debiendo. Toma el lock de la cuota y lee los pagos adentro.
- */
-async function repriceFee(
-    tx: Prisma.TransactionClient,
-    feeId: string,
-    price: number,
-    extra: Prisma.FeeUpdateInput = {}
-) {
-    await lockFee(tx, feeId);
-    const fee = await tx.fee.findUnique({
-        where: { id: feeId },
-        include: {
-            payments: { where: { status: "VALID" }, select: { amount: true, discount: true, surcharge: true } },
-            student: { select: { id: true, name: true } }
-        }
-    });
-    if (!fee) throw new UserError("Cuota no encontrada");
-
-    const collected = collectedOf(fee.payments);
-    const after = feeAtPrice(collected, price);
-    const creditDelta = after.credit - creditGivenBy(collected, fee.originalAmount);
-
-    if (creditDelta > 0.005) {
-        await tx.student.update({ where: { id: fee.studentId }, data: { creditBalance: { increment: creditDelta } } });
-    } else if (creditDelta < -0.005) {
-        await takeBackCredit(tx, fee.student, -creditDelta);
-    }
-
-    await tx.fee.update({
-        where: { id: feeId },
-        data: {
-            originalAmount: after.originalAmount,
-            paidAmount: after.paidAmount,
-            status: after.status,
-            datePaid: after.status === "PAID" ? (fee.datePaid ?? new Date()) : null,
-            ...extra
-        }
-    });
-    return after;
 }
 
 export async function createOutingAction(input: OutingInput) {
@@ -167,7 +100,7 @@ export async function updateOutingAction(outingId: string, input: OutingInput) {
 
             for (const fee of fees) {
                 if (priceChanged && !absent.has(fee.studentId)) {
-                    await repriceFee(tx, fee.id, data.price, dateData);
+                    await repriceFee(tx, await lockedFee(tx, fee.id), data.price, dateData);
                 } else if (dateChanged) {
                     await tx.fee.update({ where: { id: fee.id }, data: dateData });
                 }
@@ -271,40 +204,19 @@ export async function removeOutingParticipantAction(outingId: string, studentId:
 
             const fee = await tx.fee.findUnique({
                 where: { outingId_studentId: { outingId, studentId } },
-                include: {
-                    payments: { select: { status: true } },
-                    student: { select: { name: true } }
-                }
+                select: { id: true }
             });
 
             if (fee) {
-                const hasValidPayments = fee.payments.some((p) => p.status === "VALID");
+                const locked = await lockedFee(tx, fee.id);
+                const hasValidPayments = locked.fee.payments.some((p) => p.status === "VALID");
                 if (charge <= 0.005 && !hasValidPayments) {
-                    // Nada que cobrar ni pagado: la cuota se va, como en `deleteFeeAction`.
-                    // Con pagos anulados no se puede borrar —los nombran—: se anula.
-                    await lockFee(tx, fee.id);
-                    if (fee.payments.length > 0) {
-                        await tx.fee.update({ where: { id: fee.id }, data: { status: "CANCELLED" } });
-                    } else {
-                        await tx.fee.delete({ where: { id: fee.id } });
-                    }
-                    await tx.feeDeletion.create({
-                        data: {
-                            instituteId: user.instituteId,
-                            studentId,
-                            studentName: fee.student.name,
-                            type: fee.type,
-                            year: fee.year,
-                            month: fee.month,
-                            amount: fee.originalAmount,
-                            // La salida no tiene curso: va su nombre, que es como se nombra la cuota.
-                            courseName: outing.name,
-                            reason: `No asiste a la salida: ${cleanReason}`,
-                            deletedById: user.id
-                        }
-                    });
+                    // Nada que cobrar ni pagado: la cuota se borra, con su foto.
+                    await removeFee(tx, locked, { reason: `No asiste a la salida: ${cleanReason}`, userId: user.id });
                 } else {
-                    await repriceFee(tx, fee.id, charge);
+                    // Con algo pagado queda en pie aunque no se le cobre nada: la salida
+                    // muestra lo que pasó con cada uno.
+                    await repriceFee(tx, locked, charge);
                 }
             }
 

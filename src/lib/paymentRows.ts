@@ -1,3 +1,13 @@
+/**
+ * Las cuotas que lee el portal de las familias. La anulada no es deuda (FIN-33) y se saca
+ * con `status` donde se cuenta lo impago; pero si tenía pagos se sigue leyendo, porque
+ * esos pagos y su recibo quedan en el historial: la plata está en el saldo a favor
+ * (FIN-40).
+ */
+export const FAMILY_FEES = {
+    OR: [{ status: { not: "CANCELLED" as const } }, { payments: { some: { status: "VALID" as const } } }]
+};
+
 /** Un pago, como renglón del historial que ven las familias. */
 export interface PaymentRow {
     id: string;

@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { XCircle, AlertTriangle } from "lucide-react";
+import { XCircle, AlertTriangle, Pencil } from "lucide-react";
 import { voidExpenseAction, voidPaymentAction, voidIncomeAction } from "../actions";
 import { Download, Loader2 } from "lucide-react";
 import { downloadPaymentReceipt } from "@/lib/pdf/paymentReceipt";
 import { Portal } from "@/components/ui/Portal";
+import { FeeCorrectionDialog } from "@/components/financials/FeeCorrectionDialog";
 import { reportClientError } from "@/lib/errors/client";
 
 interface TransactionActionsProps {
@@ -22,6 +23,12 @@ interface TransactionActionsProps {
         isCreditApplication?: boolean;
         /** Cuota saldada con un descuento del 100%: se anula como un cobro, pero no devuelve plata. */
         isFullDiscount?: boolean;
+        /**
+         * La cuota de este pago, si se puede corregir (FIN-40). Es el único camino a la
+         * que ya está saldada: Cobros y Deudores listan lo que falta pagar. Va al lado de
+         * «Anular» y se elige según qué está mal, la cuota o el cobro.
+         */
+        correctableFeeId?: string | null;
     };
     /**
      * Para la lista del celular: ahí no hay mouse que pase por la fila, así que
@@ -34,6 +41,7 @@ export function TransactionActions({ tx, alwaysVisible = false }: TransactionAct
     const [isPending, startTransition] = useTransition();
     const [isDownloading, setIsDownloading] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [isCorrecting, setIsCorrecting] = useState(false);
     const [reason, setReason] = useState("");
 
     const handleDownload = async () => {
@@ -90,10 +98,28 @@ export function TransactionActions({ tx, alwaysVisible = false }: TransactionAct
                     {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
                 </button>
             )}
+            {tx.correctableFeeId && (
+                <button
+                    onClick={() => setIsCorrecting(true)}
+                    title="Corregir la cuota"
+                    aria-label="Corregir la cuota"
+                    className={`${alwaysVisible ? "p-3.5" : "p-2"} hover:bg-muted rounded-full transition-colors text-muted-foreground hover:text-primary`}
+                >
+                    <Pencil size={16} />
+                </button>
+            )}
+            {tx.correctableFeeId && isCorrecting && (
+                <FeeCorrectionDialog
+                    feeId={tx.correctableFeeId}
+                    mode="amount"
+                    onClose={() => setIsCorrecting(false)}
+                    onSaved={() => setIsCorrecting(false)}
+                />
+            )}
             <button
                 onClick={() => setShowDeleteConfirm(true)}
-                title="Anular"
-                aria-label="Anular"
+                title={tx.correctableFeeId ? "Anular el pago" : "Anular"}
+                aria-label={tx.correctableFeeId ? "Anular el pago" : "Anular"}
                 className={`${alwaysVisible ? "p-3.5" : "p-2"} hover:bg-muted rounded-full transition-colors text-muted-foreground hover:text-rose-600`}
             >
                 <XCircle size={16} />
