@@ -270,7 +270,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FIN-37](#fin-37) | P2 · antes de cerrar los cursos | «Finalizar curso» nunca se usó con alumnos, y en diciembre se usa en casi todos | [x] |
 | [FIN-38](#fin-38) | P2 · antes del 1° de enero | La matrícula del año que viene, como próximo pago hasta que empieza el curso | [x] |
 | [FIN-39](#fin-39) | P2 | En Pagos, el tutor no ve lo que pagó a cuenta | [x] |
-| [FIN-40](#fin-40) | P2 | El monto de una cuota se corrige igual en todas las pantallas, tenga o no pagos | [ ] |
+| [FIN-40](#fin-40) | P2 | El monto de una cuota se corrige igual en todas las pantallas, tenga o no pagos | [~] |
 | [BUG-01](#bug-01) | P1 | El alumno que entra con DNI no puede guardar prácticas | [x] |
 | [BUG-02](#bug-02) | P1 | Borrar una clase con prácticas hechas falla | [x] |
 | [BUG-03](#bug-03) | P1 | Vaciar las frases de una clase ya practicada falla | [x] |
@@ -281,7 +281,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [BUG-08](#bug-08) | P1 | 🗣️ La preinscripción duplica alumnos y se la puede inscribir a un curso | [x] |
 | [BUG-09](#bug-09) | P3 | Los meses salen en inglés en todo lo que no es del alumno, empezando por la liquidación | [x] |
 | [BUG-10](#bug-10) | P2 | 🗣️ Un concepto largo empuja el importe fuera de la pantalla | [x] |
-| [BUG-11](#bug-11) | P3 | El saldo a favor del formulario queda viejo si se anula desde la tabla | [ ] |
+| [BUG-11](#bug-11) | P3 | El saldo a favor del formulario queda viejo si se anula desde la tabla | [~] |
 | [BUG-12](#bug-12) | P3 | El escáner de QR pisa la observación que escribió la docente | [x] |
 | [BUG-13](#bug-13) | P2 | 🗣️ La secretaria no encuentra cómo cambiar de curso a un alumno | [ ] |
 | [BUG-14](#bug-14) | P2 | Los filtros del calendario no avisan que están filtrando | [ ] |
@@ -340,7 +340,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FEAT-23](#feat-23) | P3 | Los hilos de mensajes no se cierran nunca | [ ] |
 | [FEAT-24](#feat-24) | P3 | Buscar dentro del contenido de los mensajes | [ ] |
 | [FEAT-25](#feat-25) | P3 | No se sabe quién de la administración contestó un hilo | [ ] |
-| [FEAT-26](#feat-26) | P2 | Reponer una cuota eliminada sin pasar por un script | [ ] |
+| [FEAT-26](#feat-26) | P2 | Reponer una cuota eliminada sin pasar por un script | [~] |
 | [FEAT-27](#feat-27) | P3 | 🗣️ La pantalla promete un boletín cuando el alumno no tiene ninguno | [x] |
 | [FEAT-28](#feat-28) | P3 | 🗣️ El alumno grande sin tutor cargado no lleva sección de tutores | [x] |
 | [FEAT-29](#feat-29) | P3 | Desvincular a un tutor de un alumno | [ ] |
@@ -3650,6 +3650,12 @@ la cuota elegida en vez de saltar siempre a la primera.
 
 **No entró el 17/08** por agenda: quedaban T5, T6 y T7 del lote.
 
+### Hecho el punto medio — 2026-12-24 · en `feat/corregir-cuota` (`80f4fa0` y `774348b`), verificado por pantalla en una copia local · falta stage
+
+Si el saldo cubre una parte, el formulario se queda en el mismo alumno y la misma cuota con lo que falta, y el aviso dice
+cuánto se aplicó y cuánto queda. Si la cubre entera, se vacía como antes. Se probó con $ 35.000 sobre una cuota de
+$ 69.000: quedó armado en $ 34.000. El importe ya no lo manda el navegador: ver [BUG-11](#bug-11).
+
 **Relacionado.** [FIN-11](#fin-11) (de donde salió), [FIN-01](#fin-01) y [FIN-02](#fin-02) (la
 mecánica del saldo a favor), [FEAT-14](#feat-14) (el carrito, que se lleva puesto todo este flujo).
 
@@ -4941,7 +4947,7 @@ que estaba mal era el cobro, y se sigue anulando igual.
    listan sólo lo que falta pagar, así que el lápiz no la alcanza. Es el caso de una matrícula cargada con el precio del
    año anterior y pagada entera. Las dos opciones quedan juntas y se elige según qué está mal, el cobro o la cuota.
 
-**Las definiciones están completas. Falta hacerlo.**
+**Las definiciones están completas.** Se hizo el 2026-12-24.
 
 ### Al hacerlo
 
@@ -4958,8 +4964,34 @@ que estaba mal era el cobro, y se sigue anulando igual.
 - El formulario de Cobros lo usan también las salidas y «Pagos del examen» ([FEAT-38](#feat-38)). En una cuota de
   salida el lápiz no va: su precio es de la salida.
 
+### Hecho — 2026-12-24 · en `feat/corregir-cuota` (`80f4fa0` y `774348b`), verificado por pantalla en una copia local · falta stage
+
+- **Una ventana, «Corregir la cuota»,** desde Cobros, Deudores y Movimientos: cambia el monto o borra la cuota, pide el
+  motivo y muestra cómo queda antes de guardar. El lápiz y el tacho ya no desaparecen porque haya algo pagado. En una
+  cuota de salida no van. El lienzo se aprobó ese mismo día.
+- **La cuenta es una sola** ([`feeAmount.ts`](../src/lib/feeAmount.ts)) y la usan también las salidas, que tenían la suya.
+  `takeBackCredit` estaba escrita dos veces y quedó una, en [`feeCorrections.ts`](../src/lib/feeCorrections.ts).
+- **Cada cambio de monto queda en `FeeAmountChange`** (migración `20261224120000`, aditiva), y la solapa
+  «Eliminadas» de Finanzas pasó a llamarse **«Correcciones»**: muestra juntos los montos cambiados y las cuotas
+  borradas, con quién y por qué. La dirección vieja lleva a la nueva.
+- **Apagar el examen de quien ya pagó algo** abre la ventana en «Borrar la cuota», que dice cuánto pasa al saldo. Al
+  volver a prenderlo, la plata vuelve a la cuota. En la lista del curso, los que ya pagaron siguen con el examen y el
+  aviso los nombra: se los saca desde su ficha.
+
+**Cambió respecto de lo escrito arriba: la borrada con pagos queda anulada (`CANCELLED`) con su importe, y no en $ 0.**
+Las pantallas ya saben no contar una anulada; una de $ 0 aparecería como una cuota pagada, y para reponerla habría que
+buscar el importe en otro lado.
+
+**Un descuento no se vuelve saldo,** y por eso bajar poco el monto de una cuota con descuento puede no cambiar nada. Lo
+que se corrige es lo que vale la cuota, no lo que se pagó: la ventana lo dice con el monto que queda.
+
+**Probado** como Dirección, con el resultado anotado antes de mirar: bajar y volver a subir una a medio pagar, una con
+descuento, borrar con pagos, apagar y prender el examen, y anular el pago de una cuota ya borrada, que baja el saldo y la
+caja en el mismo importe y no la revive. La caja no se movió en ninguna corrección. La cuenta sola se probó además con
+200.000 casos al azar.
+
 **Relacionado.** [FIN-38](#fin-38), [FIN-33](#fin-33) (la cuota con pagos anulados), [SEC-03](#sec-03) (el rastro de
-lo borrado), [FEAT-36](#feat-36).
+lo borrado), [FEAT-36](#feat-36), [FEAT-26](#feat-26) (reponerla).
 
 ---
 
@@ -8494,6 +8526,12 @@ un cobro que no había que hacer, y nadie tiene motivo para sospecharlo.
 **P3** porque no hay plata en juego y el back rechaza lo inválido. Sube si el instituto reporta cobros
 en efectivo a alumnos que tenían saldo.
 
+### Hecho — 2026-12-24 · en `feat/corregir-cuota` (`80f4fa0` y `774348b`), verificado por pantalla en una copia local · falta stage
+
+Se hizo **el de fondo**: `applyCreditToFeeAction` recibe sólo la cuota y calcula `min(saldo, deuda)` con las dos filas
+bloqueadas. Y el formulario vuelve a leer cuando cambia la tabla, así que el caso al revés también quedó: se anuló desde
+Movimientos un saldo ya aplicado y, sin tocar el formulario, reapareció el bloque azul con sus $ 35.000.
+
 **Relacionado.** [FIN-27](#fin-27) (el mismo formulario mostrando un estado que ya no corresponde),
 [FIN-11](#fin-11) (de donde salió), [FEAT-14](#feat-14) (el carrito rehace este flujo entero).
 
@@ -10538,6 +10576,17 @@ viviendo si se encara.
 > el mes reponía sin querer la cuota borrada —al precio de hoy, no al de la foto—. Ahora la corrida y el
 > alta saltean el período que el instituto le borró al alumno, así que una cuota borrada por error sólo
 > vuelve reponiéndola. Queda pendiente, decidido por el usuario el 2026-10-22.
+
+### Hecho — 2026-12-24 · en `feat/corregir-cuota` (`80f4fa0` y `774348b`), verificado por pantalla en una copia local · falta stage
+
+En **Finanzas → Correcciones**, Dirección tiene «Reponer» en cada cuota borrada, también en las de antes de este cambio.
+La ventana dice el monto con que vuelve —el de entonces, nunca el de hoy— y cuánto queda debiendo. El renglón se conserva
+y pasa a decir cuándo se repuso y quién lo hizo.
+
+- **La que tenía pagos** ([FIN-40](#fin-40)) recupera la plata que había pasado al saldo. Si ese saldo ya se usó, no deja
+  y nombra las cuotas pagadas con él, para anular eso primero.
+- **La que no tiene curso** no ofrece el botón, y **la que ya existe de nuevo** se explica en vez de fallar.
+- El script queda en el repositorio como registro de lo que se hizo en septiembre; ya no hace falta.
 
 ---
 
