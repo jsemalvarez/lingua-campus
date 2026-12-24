@@ -67,10 +67,12 @@ function amountLines(fee: FeeToCorrect, amount: number): { lines: Line[]; ok: bo
             : `La cuota pasa de ${money(fee.originalAmount)} a ${money(after.originalAmount)}.`,
         tone: plain
     });
+    if (after.creditDelta < -TOLERANCE) lines.push({ text: `${money(-after.creditDelta)} salen de su saldo a favor y vuelven a la cuota.`, tone: blue });
     if (after.remaining > TOLERANCE) {
         lines.push({
+            // Si queda debiendo, no hay nada suyo en el saldo: cuenta todo lo que pagó.
             text: fee.capital > TOLERANCE
-                ? `${paidText(collected, fee.discount)}: queda debiendo ${money(after.remaining)}.`
+                ? `${paidText(fee.cash, fee.discount)}: queda debiendo ${money(after.remaining)}.`
                 : `Queda debiendo ${money(after.remaining)}.`,
             tone: amber
         });
@@ -78,7 +80,6 @@ function amountLines(fee: FeeToCorrect, amount: number): { lines: Line[]; ok: bo
         lines.push({ text: "Queda saldada.", tone: green });
     }
     if (after.creditDelta > TOLERANCE) lines.push({ text: `${money(after.creditDelta)} pasan a su saldo a favor.`, tone: blue });
-    if (after.creditDelta < -TOLERANCE) lines.push({ text: `${money(-after.creditDelta)} salen de su saldo a favor.`, tone: blue });
     return { ok: true, lines };
 }
 

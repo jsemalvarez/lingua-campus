@@ -86,8 +86,9 @@ export function CorrectionsClient({ rows, year, month }: { rows: CorrectionRow[]
 
                 <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-border/60 rounded-xl px-3 py-2 shadow-sm font-semibold text-sm">
                     <Calendar size={14} className="text-muted-foreground" />
-                    <span className="text-muted-foreground whitespace-nowrap">Corregidas en</span>
-                    <span className="text-border">|</span>
+                    {/* En el celular no entra en el renglón, y los dos filtros se explican solos. */}
+                    <span className="text-muted-foreground whitespace-nowrap max-sm:sr-only">Corregidas en</span>
+                    <span className="text-border max-sm:hidden">|</span>
                     <select
                         aria-label="Año"
                         value={year ?? ""}
@@ -132,7 +133,9 @@ export function CorrectionsClient({ rows, year, month }: { rows: CorrectionRow[]
                         </p>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
+                    // «relative»: el título oculto de la última columna se mide desde acá. Sin
+                    // esto se sale del marco y ensancha toda la página en el celular.
+                    <div className="relative overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="border-b border-border/60 text-left">
