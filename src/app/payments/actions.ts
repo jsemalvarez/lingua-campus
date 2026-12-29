@@ -9,6 +9,7 @@ import { ENROLLMENT_FEE_MONTH, formatCurrency, formatFeeLabel } from "@/lib/util
 import { cashDayProblem, dayFromKey, instituteMonth, instituteToday } from "@/lib/dates";
 import { orderForCollection } from "@/lib/feeDue";
 import { feeAfterPayment, paymentProblem } from "@/lib/feePayment";
+import { discountReasonData, discountReasonProblem } from "@/lib/discountReasons";
 import { collectedOf, creditGivenByFee, TOLERANCE } from "@/lib/feeAmount";
 import { lockFee, takeBackCredit } from "@/lib/feeCorrections";
 import { reportError, userMessageFor } from "@/lib/errors/report";
@@ -105,6 +106,8 @@ export async function createPaymentAction(formData: FormData) {
 
     const amount = parseFloat(amountStr);
     const surcharge = parseFloat(surchargeStr) || 0;
+    const reason = formData.get("discountReason") as string | null;
+    const detail = formData.get("discountDetail") as string | null;
     const discount = parseFloat(discountStr) || 0;
 
     // $0 puede ser: es el descuento del 100%, y `paymentProblem` decide si lo es.
@@ -134,7 +137,8 @@ export async function createPaymentAction(formData: FormData) {
 
             // La misma cuenta, y las mismas reglas, con las que la pantalla anunció
             // cómo queda la cuota.
-            const problem = paymentProblem(fee, { amount, discount, surcharge });
+            const problem = paymentProblem(fee, { amount, discount, surcharge })
+                ?? discountReasonProblem({ discount, reason, detail }, { feeType: fee.type, method });
             if (problem) return { success: false, error: problem } as const;
             const outcome = feeAfterPayment(fee, { amount, discount, surcharge });
             const { surplus } = outcome;
@@ -148,6 +152,7 @@ export async function createPaymentAction(formData: FormData) {
                     amount,
                     surcharge,
                     discount,
+                    ...discountReasonData({ discount, reason, detail }),
                     method,
                     notes: surplus > 0 ? `${notes || ""} (Excedente de $${formatCurrency(surplus)} acreditado a saldo)`.trim() : notes,
                     date: new Date()
@@ -287,6 +292,9 @@ export async function registerFullCoursePaymentAction(formData: FormData) {
     const method = formData.get("method") as string;
     const notes = formData.get("notes") as string;
 
+    const reason = formData.get("discountReason") as string | null;
+    const detail = formData.get("discountDetail") as string | null;
+
     const originalAmount = parseFloat(amountStr);
     const discount = parseFloat(discountStr) || 0;
     const paidCapital = Math.max(0, originalAmount - discount);
@@ -294,6 +302,8 @@ export async function registerFullCoursePaymentAction(formData: FormData) {
     if (!studentId || !enrollmentId || isNaN(originalAmount) || originalAmount <= 0) {
         return { success: false, error: "Datos del pago inválidos" };
     }
+    const reasonProblem = discountReasonProblem({ discount, reason, detail }, { feeType: "FULL_COURSE", method });
+    if (reasonProblem) return { success: false, error: reasonProblem };
 
     try {
         const result = await prisma.$transaction(async (tx) => {
@@ -416,6 +426,7 @@ export async function registerFullCoursePaymentAction(formData: FormData) {
                     feeId,
                     amount: paidCapital,
                     discount,
+                    ...discountReasonData({ discount, reason, detail }),
                     surcharge: 0,
                     method,
                     notes: notes || "Pago Único Completo de Curso",

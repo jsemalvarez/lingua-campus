@@ -984,6 +984,11 @@ model Payment {
   amount      Float
   surcharge   Float    @default(0)
   discount    Float    @default(0)
+  // Por qué se descontó: un código de `src/lib/discountReasons.ts`, y el texto si fue
+  // «Otro». Vacío en los anteriores al 29/12/2026. Quién cobró está en el asiento, que
+  // se crea siempre en la misma transacción. FIN-13.
+  discountReason String?
+  discountDetail String?
   method      String   // EFECTIVO, TRANSFERENCIA, etc.
   date        DateTime @default(now())
   notes       String?

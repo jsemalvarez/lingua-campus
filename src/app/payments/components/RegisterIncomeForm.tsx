@@ -3,6 +3,7 @@
 import { useTransition, useState } from "react";
 import { createIncomeAction } from "../actions";
 import { Button } from "@/components/ui/Button";
+import { submitForm } from "@/lib/submitForm";
 import { CheckCircle, AlertCircle } from "lucide-react";
 import { EntitySearch } from "./EntitySearch";
 import { cashDayLimits } from "@/lib/dates";
@@ -43,7 +44,7 @@ export function RegisterIncomeForm({ students }: RegisterIncomeFormProps) {
     };
 
     return (
-        <form id="income-form" action={handleSubmit} className="space-y-4">
+        <form id="income-form" onSubmit={submitForm(handleSubmit)} className="space-y-4">
             <div className="space-y-1.5">
                 <label className="text-sm font-semibold">Descripción / Concepto</label>
                 <input

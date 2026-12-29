@@ -7,7 +7,7 @@ import { getActiveRole } from "@/lib/roles";
 import { StudentAdministrationView } from "../dashboard/components/StudentAdministrationView";
 import { instituteToday, isMinorStudent } from "@/lib/dates";
 import { feeStanding, upcomingFeeDate } from "@/lib/feeDue";
-import { FAMILY_FEES, paymentRows } from "@/lib/paymentRows";
+import { FAMILY_FEES, FAMILY_PAYMENTS, paymentRows } from "@/lib/paymentRows";
 import { formatFeeLabel } from "@/lib/utils";
 import { familyCourseName } from "@/lib/courseLabel";
 
@@ -35,7 +35,7 @@ export default async function StudentAdministrationPage() {
                 where: FAMILY_FEES,
                 orderBy: [{ year: 'desc' }, { month: 'desc' }],
                 include: {
-                    payments: { where: { status: "VALID" } },
+                    payments: FAMILY_PAYMENTS,
                     // Las fechas del examen y del inicio son los vencimientos del derecho de
                     // examen y de la matrícula, y el nombre va en la etiqueta (FIN-19).
                     enrollment: { select: { course: { select: { examDate: true, startDate: true, name: true, level: true } } } },

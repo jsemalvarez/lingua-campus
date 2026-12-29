@@ -14,6 +14,7 @@ import { excludeNotYetDueFees } from "@/lib/feeDue";
 import { NOT_DELETED, STUDENT_STATUS } from "@/lib/studentStatus";
 import { instituteMonth, monthDays } from "@/lib/dates";
 import { COLLECTION_GROUPS, COLLECTION_GROUP_LABELS, collectionGroup, collectionMethodLabel, sumByGroup } from "@/lib/collections";
+import { discountReasonLabel } from "@/lib/discountReasons";
 import { DebtChart } from "./components/DebtChart";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
@@ -379,6 +380,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             // examen de un alumno el 24/11/2026 y nadie pudo reconstruirlo. El del
             // 100% ya tiene su propia fila. FIN-13.
             discount: t.type === "PAYMENT" && !isFullDiscount ? (t.payment?.discount ?? 0) : 0,
+            // Por qué se descontó: también en el del 100%. Los de antes no lo tienen.
+            discountReason: t.type === "PAYMENT" ? discountReasonLabel(t.payment?.discountReason) : null,
+            discountDetail: t.type === "PAYMENT" ? (t.payment?.discountDetail ?? null) : null,
             methodGroup: isIncome ? collectionGroup(t) : null,
             methodLabel: isIncome ? collectionMethodLabel(t) : null,
             // La de una salida se cambia desde la salida, y la borrada ya no está.

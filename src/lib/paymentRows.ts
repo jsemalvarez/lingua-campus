@@ -8,6 +8,16 @@ export const FAMILY_FEES = {
     OR: [{ status: { not: "CANCELLED" as const } }, { payments: { some: { status: "VALID" as const } } }]
 };
 
+/**
+ * Los pagos de esas cuotas, **sólo con lo que se muestra**. La nota y el motivo del
+ * descuento los escribe el instituto para adentro: con el pago entero llegaban al
+ * navegador de la familia aunque la pantalla no los mostrara.
+ */
+export const FAMILY_PAYMENTS = {
+    where: { status: "VALID" as const },
+    select: { id: true, amount: true, method: true, date: true }
+};
+
 /** Un pago, como renglón del historial que ven las familias. */
 export interface PaymentRow {
     id: string;

@@ -8,6 +8,9 @@ import { EntitySearch } from "./EntitySearch";
 import { FeeCorrectionDialog, type CorrectionMode } from "@/components/financials/FeeCorrectionDialog";
 import { formatCurrency, getMonthName } from "@/lib/utils";
 import { feeAfterPayment, paymentProblem } from "@/lib/feePayment";
+import { discountReasonProblem, discountReasons, type DiscountReason } from "@/lib/discountReasons";
+import { submitForm } from "@/lib/submitForm";
+import { DiscountReasonField } from "./DiscountReasonField";
 
 interface StudentListOption {
     id: string;
@@ -89,7 +92,18 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
     const [baseAmount, setBaseAmount] = useState<number>(0);
     const [surcharge, setSurcharge] = useState<number>(0);
     const [discount, setDiscount] = useState<number>(0);
-    
+    const [method, setMethod] = useState("EFECTIVO");
+    const [reasonPicked, setReasonPicked] = useState<DiscountReason | null>(null);
+    const [reasonDetail, setReasonDetail] = useState("");
+
+    /** El recargo y el descuento, con su motivo, son de un solo cobro. */
+    const clearAdjustments = () => {
+        setSurcharge(0);
+        setDiscount(0);
+        setReasonPicked(null);
+        setReasonDetail("");
+    };
+
     const selectedFee = pendingFees.find(f => f.id === selectedFeeId);
     // Lo que falta de la cuota elegida; 0 sin cuota, y ahí no queda el importe de la anterior.
     const debt: number = selectedFee ? selectedFee.originalAmount - selectedFee.paidAmount : 0;
@@ -171,8 +185,7 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
         const res = await applyCreditToFeeAction(selectedFeeId);
         if (res.success) {
             // El recargo y el descuento eran para el cobro que se estaba armando antes.
-            setSurcharge(0);
-            setDiscount(0);
+            clearAdjustments();
             setStatus("credit");
             setCreditLeft(res.remaining);
             if (res.remaining > 0) {
@@ -215,6 +228,13 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
             return;
         }
 
+        const reasonProblem = discountReasonProblem({ discount, reason, detail: reasonDetail }, collection);
+        if (reasonProblem) {
+            setStatus("error");
+            setErrorMsg(reasonProblem);
+            return;
+        }
+
         const label = feeLabel(selectedFee);
         const settledByDiscount = isFullDiscount;
         formData.append("feeId", selectedFeeId);
@@ -222,6 +242,8 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
         formData.set("amount", totalToCollect.toString());
         formData.set("surcharge", surcharge.toString());
         formData.set("discount", discount.toString());
+        formData.set("discountReason", reason ?? "");
+        formData.set("discountDetail", reasonDetail);
 
         startTransition(async () => {
             const result = await createPaymentAction(formData);
@@ -245,8 +267,8 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
                     setStatus("idle");
                     setSelectedStudent(null);
                     setBaseAmount(0);
-                    setSurcharge(0);
-                    setDiscount(0);
+                    clearAdjustments();
+                    setMethod("EFECTIVO");
                     const formEl = document.getElementById("fee-form") as HTMLFormElement;
                     if (formEl) formEl.reset();
                 }, 2000);
@@ -269,9 +291,15 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
     // El único cobro de $0 que pasa las reglas: el descuento del 100%.
     const isFullDiscount = !!outcome && totalToCollect === 0;
 
+    // El motivo elegido vale mientras siga siendo posible: si se cambia a transferencia,
+    // «Pago en efectivo» deja de estar y hay que elegir otro (FIN-13).
+    const collection = { feeType: selectedFee?.type, method };
+    const reasonOptions = discountReasons(collection);
+    const reason = reasonOptions.some(r => r.code === reasonPicked) ? reasonPicked : null;
+
     return (
         <>
-        <form id="fee-form" action={handleSubmit} className="space-y-4">
+        <form id="fee-form" onSubmit={submitForm(handleSubmit)} className="space-y-4">
 
             {/* Buscador de Estudiantes Autocompletable */}
             <EntitySearch
@@ -394,6 +422,15 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
                         />
                     </div>
                 </div>
+                {discount > 0 && (
+                    <DiscountReasonField
+                        options={reasonOptions}
+                        reason={reason}
+                        detail={reasonDetail}
+                        onReason={setReasonPicked}
+                        onDetail={setReasonDetail}
+                    />
+                )}
             </div>
 
             <div className="p-4 bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-900/30 rounded-xl space-y-2">
@@ -424,7 +461,7 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
 
             <div className="space-y-1.5">
                 <label className="text-sm font-semibold">Método de Pago</label>
-                <select name="method" className="w-full px-4 py-2 rounded-lg border border-input bg-background/50 text-sm outline-none shadow-sm focus:ring-2 focus:ring-emerald-500/20">
+                <select name="method" value={method} onChange={(e) => setMethod(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-input bg-background/50 text-sm outline-none shadow-sm focus:ring-2 focus:ring-emerald-500/20">
                     <option value="EFECTIVO">Efectivo 💵</option>
                     <option value="TRANSFERENCIA">Transferencia 🏦</option>
                     <option value="TARJETA">Tarjeta 💳</option>
@@ -463,7 +500,7 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
                 </div>
             )}
 
-            <Button type="submit" className="w-full font-bold mt-2 bg-emerald-600 hover:bg-emerald-700 text-white" disabled={isPending}>
+            <Button type="submit" className="w-full font-bold mt-2 bg-emerald-600 hover:bg-emerald-700 text-white" disabled={isPending || status === "success"}>
                 {isPending ? "Grabando..." : "Confirmar Ingreso (+)"}
             </Button>
         </form>

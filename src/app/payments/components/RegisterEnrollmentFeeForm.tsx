@@ -4,6 +4,7 @@ import { useTransition, useState } from "react";
 import { instituteMonth } from "@/lib/dates";
 import { generateStandaloneEnrollmentFeeAction } from "../actions";
 import { Button } from "@/components/ui/Button";
+import { submitForm } from "@/lib/submitForm";
 import { CheckCircle, AlertCircle, Calendar } from "lucide-react";
 import { EntitySearch } from "./EntitySearch";
 
@@ -55,7 +56,7 @@ export function RegisterEnrollmentFeeForm({ students }: RegisterEnrollmentFeeFor
     };
 
     return (
-        <form id="enrollment-fee-form" action={handleSubmit} className="space-y-4">
+        <form id="enrollment-fee-form" onSubmit={submitForm(handleSubmit)} className="space-y-4">
             <div className="p-3 bg-blue-50 dark:bg-blue-950/30 rounded-lg border border-blue-200 dark:border-blue-800/50 mb-2">
                 <p className="text-[11px] text-blue-700 dark:text-blue-300 leading-relaxed italic">
                     Utiliza este formulario para cobrar matrículas de forma anticipada (ej: inscripciones para el próximo año) sin necesidad de que el curso esté creado.

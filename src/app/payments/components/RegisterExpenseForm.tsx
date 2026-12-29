@@ -4,6 +4,7 @@ import { useTransition, useState } from "react";
 import { createExpenseAction } from "../actions";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import { submitForm } from "@/lib/submitForm";
 import { CheckCircle, AlertCircle } from "lucide-react";
 import { cashDayLimits } from "@/lib/dates";
 
@@ -20,9 +21,10 @@ export function RegisterExpenseForm() {
             const result = await createExpenseAction(formData);
             if (result.success) {
                 setStatus("success");
+                const formEl = document.getElementById("expense-form") as HTMLFormElement;
+                if (formEl) formEl.reset();
                 setTimeout(() => {
                     setStatus("idle");
-                    // Limpieza opcional del form
                 }, 2000);
             } else {
                 setStatus("error");
@@ -32,7 +34,7 @@ export function RegisterExpenseForm() {
     };
 
     return (
-        <form action={handleSubmit} className="space-y-4">
+        <form id="expense-form" onSubmit={submitForm(handleSubmit)} className="space-y-4">
             <div className="space-y-1.5">
                 <label className="text-sm font-semibold">Descripción</label>
                 <input type="text" name="description" required placeholder="Ej: Materiales, Limpieza, Alquiler..." className="w-full px-4 py-2 rounded-lg border border-input bg-background/50 text-sm outline-none focus:ring-2 focus:ring-rose-500/20" />

@@ -36,7 +36,7 @@ import { getActiveRole } from "@/lib/roles";
 import { GUARDIAN_SECTIONS, recordActivity } from "@/lib/activity";
 import { formatDate, instituteToday } from "@/lib/dates";
 import { feeStanding, upcomingFeeDate } from "@/lib/feeDue";
-import { FAMILY_FEES, paymentRows } from "@/lib/paymentRows";
+import { FAMILY_FEES, FAMILY_PAYMENTS, paymentRows } from "@/lib/paymentRows";
 import { UpcomingFeesSection } from "@/components/financials/UpcomingFeesSection";
 import { FeeProgress } from "@/components/financials/FeeProgress";
 import { CreditPaymentTag } from "@/components/financials/CreditPaymentTag";
@@ -82,7 +82,7 @@ export default async function GuardianPaymentsPage() {
                         where: FAMILY_FEES,
                         orderBy: [{ year: 'desc' }, { month: 'desc' }],
                         include: {
-                            payments: { where: { status: "VALID" } },
+                            payments: FAMILY_PAYMENTS,
                             // Las fechas del examen y del inicio son los vencimientos del derecho de
                             // examen y de la matrícula, y el nombre va en la etiqueta (FIN-19).
                             enrollment: { select: { course: { select: { examDate: true, startDate: true, name: true, level: true } } } },
