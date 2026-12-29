@@ -375,7 +375,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [ARQ-16](#arq-16) | P3 · sube con el número | Qué cuesta cada filtro del calendario | [ ] |
 | [ARQ-17](#arq-17) | P1 · antes de fin de 2026 | Supabase retira las claves heredadas y prod puede estar usándolas | [ ] |
 | [ARQ-18](#arq-18) | P2 | Mostrar una fecha, sólo con `dates.ts`: faltan ocho archivos | [ ] |
-| [ARQ-19](#arq-19) | P2 | Finanzas lee la caja entera para mostrar veinte renglones | [ ] |
+| [ARQ-19](#arq-19) | P2 | Finanzas lee la caja entera para mostrar veinte renglones | [~] |
 | [ARQ-20](#arq-20) | P2 | Archivar y eliminar: cada uno con su nombre, y eliminar sólo desde Archivados | [~] |
 | [PED-01](#ped-01) | P1 | Generar la práctica desde `topic`/`content` con un botón | [x] |
 | [PED-02](#ped-02) | P1 | Devolver el `weakArea` agregado al docente | [ ] |
@@ -12796,6 +12796,24 @@ indicadores del mes, busca y pagina.
 
 **Por qué no entró en la tanda del 24/11.** De esa consulta salen los indicadores, los movimientos y el buscador: es
 lo más delicado de Finanzas y el pase no lo empeora. Va aparte, con su propia prueba contra los números de hoy.
+
+### Hecho — 2026-12-29 · en `perf/finanzas`, sobre `feat/corregir-cuota` · verificado en local
+
+- **Cada cosa lee lo suyo** ([`ledger.ts`](../src/app/payments/ledger.ts)) y todo a la vez: los veinte renglones, el mes
+  para los indicadores y los textos para el buscador. Con 2688 asientos, la lectura vieja sola tardaba 1061 ms y las
+  nuevas, unos 30 cada una.
+- **El buscador compara los textos en el servidor y no en la base:** «Cuota Octubre 2026 - Paz» no está escrito en
+  ninguna columna, lo arma `describeMovement`. Repetir esa regla en SQL sería tener dos que un día dicen distinto.
+- **Comparada con la versión anterior** en 19 pantallas anotadas antes de tocar nada: cuatro meses de 2026 y enero de 2027, cuatro
+  páginas y diez búsquedas. Los indicadores dan igual al centavo y los renglones son los mismos. En esta máquina, abrir un
+  mes pasó de 1,2–1,8 segundos a 0,2–0,4.
+- **Cambia una cosa:** los 966 cobros de la carga inicial comparten fecha y hora, y entre ellos el orden lo elegía la
+  base. Ahora desempata el `id`, así un renglón no puede salir en dos páginas y otro en ninguna.
+- **La secretaría** sigue sin ver gastos ni sueldos: 2524 asientos con la regla vieja y los mismos con la nueva.
+- **De paso, el ancho:** entre 640 y 1100 px las tarjetas de arriba se salían de la pantalla. Ahora van en una columna hasta
+  que entran.
+
+**Lo que falta.** Medir en stage los 8 segundos de abrir y los 13 del cobro, que es donde se veía.
 
 ---
 
