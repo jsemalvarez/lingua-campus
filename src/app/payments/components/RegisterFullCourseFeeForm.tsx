@@ -116,7 +116,7 @@ export function RegisterFullCourseFeeForm({ students }: { students: StudentListO
     };
 
     return (
-        <form id="full-course-fee-form" onSubmit={submitForm(handleSubmit)} className="space-y-4">
+        <form id="full-course-fee-form" onSubmit={(e) => submitForm(e, handleSubmit)} className="space-y-4">
             <div className="p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-xl flex items-start gap-3">
                 <Sparkles className="text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" size={18} />
                 <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">

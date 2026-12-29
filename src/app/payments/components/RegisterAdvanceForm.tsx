@@ -51,7 +51,7 @@ export function RegisterAdvanceForm({ students }: RegisterAdvanceFormProps) {
     };
 
     return (
-        <form id="advance-form" onSubmit={submitForm(handleSubmit)} className="space-y-4">
+        <form id="advance-form" onSubmit={(e) => submitForm(e, handleSubmit)} className="space-y-4">
             <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl flex items-start gap-3">
                 <Info className="text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" size={18} />
                 <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">

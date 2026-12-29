@@ -299,7 +299,7 @@ export function RegisterFeeForm({ students, initialStudent, initialFeeId, onPaid
 
     return (
         <>
-        <form id="fee-form" onSubmit={submitForm(handleSubmit)} className="space-y-4">
+        <form id="fee-form" onSubmit={(e) => submitForm(e, handleSubmit)} className="space-y-4">
 
             {/* Buscador de Estudiantes Autocompletable */}
             <EntitySearch

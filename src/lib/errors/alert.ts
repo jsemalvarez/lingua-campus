@@ -70,6 +70,8 @@ const ACTION_LABELS: Record<string, string> = {
     "cuotas.actualizar": "Editar una cuota",
     "matriculas.contar-del-ano": "Contar las inscripciones del año",
     "matriculas.generar-masivas": "Generar las matrículas",
+    "matriculas.generar-anticipada": "Generar una matrícula anticipada",
+    "matriculas.ver-del-alumno": "Ver las matrículas de un alumno",
     "matriculas.cargar-examen-final": "Cargar el examen final del curso",
     "recibos.cargar": "Abrir un recibo",
     "recibos.descargar": "Descargar un recibo",

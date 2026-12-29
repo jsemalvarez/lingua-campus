@@ -9,9 +9,7 @@ import type { FormEvent } from "react";
  * transferencia como efectivo (BUG-45). Con `onSubmit` no se toca nada: lo que se
  * limpia, lo limpia el formulario cuando el cobro quedó grabado.
  */
-export function submitForm(handler: (data: FormData) => void) {
-    return (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        handler(new FormData(event.currentTarget));
-    };
+export function submitForm(event: FormEvent<HTMLFormElement>, handler: (data: FormData) => void) {
+    event.preventDefault();
+    handler(new FormData(event.currentTarget));
 }

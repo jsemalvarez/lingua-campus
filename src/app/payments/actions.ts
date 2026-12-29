@@ -644,8 +644,9 @@ export async function generateStandaloneEnrollmentFeeAction(formData: FormData) 
     const studentId = formData.get("studentId") as string;
     const year = parseInt(formData.get("year") as string);
     const amount = parseFloat(formData.get("amount") as string);
+    const forAnotherCourse = formData.get("anotherCourse") === "1";
 
-    if (!studentId || isNaN(year) || isNaN(amount)) {
+    if (!studentId || isNaN(year) || isNaN(amount) || amount <= 0) {
         return { success: false, error: "Datos incompletos" };
     }
 
@@ -658,43 +659,93 @@ export async function generateStandaloneEnrollmentFeeAction(formData: FormData) 
         // cursos paga dos (FIN-12). Lo único que no tiene sentido duplicar es la
         // anticipada, porque una sola alcanza hasta que se sepa el curso.
         //
-        // Ojo: acá el chequeo sigue siendo "consultar y después crear", sin
-        // protección de la base. Estas matrículas se crean sin `enrollmentId` y en
-        // Postgres los NULL no chocan entre sí, así que la restricción única de
-        // `Fee` no las alcanza (FIN-06). Dos clics simultáneos todavía pasan.
-        const existing = await prisma.fee.findFirst({
-            where: {
-                studentId,
-                year,
-                type: "ENROLLMENT",
-                enrollmentId: null,
-                instituteId: user.instituteId,
-                // La que se borró no cuenta: sin esto no se podía volver a cargar.
-                status: { not: "CANCELLED" }
+        // Pero desde que publicar un curso emite las matrículas (FEAT-40), la mayoría ya
+        // la tiene por su curso, y acá se emitía otra sin avisar. Ahora la segunda hay
+        // que pedirla: `anotherCourse`, la casilla del formulario (FIN-41).
+        //
+        // La base no protege de dos clics: estas matrículas van sin `enrollmentId` y en
+        // Postgres los NULL no chocan entre sí (FIN-06). Por eso se bloquea al alumno.
+        const result = await prisma.$transaction(async (tx) => {
+            const student = await tx.$queryRaw<{ id: string }[]>`
+                SELECT id FROM "Student" WHERE id = ${studentId} AND "instituteId" = ${user.instituteId} FOR UPDATE`;
+            if (student.length === 0) return { success: false, error: "Alumno no encontrado" } as const;
+
+            const existing = await tx.fee.findMany({
+                where: {
+                    studentId,
+                    year,
+                    type: "ENROLLMENT",
+                    instituteId: user.instituteId,
+                    // La que se borró no cuenta: sin esto no se podía volver a cargar.
+                    status: { not: "CANCELLED" }
+                },
+                select: { enrollmentId: true }
+            });
+            if (existing.some((f) => !f.enrollmentId)) {
+                return { success: false, error: `Ya tiene una matrícula ${year} sin curso: se usa sola cuando se lo inscriba.` } as const;
             }
-        });
-
-        if (existing) {
-            return { success: false, error: `Este alumno ya tiene una matrícula anticipada sin curso asignado para el año ${year}` };
-        }
-
-        await prisma.fee.create({
-            data: {
-                studentId,
-                year,
-                month: ENROLLMENT_FEE_MONTH,
-                type: "ENROLLMENT",
-                originalAmount: amount,
-                paidAmount: 0,
-                status: "PENDING",
-                instituteId: user.instituteId
+            if (existing.length > 0 && !forAnotherCourse) {
+                return { success: false, error: `Ya tiene la matrícula ${year}. Si es para un segundo curso, marcá la casilla.` } as const;
             }
-        });
 
+            await tx.fee.create({
+                data: {
+                    studentId,
+                    year,
+                    month: ENROLLMENT_FEE_MONTH,
+                    type: "ENROLLMENT",
+                    originalAmount: amount,
+                    paidAmount: 0,
+                    status: "PENDING",
+                    instituteId: user.instituteId as string
+                }
+            });
+            return { success: true } as const;
+        }, COLLECTION_TX_OPTIONS);
+
+        if (!result.success) return result;
         revalidatePath("/payments");
         return { success: true };
     } catch (e) {
+        await reportError(e, { action: "matriculas.generar-anticipada" });
         return { success: false, error: "Error al generar la matrícula" };
+    }
+}
+
+/** Las matrículas que un alumno ya tiene de este año y del que viene, para el formulario. */
+export async function getStudentEnrollmentFeesAction(studentId: string) {
+    const user = await getAuthAndInstitute();
+    if (!user) return { success: false, error: "No autorizado" } as const;
+
+    const { year } = instituteMonth();
+    try {
+        const fees = await prisma.fee.findMany({
+            where: {
+                studentId,
+                instituteId: user.instituteId as string,
+                type: "ENROLLMENT",
+                year: { in: [year, year + 1] },
+                status: { not: "CANCELLED" }
+            },
+            select: {
+                id: true, year: true, status: true, originalAmount: true, paidAmount: true,
+                enrollment: { select: { course: { select: { name: true } } } }
+            },
+            orderBy: { createdAt: "asc" }
+        });
+        return {
+            success: true,
+            fees: fees.map((f) => ({
+                id: f.id,
+                year: f.year,
+                course: f.enrollment?.course.name ?? null,
+                amount: f.originalAmount,
+                owed: f.status === "PAID" ? 0 : f.originalAmount - f.paidAmount
+            }))
+        } as const;
+    } catch (e) {
+        await reportError(e, { action: "matriculas.ver-del-alumno" });
+        return { success: false, error: "No se pudieron leer sus matrículas" } as const;
     }
 }
 

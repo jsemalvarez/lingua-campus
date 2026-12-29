@@ -48,7 +48,7 @@ export function RegisterSalaryForm({ employees }: RegisterSalaryFormProps) {
     };
 
     return (
-        <form id="salary-form" onSubmit={submitForm(handleSubmit)} className="space-y-4">
+        <form id="salary-form" onSubmit={(e) => submitForm(e, handleSubmit)} className="space-y-4">
             <div className="space-y-1.5">
                 <EntitySearch
                     entities={employees}

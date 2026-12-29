@@ -34,7 +34,7 @@ export function RegisterExpenseForm() {
     };
 
     return (
-        <form id="expense-form" onSubmit={submitForm(handleSubmit)} className="space-y-4">
+        <form id="expense-form" onSubmit={(e) => submitForm(e, handleSubmit)} className="space-y-4">
             <div className="space-y-1.5">
                 <label className="text-sm font-semibold">Descripción</label>
                 <input type="text" name="description" required placeholder="Ej: Materiales, Limpieza, Alquiler..." className="w-full px-4 py-2 rounded-lg border border-input bg-background/50 text-sm outline-none focus:ring-2 focus:ring-rose-500/20" />

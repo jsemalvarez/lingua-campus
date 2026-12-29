@@ -44,7 +44,7 @@ export function RegisterIncomeForm({ students }: RegisterIncomeFormProps) {
     };
 
     return (
-        <form id="income-form" onSubmit={submitForm(handleSubmit)} className="space-y-4">
+        <form id="income-form" onSubmit={(e) => submitForm(e, handleSubmit)} className="space-y-4">
             <div className="space-y-1.5">
                 <label className="text-sm font-semibold">Descripción / Concepto</label>
                 <input
