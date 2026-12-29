@@ -317,6 +317,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [BUG-43](#bug-43) | P3 | Los profes podían crear, editar y borrar aulas y niveles | [x] |
 | [BUG-44](#bug-44) | P3 | En el celular, la barra de arriba se desborda a quien tiene selector de rol | [x] |
 | [BUG-45](#bug-45) | P2 | Un error al cobrar vuelve la forma de pago a «Efectivo» | [~] |
+| [BUG-46](#bug-46) | P3 | En la tablet, el contenido queda pegado al menú de la izquierda | [ ] |
 | [FEAT-01](#feat-01) | P2 | 🗣️ Adjuntar archivos en el primer mensaje de un hilo | [ ] |
 | [FEAT-02](#feat-02) | P2 | 🗣️ Paginar las clases del curso por mes | [x] |
 | [FEAT-03](#feat-03) | P3 | Saltar al mes de la clase recién creada o movida | [ ] |
@@ -10467,6 +10468,23 @@ error queda todo como estaba, y se limpian sólo cuando se guardó. Los de Salid
 **Lo que sigue abierto.** El mismo patrón está en el alta de un alumno, el perfil, la configuración del instituto, los
 horarios del curso, la inscripción pública y las altas del super administrador. Ahí no se pierde plata, pero un error
 puede borrar lo que se escribió. Sale de leer el código: falta verlo por pantalla.
+
+---
+
+<a id="bug-46"></a>
+## BUG-46 · En la tablet, el contenido queda pegado al menú de la izquierda · **P3**
+
+**De dónde sale.** Del **2026-12-29**, mirando los pagos de una familia en 894 px. Está en producción.
+
+**Lo que pasa.** Entre 768 y unos 1200 px, el título y las tarjetas arrancan justo donde termina el menú, sin aire: a la
+derecha quedan 24 px y a la izquierda, ninguno. En la compu no se nota, porque el contenido va centrado.
+
+**La causa.** [`Navbar.tsx`](../src/components/layout/Navbar.tsx) corre la página con una regla para todo `main`
+(`padding-left: 5rem`), que reemplaza el margen propio de la página en vez de sumarse. Les pasa a las que llevan el margen
+en el mismo `main`; las que tienen un contenedor adentro, como Finanzas, se ven bien.
+
+**Cambio.** Que el lugar del menú lo deje algo de afuera de `main`. Toca todas las pantallas: se prueba en 768, 1024 y
+1366 con cada perfil.
 
 ---
 

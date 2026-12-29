@@ -69,13 +69,13 @@ export function StudentAdministrationView({
       </header>
 
       {/* METRICS ROW */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="p-8 border-y-0 border-r-0 border-l-4 border-l-rose-500 shadow-xl bg-gradient-to-br from-rose-500/10 to-transparent relative overflow-hidden rounded-[2.5rem]">
            <div className="absolute top-0 right-0 p-8 opacity-10">
               <AlertCircle size={80} className="text-rose-600" />
            </div>
            <p className="text-xs font-black uppercase tracking-widest text-rose-600 mb-2">Deuda Pendiente</p>
-           <h2 className="text-4xl font-black tracking-tight">{formatter.format(oldDebtSum)}</h2>
+           <h2 className="text-4xl lg:text-3xl xl:text-4xl font-black tracking-tight">{formatter.format(oldDebtSum)}</h2>
            <p className="mt-4 text-[10px] font-bold text-rose-600/70 uppercase">Ciclos anteriores</p>
         </Card>
 
@@ -84,13 +84,13 @@ export function StudentAdministrationView({
               <Calendar size={80} className="text-amber-600" />
            </div>
            <p className="text-xs font-black uppercase tracking-widest text-amber-600 mb-2">Mes Actual</p>
-           <h2 className="text-4xl font-black tracking-tight">{formatter.format(currentMonthDebtSum)}</h2>
+           <h2 className="text-4xl lg:text-3xl xl:text-4xl font-black tracking-tight">{formatter.format(currentMonthDebtSum)}</h2>
            <p className="mt-4 text-[10px] font-bold text-amber-600/70 uppercase">Vencimiento en curso</p>
         </Card>
 
         <Card className="p-8 border-y-0 border-r-0 border-l-4 border-l-emerald-500 shadow-xl bg-gradient-to-br from-emerald-500/10 to-transparent relative overflow-hidden rounded-[2.5rem]">
            <p className="text-xs font-black uppercase tracking-widest text-emerald-600 mb-2">Saldo a Favor</p>
-           <h2 className="text-4xl font-black tracking-tight">{formatter.format(student.creditBalance || 0)}</h2>
+           <h2 className="text-4xl lg:text-3xl xl:text-4xl font-black tracking-tight">{formatter.format(student.creditBalance || 0)}</h2>
            <p className="mt-4 text-[10px] font-bold text-emerald-600/70 uppercase">Crédito disponible</p>
         </Card>
       </div>

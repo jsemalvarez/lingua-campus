@@ -150,14 +150,14 @@ export default async function GuardianPaymentsPage() {
                 </header>
 
                 {/* METRICS ROW */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* DEUDA CARD (ANTERIOR) */}
                     <Card className="p-8 border-y-0 border-r-0 border-l-4 border-l-rose-500 shadow-xl bg-gradient-to-br from-rose-500/10 to-transparent relative overflow-hidden rounded-[2.5rem]">
                         <div className="absolute top-0 right-0 p-8 opacity-10">
                             <AlertCircle size={80} className="text-rose-600" />
                         </div>
                         <p className="text-xs font-black uppercase tracking-widest text-rose-600 mb-2">Deuda</p>
-                        <h2 className="text-4xl font-black tracking-tight">{formatter.format(oldDebtSum)}</h2>
+                        <h2 className="text-4xl lg:text-3xl xl:text-4xl font-black tracking-tight">{formatter.format(oldDebtSum)}</h2>
                         <div className="mt-4 flex items-center gap-2 text-rose-600/70 font-bold text-sm">
                             <TrendingDown size={14} /> Ciclos anteriores
                         </div>
@@ -169,7 +169,7 @@ export default async function GuardianPaymentsPage() {
                             <Calendar size={80} className="text-amber-600" />
                         </div>
                         <p className="text-xs font-black uppercase tracking-widest text-amber-600 mb-2">Pendiente</p>
-                        <h2 className="text-4xl font-black tracking-tight">{formatter.format(currentMonthDebtSum)}</h2>
+                        <h2 className="text-4xl lg:text-3xl xl:text-4xl font-black tracking-tight">{formatter.format(currentMonthDebtSum)}</h2>
                         <p className="mt-4 text-xs text-muted-foreground font-medium">Vencimiento del mes en curso.</p>
                     </Card>
 
@@ -179,7 +179,7 @@ export default async function GuardianPaymentsPage() {
                             <ArrowUpRight size={80} className="text-emerald-600" />
                         </div>
                         <p className="text-xs font-black uppercase tracking-widest text-emerald-600 mb-2">Saldo a Favor</p>
-                        <h2 className="text-4xl font-black tracking-tight">{formatter.format(totalCreditBalance)}</h2>
+                        <h2 className="text-4xl lg:text-3xl xl:text-4xl font-black tracking-tight">{formatter.format(totalCreditBalance)}</h2>
                         <p className="mt-4 text-xs text-muted-foreground font-medium">Crédito disponible para futuras cuotas.</p>
                     </Card>
                 </div>
