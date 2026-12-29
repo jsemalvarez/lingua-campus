@@ -243,7 +243,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FIN-10](#fin-10) | P3 | Formato de moneda con locale del servidor | [x] |
 | [FIN-11](#fin-11) | P1 | No hay forma de anular una aplicación de saldo a favor | [x] |
 | [FIN-12](#fin-12) | P1 | Los generadores de matrícula asumen una por alumno y año | [x] |
-| [FIN-13](#fin-13) | P2 | 🗣️ No se ve quién aplicó un descuento o recargo, ni por qué | [ ] |
+| [FIN-13](#fin-13) | P2 | 🗣️ No se ve quién aplicó un descuento o recargo, ni por qué | [~] |
 | [FIN-14](#fin-14) | P1 | La generación masiva de matrículas ignora el año lectivo | [x] |
 | [FIN-15](#fin-15) | P2 | La matrícula anticipada no tiene restricción única en la base | [ ] |
 | [FIN-16](#fin-16) | P2 | El generador mensual ignora el período lectivo y a los alumnos de baja | [x] |
@@ -271,6 +271,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [FIN-38](#fin-38) | P2 · antes del 1° de enero | La matrícula del año que viene, como próximo pago hasta que empieza el curso | [x] |
 | [FIN-39](#fin-39) | P2 | En Pagos, el tutor no ve lo que pagó a cuenta | [x] |
 | [FIN-40](#fin-40) | P2 | El monto de una cuota se corrige igual en todas las pantallas, tenga o no pagos | [~] |
+| [FIN-41](#fin-41) | P2 | Finanzas emite una segunda matrícula a quien ya la tiene por su curso | [~] |
 | [BUG-01](#bug-01) | P1 | El alumno que entra con DNI no puede guardar prácticas | [x] |
 | [BUG-02](#bug-02) | P1 | Borrar una clase con prácticas hechas falla | [x] |
 | [BUG-03](#bug-03) | P1 | Vaciar las frases de una clase ya practicada falla | [x] |
@@ -315,6 +316,7 @@ sistema en un estado donde la mitad de los permisos se evalúan de una forma y l
 | [BUG-42](#bug-42) | P3 | Al alumno sin fecha de nacimiento el menú le escondía «Administración», pero la página lo dejaba entrar | [x] |
 | [BUG-43](#bug-43) | P3 | Los profes podían crear, editar y borrar aulas y niveles | [x] |
 | [BUG-44](#bug-44) | P3 | En el celular, la barra de arriba se desborda a quien tiene selector de rol | [x] |
+| [BUG-45](#bug-45) | P2 | Un error al cobrar vuelve la forma de pago a «Efectivo» | [~] |
 | [FEAT-01](#feat-01) | P2 | 🗣️ Adjuntar archivos en el primer mensaje de un hilo | [ ] |
 | [FEAT-02](#feat-02) | P2 | 🗣️ Paginar las clases del curso por mes | [x] |
 | [FEAT-03](#feat-03) | P3 | Saltar al mes de la clase recién creada o movida | [ ] |
@@ -2417,8 +2419,24 @@ violeta y queda dicho por qué. El examen del curso es el 18/12, así que los $3
 futuro hasta esa fecha y el formulario de cobro vuelve a ofrecer la cuota. Ningún proceso avisa
 deudas a las familias por su cuenta.
 
-**Lo que sigue abierto de FIN-13:** el motivo del descuento, que no se guarda, y el operador en el
-pago mismo (hoy se lee del asiento).
+### El motivo del descuento — 2026-12-29 · `b7e52ba`, en `feat/corregir-cuota` · verificado por pantalla en local
+
+**Decidido por el dueño (29/12):** una lista corta con «Otro», y no un texto libre. Los datos lo sostienen: de los 1152
+descuentos vigentes de 2026, 1067 son de $3.000 o $4.000, y desde agosto 622 de esos 630 se cobraron en efectivo. Un
+campo para escribir habría pedido la misma frase cien veces por mes.
+
+- **Los motivos** ([`discountReasons.ts`](../src/lib/discountReasons.ts)): Pago en efectivo (sólo si se paga así), Pago
+  contado (sólo el curso completo), Hermanos, Beca, Mes incompleto (sólo la cuota del mes) y Otro, que pide escribirlo.
+- **Aparecen recién cuando se carga un descuento,** y sin motivo no se cobra. También lo controla el servidor.
+- **En Movimientos** va debajo del descuento, también en la fila «DESCUENTO 100%». El texto de «Otro» está en el globo.
+- **Los anteriores quedan sin motivo:** no se les inventa uno. Los recargos no lo piden, porque son el 10% por mora.
+- Migración `20261229120000`, aditiva: `Payment.discountReason` y `Payment.discountDetail`.
+- **Quién lo aplicó se sigue leyendo del asiento,** que nace en la misma transacción que el pago. Repetirlo en el pago
+  sería tener el dato dos veces.
+- **De paso:** las notas de los cobros viajaban enteras al navegador de las familias, aunque la pantalla no las mostrara.
+  Ahora sus páginas piden sólo importe, forma y fecha ([`paymentRows.ts`](../src/lib/paymentRows.ts)).
+
+**Lo que sigue abierto de FIN-13:** cuánto se bonificó en un período, sumado por motivo.
 
 ---
 
@@ -4992,6 +5010,27 @@ caja en el mismo importe y no la revive. La caja no se movió en ninguna correcc
 
 **Relacionado.** [FIN-38](#fin-38), [FIN-33](#fin-33) (la cuota con pagos anulados), [SEC-03](#sec-03) (el rastro de
 lo borrado), [FEAT-36](#feat-36), [FEAT-26](#feat-26) (reponerla).
+
+---
+
+<a id="fin-41"></a>
+## FIN-41 · Finanzas emite una segunda matrícula a quien ya la tiene por su curso · **P2**
+
+**De dónde sale.** De lo que [FEAT-40](#feat-40) dejó sin decidir. Publicar un curso emite las matrículas, y el
+formulario «Matrícula» de Finanzas sólo miraba si había otra **sin curso**: a quien ya la tenía por su curso le emitía
+una segunda sin avisar. Al 29/12 no había pasado con ninguna de 2027.
+
+### Hecho — 2026-12-29 · `9aa8e58`, en `feat/corregir-cuota` · verificado por pantalla en local
+
+**Decidido por el dueño (29/12):** frenar y dejar seguir.
+
+- **Al elegir al alumno se ve la que ya tiene** de ese año: el curso, el importe y si la debe. El botón queda apagado
+  hasta marcar «Es para un segundo curso».
+- **Si la que tiene está sin curso, no hay casilla:** alcanza con esa, que se usa sola al inscribirlo.
+- **El servidor aplica la misma regla** y bloquea al alumno mientras la emite: dos clics seguidos sacaron una sola. Con
+  eso el caso de [FIN-15](#fin-15) ya no puede darse desde esta pantalla; la restricción en la base sigue sin estar.
+
+**Relacionado.** [FIN-12](#fin-12) (una matrícula por curso), [FIN-15](#fin-15), [FEAT-40](#feat-40).
 
 ---
 
@@ -10408,6 +10447,29 @@ hasta recargar. Es del servidor de desarrollo: Next vuelve a pedir la página a 
 
 ---
 
+<a id="bug-45"></a>
+## BUG-45 · Un error al cobrar vuelve la forma de pago a «Efectivo» · **P2**
+
+**De dónde sale.** Del **2026-12-29**, probando el motivo del descuento ([FIN-13](#fin-13)). **Está en producción.**
+
+**Lo que pasaba.** Se elegía «Transferencia», el cobro daba un error —un importe de más, por ejemplo— y el formulario
+volvía solo a «Efectivo» y borraba la nota. Al corregir el importe y cobrar de nuevo, una transferencia quedaba asentada
+como efectivo sin que nadie lo notara. No se puede saber si alguna vez pasó: el cobro queda igual que uno en efectivo.
+
+**La causa.** React 19 limpia el formulario cuando termina la función de `<form action={…}>`, también si devolvió un
+error. Es a propósito y está documentado; para un cobro es justo lo que no se quiere.
+
+### Hecho — 2026-12-29 · `b7e52ba`, en `feat/corregir-cuota` · verificado por pantalla en local
+
+Los siete formularios de Finanzas pasan por [`submitForm.ts`](../src/lib/submitForm.ts), que usa `onSubmit`: con un
+error queda todo como estaba, y se limpian sólo cuando se guardó. Los de Salidas no lo tenían.
+
+**Lo que sigue abierto.** El mismo patrón está en el alta de un alumno, el perfil, la configuración del instituto, los
+horarios del curso, la inscripción pública y las altas del super administrador. Ahí no se pierde plata, pero un error
+puede borrar lo que se escribió. Sale de leer el código: falta verlo por pantalla.
+
+---
+
 <a id="feat-22"></a>
 ## FEAT-22 · Notificaciones push: el sobre solo no alcanza · **P2**
 
@@ -11782,9 +11844,8 @@ pantalla quedó una familia con la matrícula del curso publicado sin pagar: la 
   a mitad de año las clases que ya tomó le quedan en el anterior.
 - «Usar» copia el horario tal como está cargado: si el de este año está mal, pasa mal al que sigue.
 
-**Sin decidir.** El formulario «Matrícula» de Finanzas emite una anticipada aunque el alumno ya tenga la de ese año por
-un curso publicado. Es la regla de [FIN-12](#fin-12), pensada para quien hace dos cursos; ahora que publicar las emite,
-es más fácil duplicarla por costumbre.
+**Decidido el 29/12.** El formulario «Matrícula» de Finanzas emitía una anticipada aunque el alumno ya tuviera la de ese
+año por un curso publicado. Ahora la muestra y frena: es [FIN-41](#fin-41).
 
 **Relacionado.** [FIN-14](#fin-14) y [FIN-18](#fin-18) (la matrícula y su año), [FIN-28](#fin-28) (la fecha de inicio
 da el año), [FIN-37](#fin-37) (finalizar y reabrir), [FIN-38](#fin-38) (la matrícula en «Próximos pagos»),
