@@ -1,7 +1,7 @@
 import { redirect, notFound } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { PUBLISHED_COURSE_STATUSES } from "@/lib/courseDraft";
-import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
+import { requireRole } from "@/lib/authz";
 import Link from "next/link";
 import { Navbar } from "@/components/layout/Navbar";
 import { ArrowLeft, BookOpen, Clock, DollarSign, Calendar as CalendarIcon } from "lucide-react";
@@ -12,7 +12,9 @@ import { TeacherDangerZone } from "./TeacherDangerZone";
 import { TeacherPayrollSection } from "./TeacherPayrollSection";
 
 export default async function TeacherDetailPage({ params }: { params: Promise<{ id: string }> }) {
-    const user = await requireRole(INSTITUTE_STAFF);
+    // La ficha muestra lo que cobró la persona, y los sueldos los ve sólo Dirección
+    // (SEC-03): es la misma puerta que la liquidación (SEC-16).
+    const user = await requireRole(["ADMIN"]);
     if (!user) redirect("/dashboard");
 
     const activeRole = user.activeRole;
@@ -21,7 +23,14 @@ export default async function TeacherDetailPage({ params }: { params: Promise<{ 
 
     const teacher = await prisma.user.findUnique({
         where: { id: id },
-        include: {
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            hourlyRate: true,
+            roles: true,
+            instituteId: true,
             courses: {
                 // El borrador no cuenta hasta que se publica (FEAT-40).
                 where: { instituteId: user.instituteId, status: { in: [...PUBLISHED_COURSE_STATUSES] } }
@@ -56,7 +65,7 @@ export default async function TeacherDetailPage({ params }: { params: Promise<{ 
 
                 <div className="grid gap-8 lg:grid-cols-4 items-start">
                     <div className="lg:col-span-3">
-                        <TeacherProfileView teacher={teacher as any} />
+                        <TeacherProfileView teacher={teacher} />
 
                         <div className="mt-8 max-w-5xl mx-auto space-y-4">
                             <h3 className="text-xl font-bold flex items-center gap-2 mb-4">

@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import { collectedOf, creditGivenBy } from "@/lib/outings";
+import { collectedOf, creditGivenBy } from "@/lib/feeAmount";
 
 // Medio centavo, por los montos en Float (FIN-05).
 const TOLERANCE = 0.005;

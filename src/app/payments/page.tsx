@@ -8,12 +8,12 @@ import { RegisterIncomesForm } from "./components/RegisterIncomesForm";
 import { RegisterOutgoingsForm } from "./components/RegisterOutgoingsForm";
 import { TransactionTable } from "./components/TransactionTable";
 import { CollectionChart } from "./components/CollectionChart";
-import { formatFeeLabel } from "@/lib/utils";
-import { expenseLabel, incomeLabel } from "@/lib/cashCategories";
+import { describeMovement, isCreditApplication, isFullDiscount, monthMovements, movementNote, movementTitle, movementsPage, operatorNameOf } from "./ledger";
 import { excludeNotYetDueFees } from "@/lib/feeDue";
 import { NOT_DELETED, STUDENT_STATUS } from "@/lib/studentStatus";
 import { instituteMonth, monthDays } from "@/lib/dates";
 import { COLLECTION_GROUPS, COLLECTION_GROUP_LABELS, collectionGroup, collectionMethodLabel, sumByGroup } from "@/lib/collections";
+import { discountReasonLabel } from "@/lib/discountReasons";
 import { DebtChart } from "./components/DebtChart";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
@@ -34,42 +34,24 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     const currentPage = Number(params?.page) || 1;
     const searchQuery = typeof params?.search === 'string' ? params.search : "";
 
-    // 1. Conseguir Lista de estudiantes para el Selector del Cobro
-    const students = await prisma.student.findMany({
-        where: { instituteId: user.instituteId, status: "ACTIVE" },
-        select: { id: true, name: true },
-        orderBy: { name: "asc" }
-    });
+    const { month: thisMonth, year: thisYear } = instituteMonth();
+    const currentMonth = params?.month ? parseInt(params.month as string, 10) : thisMonth;
+    const currentYear = params?.year ? parseInt(params.year as string, 10) : thisYear;
 
-    // 2. Traer el Libro Mayor (Ledger) para la tabla histórica
-    const ledger = await prisma.transaction.findMany({
-        where: { instituteId: user.instituteId },
-        include: {
-            payment: {
-                include: {
-                    fee: {
-                        include: {
-                            student: { select: { name: true } },
-                            // El curso distingue dos cuotas del mismo mes de un alumno con dos inscripciones (FIN-33).
-                            enrollment: { select: { course: { select: { name: true } } } },
-                            // La cuota de una salida se nombra con la salida (FEAT-36).
-                            outing: { select: { name: true } }
-                        }
-                    }
-                }
-            },
-            expense: { include: { recipient: { select: { name: true } } } },
-            miscIncome: { include: { student: { select: { name: true } } } }
-        },
-        orderBy: [{ date: "desc" }, { createdAt: "desc" }]
-    });
-
-    // 3. Traer todos los Usuarios (para mapear Operadores) y Empleados (para sueldos)
-    const allUsers = await prisma.user.findMany({
-        where: { instituteId: user.instituteId, status: "ACTIVE" },
-        select: { id: true, name: true, roles: true },
-        orderBy: { name: "asc" }
-    });
+    // Los alumnos, para los formularios, y los usuarios: el personal, para los sueldos,
+    // y todos para saber quién cargó cada movimiento.
+    const [students, allUsers] = await Promise.all([
+        prisma.student.findMany({
+            where: { instituteId: user.instituteId, status: "ACTIVE" },
+            select: { id: true, name: true },
+            orderBy: { name: "asc" }
+        }),
+        prisma.user.findMany({
+            where: { instituteId: user.instituteId, status: "ACTIVE" },
+            select: { id: true, name: true, roles: true },
+            orderBy: { name: "asc" }
+        })
+    ]);
 
     const staffRoles: string[] = ["ADMIN", "TEACHER", "SECRETARY"];
     const employees = allUsers.filter(u => u.roles.some(r => staffRoles.includes(r)));
@@ -77,20 +59,47 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     // Mapeo rápido de operador
     const userMap = Object.fromEntries(allUsers.map(u => [u.id, u.name]));
 
-    // 4. Calcular KPIs Básicos (Mes seleccionado)
-    const currentMonth = params?.month ? parseInt(params.month as string, 10) : instituteMonth().month;
-    const currentYear = params?.year ? parseInt(params.year as string, 10) : instituteMonth().year;
-
-    const monthlyFeesData = await prisma.fee.findMany({
-        where: {
-            instituteId: user.instituteId,
-            month: currentMonth,
-            year: currentYear,
-            // La anulada no es plata a cobrar: sin esto inflaba el total del mes (FIN-33).
-            status: { not: "CANCELLED" }
-        },
-        select: { originalAmount: true, paidAmount: true, student: { select: { status: true } } }
-    });
+    // Cada cosa lee lo suyo, y a la vez: antes se traía la caja entera, y
+    // tardaba más con cada cobro (ARQ-19). `Transaction.date` es el día contable
+    // (FIN-34), así que el mes son sus días.
+    const [{ movements, totalPages }, currentMonthTransactions, monthlyFeesData, totalDebtData] = await Promise.all([
+        movementsPage({
+            instituteId: user.instituteId as string,
+            isSecretary,
+            search: searchQuery,
+            page: currentPage,
+            perPage: ITEMS_PER_PAGE,
+            operators: userMap
+        }),
+        monthMovements(user.instituteId as string, monthDays({ year: currentYear, month: currentMonth })),
+        prisma.fee.findMany({
+            where: {
+                instituteId: user.instituteId,
+                month: currentMonth,
+                year: currentYear,
+                // La anulada no es plata a cobrar: sin esto inflaba el total del mes (FIN-33).
+                status: { not: "CANCELLED" }
+            },
+            select: { originalAmount: true, paidAmount: true, student: { select: { status: true } } }
+        }),
+        // Los deudores, acumulado histórico.
+        prisma.fee.findMany({
+            where: {
+                instituteId: user.instituteId,
+                status: { in: ["PENDING", "PARTIAL"] },
+                originalAmount: { gt: 0 },
+                OR: [
+                    { year: { lt: currentYear } },
+                    { year: currentYear, month: { lte: currentMonth } }
+                ],
+                // El derecho de examen y la matrícula no vencen con el mes 0 (`feeDue.ts`).
+                ...excludeNotYetDueFees(),
+                // La deuda del eliminado no suma, igual que en Deudores (ARQ-20).
+                student: NOT_DELETED,
+            },
+            select: { originalAmount: true, paidAmount: true, month: true, year: true }
+        })
+    ]);
 
     // Del eliminado cuenta lo que pagó y nada más: lo cobrado es plata de la caja,
     // y lo que le falta no es algo que el instituto vaya a salir a cobrar (ARQ-20).
@@ -100,18 +109,6 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         f.student.status === STUDENT_STATUS.DELETED ? f.paidAmount : f.originalAmount;
     const totalToCollect = monthlyFeesData.reduce((acc, f) => acc + toCollect(f), 0);
     const feesCollectedThisMonth = monthlyFeesData.reduce((acc: number, f: any) => acc + f.paidAmount, 0);
-
-    // Filter ledger for current month stats
-    // `Transaction.date` es el día contable (FIN-34), así que el mes son sus días.
-    // Antes se cortaba con la zona del servidor, y en local y en Vercel el mismo
-    // mes sumaba distinto.
-    const { first: startOfMonth, next: startOfNextMonth } = monthDays({ year: currentYear, month: currentMonth });
-
-    const currentMonthTransactions = ledger.filter(t =>
-        t.date >= startOfMonth &&
-        t.date < startOfNextMonth &&
-        t.status === "VALID"
-    );
 
     const feesIncome = currentMonthTransactions
         .filter(t => t.type === "PAYMENT")
@@ -156,24 +153,6 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     const currentMonthPayments = currentMonthTransactions.filter(t => t.type === "PAYMENT");
     const totalDiscounts = currentMonthPayments.reduce((acc, t) => acc + (t.payment?.discount || 0), 0);
     const totalSurcharges = currentMonthPayments.reduce((acc, t) => acc + (t.payment?.surcharge || 0), 0);
-
-    // Consultamos deudores totales (acumulado histórico)
-    const totalDebtData = await prisma.fee.findMany({
-        where: {
-            instituteId: user.instituteId,
-            status: { in: ["PENDING", "PARTIAL"] },
-            originalAmount: { gt: 0 },
-            OR: [
-                { year: { lt: currentYear } },
-                { year: currentYear, month: { lte: currentMonth } }
-            ],
-            // El derecho de examen y la matrícula no vencen con el mes 0 (`feeDue.ts`).
-            ...excludeNotYetDueFees(),
-            // La deuda del eliminado no suma, igual que en Deudores (ARQ-20).
-            student: NOT_DELETED,
-        },
-        select: { originalAmount: true, paidAmount: true, month: true, year: true }
-    });
 
     const historicalDebt = totalDebtData
         .filter(f => f.year < currentYear || (f.year === currentYear && f.month < currentMonth))
@@ -273,152 +252,53 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         }
     ];
 
-    let filteredLedger = ledger;
-    if (isSecretary) {
-        filteredLedger = ledger.filter(t => 
-            t.type !== "EXPENSE" && 
-            t.type !== "PAYROLL" && 
-            t.expenseId === null
-        );
-    }
-
-    // Qué muestra cada fila de Movimientos, por partes: el concepto, a quién
-    // corresponde y dónde. Antes era un solo título —«Cuota Octubre 2026 - Paz…»—
-    // sin el curso, y dos cobros del mismo mes en dos inscripciones del mismo alumno
-    // se leían idénticos (FIN-33). El contra-asiento de una anulación lleva el
-    // pago, el gasto o el ingreso que anula, así que se describe con sus datos:
-    // «ANULACIÓN · Matrícula 2026», con el alumno y el curso debajo.
-    const describeMovement = (t: (typeof ledger)[number]) => {
-        const fee = t.payment?.fee;
-        if (fee?.student) {
-            return {
-                concept: formatFeeLabel(fee.type, fee.month, fee.year, fee.outing?.name),
-                who: fee.student.name as string | null,
-                where: fee.enrollment?.course.name ?? null
-            };
-        }
-        const expense = t.expense;
-        if (expense) {
-            // Los sueldos se cargan como gasto de categoría "Payroll" (createExpenseAction).
-            if (expense.category === "Payroll") {
-                return { concept: expense.description || "Pago de sueldo", who: expense.recipient?.name ?? null, where: null };
-            }
-            const recipient = expense.recipient?.name ?? null;
-            const category = expenseLabel(expense.category);
-            return { concept: expense.description, who: recipient ?? category, where: recipient ? category : null };
-        }
-        const income = t.miscIncome;
-        if (income) {
-            if (income.category === "ADELANTO") {
-                return { concept: "Adelanto de pago", who: income.student?.name ?? null, where: null };
-            }
-            return { concept: income.description, who: income.student?.name ?? null, where: incomeLabel(income.category) as string | null };
-        }
-        return { concept: (t.description || "").split(" - Motivo: ")[0], who: null, where: null };
-    };
-
-    // Combinar y Sortear desde el Ledger
-    const allTransactionsRaw = filteredLedger.map(t => {
-        // La aplicación de saldo a favor se asienta en $0 —la plata entró antes,
-        // cuando se cobró de más— pero es el único movimiento en $0 sobre el que
-        // hay algo que hacer: mientras exista, el pago original no se puede
-        // anular. Se muestra por eso, y se reconoce por estructura y no por el
-        // texto de la descripción. Los otros dos ajustes en $0 quedan afuera: la
-        // cuota borrada de SEC-03 no tiene pago asociado, y el contra-asiento de
-        // anular una aplicación comparte pago, tipo e importe con el original —se
-        // distinguen porque al anular, el original queda VOIDED y el
-        // contra-asiento nace VALID—. No se muestra el contra-asiento: el
-        // original tachado ya dice que se anuló, y no hubo plata de por medio.
-        // Ver FIN-11.
-        const isCreditApplication =
-            t.type === "ADJUSTMENT" &&
-            t.payment?.method === "SALDO" &&
-            !(t.payment?.status === "VOIDED" && t.status === "VALID");
-        // El descuento del 100% también se asienta en $0 —no entró plata— y también
-        // se muestra: es la única huella en la caja de quién perdonó la cuota, y desde
-        // acá se anula. Su contra-asiento es un ADJUSTMENT y queda afuera. FIN-32.
-        const isFullDiscount = t.type === "PAYMENT" && t.amount === 0 && (t.payment?.discount ?? 0) > 0;
+    const transactions = movements.map((t) => {
+        const isCredit = isCreditApplication(t);
+        const isWholeDiscount = isFullDiscount(t);
         // Plata que entró: lleva su forma de pago, agrupada como en Cobros para que
         // las dos pantallas digan lo mismo del mismo cobro.
-        const isIncome = (t.type === "PAYMENT" || t.type === "MISC_INCOME") && !isFullDiscount;
-
-        const entityId = t.paymentId || t.expenseId || t.miscIncomeId;
-        const originalId = entityId || t.id;
-        const { concept, who, where } = describeMovement(t);
-
-        // La nota: el motivo de una anulación, la que se escribió al cobrar, o el
-        // detalle de un adelanto. Se ve con el ícono de la fila, no en el texto.
-        const reason = (t.description || "").split(" - Motivo: ")[1];
-        const note = reason
-            ?? (t.type === "PAYMENT" ? t.payment?.notes || null : null)
-            ?? (t.type === "MISC_INCOME" && t.miscIncome?.category === "ADELANTO" ? t.miscIncome.description || null : null);
+        const isIncome = (t.type === "PAYMENT" || t.type === "MISC_INCOME") && !isWholeDiscount;
+        const text = describeMovement(t);
 
         return {
             id: t.id,
-            originalId,
+            originalId: t.paymentId || t.expenseId || t.miscIncomeId || t.id,
             date: t.date,
-            concept,
-            who,
-            where,
-            // Todo junto, para el buscador y para el cartel de anular: ahí también
-            // tienen que poder distinguirse dos cobros del mismo mes.
-            title: [concept, who, where].filter(Boolean).join(" - "),
-            note,
+            ...text,
+            // Todo junto, para el cartel de anular: ahí también tienen que poder
+            // distinguirse dos cobros del mismo mes.
+            title: movementTitle(text),
+            note: movementNote(t),
             recipientName: t.expense?.recipient?.name ?? null,
             ticketNumber: t.expense?.ticketNumber || t.miscIncome?.ticketNumber || null,
             // En la aplicación de saldo el asiento vale $0, pero el importe que se
             // usó es el del pago. Se muestra sin signo y etiquetado aparte: no es
             // plata que entró ni salió, y la tabla es la caja.
-            amount: isCreditApplication ? (t.payment?.amount ?? 0)
-                : isFullDiscount ? (t.payment?.discount ?? 0)
+            amount: isCredit ? (t.payment?.amount ?? 0)
+                : isWholeDiscount ? (t.payment?.discount ?? 0)
                 : Math.abs(t.amount),
-            isCreditApplication,
-            isFullDiscount,
+            isCreditApplication: isCredit,
+            isFullDiscount: isWholeDiscount,
             // El descuento de un cobro que sí trajo plata. Sin él, «+$27.000» se lee
             // como un pago parcial cuando canceló $57.000 de la cuota: pasó con el
             // examen de un alumno el 24/11/2026 y nadie pudo reconstruirlo. El del
             // 100% ya tiene su propia fila. FIN-13.
-            discount: t.type === "PAYMENT" && !isFullDiscount ? (t.payment?.discount ?? 0) : 0,
+            discount: t.type === "PAYMENT" && !isWholeDiscount ? (t.payment?.discount ?? 0) : 0,
+            // Por qué se descontó: también en el del 100%. Los de antes no lo tienen.
+            discountReason: t.type === "PAYMENT" ? discountReasonLabel(t.payment?.discountReason) : null,
+            discountDetail: t.type === "PAYMENT" ? (t.payment?.discountDetail ?? null) : null,
             methodGroup: isIncome ? collectionGroup(t) : null,
             methodLabel: isIncome ? collectionMethodLabel(t) : null,
+            // La de una salida se cambia desde la salida, y la borrada ya no está.
+            correctableFeeId: t.payment?.fee && t.payment.fee.type !== "OUTING" && t.payment.fee.status !== "CANCELLED"
+                ? t.payment.feeId : null,
             type: t.amount >= 0 ? "INCOME" as const : "EXPENSE" as const,
             status: t.status,
             method: t.method,
             category: t.type,
-            operatorName: t.operatorId ? userMap[t.operatorId] : "Sistema"
+            operatorName: operatorNameOf(t.operatorId, userMap)
         };
-    }).filter(t => t.amount > 0 || t.isCreditApplication);
-
-    const normalizeString = (str: string) => {
-        return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    };
-
-    let filteredTransactions = allTransactionsRaw;
-    if (searchQuery) {
-        const query = normalizeString(searchQuery);
-        filteredTransactions = allTransactionsRaw.filter((tx) => {
-            const title = normalizeString(tx.title || "");
-            const note = normalizeString(tx.note || "");
-            const ticket = normalizeString(tx.ticketNumber || "");
-            const operator = normalizeString(tx.operatorName || "");
-            const recipient = normalizeString(tx.recipientName || "");
-            
-            return (
-                title.includes(query) ||
-                note.includes(query) ||
-                ticket.includes(query) ||
-                operator.includes(query) ||
-                recipient.includes(query)
-            );
-        });
-    }
-
-    const totalTransactions = filteredTransactions.length;
-    const totalPages = Math.ceil(totalTransactions / ITEMS_PER_PAGE);
-    
-    // Slice para la página actual
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    const allTransactions = filteredTransactions.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+    });
 
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -431,7 +311,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
 
             {/* Bloques Estadísticos (KPIs) - Row 1 */}
             {!isSecretary && (
-                <div className="grid gap-4 md:grid-cols-3 mb-6 items-stretch">
+                <div className="grid gap-4 lg:grid-cols-3 mb-6 items-stretch">
                     {primaryStats.map((stat: any, i) => (
                         <Card key={i} className={`p-6 border-border/40 hover:shadow-md transition-shadow border-l-4 flex flex-col justify-between ${stat.borderColor}`}>
                             <div className="flex flex-col gap-3">
@@ -503,7 +383,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
 
             {/* Bloques Estadísticos (KPIs) - Row 3 (Charts & Health) */}
             {!isSecretary && (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2 mb-8">
+                <div className="grid gap-4 xl:grid-cols-2 mb-8">
                     {secondaryStats.map((stat: any, i) => (
                         <Card key={i} className={`p-6 border-border/40 hover:shadow-md transition-shadow border-l-4 ${stat.borderColor}`}>
                             <div className="h-full flex flex-col justify-between gap-4">
@@ -519,7 +399,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                                         <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{stat.label}</p>
 
                                         {stat.chartType === "COLLECTION" ? (
-                                            <div className="mt-2 flex items-stretch font-bold tracking-tight h-8 sm:h-9 select-none text-[10px] sm:text-lg">
+                                            <div className="mt-2 flex items-stretch font-bold tracking-tight h-8 sm:h-9 select-none text-[10px] sm:text-sm md:text-lg">
                                                 <div className="flex items-center px-2 sm:px-3 border border-blue-600/50 rounded-l-lg text-emerald-600 bg-transparent">
                                                     ${feesCollectedThisMonth.toLocaleString("es-AR")}
                                                 </div>
@@ -537,7 +417,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                                                 </div>
                                             </div>
                                         ) : stat.chartType === "DEBT" ? (
-                                            <div className="mt-2 flex items-stretch font-bold tracking-tight h-8 sm:h-9 select-none text-[10px] sm:text-lg">
+                                            <div className="mt-2 flex items-stretch font-bold tracking-tight h-8 sm:h-9 select-none text-[10px] sm:text-sm md:text-lg">
                                                 <div className="flex items-center px-2 sm:px-3 border border-rose-500 rounded-l-lg text-rose-600 bg-transparent">
                                                     ${historicalDebt.toLocaleString("es-AR")}
                                                 </div>
@@ -607,7 +487,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
 
                 {/* CENTRO-DERECHA: El libro contable de vida (Buscador y Tabla) */}
                 <TransactionTable 
-                    transactions={allTransactions} 
+                    transactions={transactions}
                     totalPages={totalPages}
                     currentPage={currentPage}
                     searchQuery={searchQuery}

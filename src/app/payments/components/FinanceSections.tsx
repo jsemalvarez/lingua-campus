@@ -3,17 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowDownLeft, ArrowUpRight, DollarSign, FileCheck, LayoutGrid, Trash2, type LucideIcon } from "lucide-react";
+import { AlertCircle, ArrowDownLeft, ArrowUpRight, DollarSign, FileCheck, LayoutGrid, PencilLine, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type SectionId = "summary" | "debtors" | "exam" | "collections" | "expenses" | "payroll" | "deletions";
+type SectionId = "summary" | "debtors" | "exam" | "collections" | "expenses" | "payroll" | "corrections";
 
 interface Section {
     id: SectionId;
     href: string;
     label: string;
     icon: LucideIcon;
-    /** Sólo de la Dirección: la secretaría no ve los totales de la caja, los egresos ni lo eliminado. */
+    /** Sólo de la Dirección: la secretaría no ve los totales de la caja, los egresos ni las correcciones. */
     directorOnly?: boolean;
 }
 
@@ -28,7 +28,7 @@ const SECTIONS: Section[] = [
     { id: "collections", href: "/payments/collections", label: "Cobros", icon: ArrowUpRight, directorOnly: true },
     { id: "expenses", href: "/payments/expenses", label: "Gastos", icon: ArrowDownLeft, directorOnly: true },
     { id: "payroll", href: "/payments/payroll", label: "Sueldos", icon: DollarSign, directorOnly: true },
-    { id: "deletions", href: "/payments/deletions", label: "Eliminadas", icon: Trash2, directorOnly: true },
+    { id: "corrections", href: "/payments/corrections", label: "Correcciones", icon: PencilLine, directorOnly: true },
 ];
 
 /** La sección de una dirección, o `undefined` si no es una de las de la barra. */

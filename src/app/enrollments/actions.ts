@@ -9,7 +9,8 @@ import { finalExamLessonWrites, syncFinalExamLesson } from "@/lib/feeDue";
 import { instituteMonth } from "@/lib/dates";
 import { DRAFT } from "@/lib/courseDraft";
 import { chargeOnEnroll } from "@/lib/enrollmentFees";
-import { reportError } from "@/lib/errors/report";
+import { reportError, userMessageFor } from "@/lib/errors/report";
+import { lockedFee, markRestored, repriceFee } from "@/lib/feeCorrections";
 import { STUDENT_STATUS } from "@/lib/studentStatus";
 
 export async function createEnrollmentAction(formData: FormData) {
@@ -135,15 +136,18 @@ export async function toggleExamRegistrationAction(enrollmentId: string, takesEx
 
         const currentYear = instituteMonth().year;
 
-        await prisma.$transaction(async (tx) => {
-            await applyExamRegistration(tx, enrollment, enrollment.course, takesExam, currentYear, user.instituteId as string);
-        });
+        const { paidFeeId } = await prisma.$transaction((tx) =>
+            applyExamRegistration(tx, enrollment, enrollment.course, takesExam, currentYear, user.instituteId as string, user.userId)
+        );
+        // Ya pagó algo del examen: no se apaga en silencio dejando la cuota puesta, como
+        // antes. La ficha abre la ventana de corregir, que dice adónde va la plata (FIN-40).
+        if (paidFeeId) return { success: false, paidFeeId } as const;
 
         revalidatePath(`/students/${enrollment.studentId}`);
         revalidatePath(`/courses/${enrollment.courseId}`);
-        return { success: true };
-    } catch (e: any) {
-        return { success: false, error: "Error al registrar para examen" };
+        return { success: true } as const;
+    } catch (e) {
+        return { success: false, error: await userMessageFor(e, "Error al registrar para examen", { action: "matriculas.examen-de-un-alumno" }) } as const;
     }
 }
 
@@ -162,6 +166,12 @@ export async function toggleExamRegistrationAction(enrollmentId: string, takesEx
  * el mismo umbral de tamaño que tiró la publicación de boletines (BUG-23 y
  * BUG-25). Las lecturas van antes y las escrituras en un solo lote, así que
  * la cantidad de sentencias no depende del tamaño del curso.
+ *
+ * Con la cuota del examen ya tocada a mano no decide por su cuenta (FIN-40):
+ * - **Al que ya pagó algo no lo saca.** Devuelve quiénes son (`kept`), y se resuelve
+ *   desde su ficha, donde se ve adónde va lo pagado.
+ * - **Al que rinde y le borraron la cuota no se la vuelve a emitir**, como la cuota del
+ *   mes (FIN-29): se borró con un motivo, y se repone desde «Correcciones».
  */
 export async function setCourseExamRegistrationsAction(courseId: string, takingEnrollmentIds: string[]) {
     // Emite o saca una cuota: es de Dirección y secretaría, como en la pantalla.
@@ -171,7 +181,7 @@ export async function setCourseExamRegistrationsAction(courseId: string, takingE
     try {
         const course = await prisma.course.findUnique({
             where: { id: courseId },
-            include: { enrollments: { where: { status: "ACTIVE" } } }
+            include: { enrollments: { where: { status: "ACTIVE" }, include: { student: { select: { name: true } } } } }
         });
 
         if (!course || course.instituteId !== user.instituteId) {
@@ -184,22 +194,41 @@ export async function setCourseExamRegistrationsAction(courseId: string, takingE
         // El que no rinde y nunca rindió no tiene nada que deshacer.
         const leavers = course.enrollments.filter((e) => !taking.has(e.id) && e.takesExam);
         const takerIds = takers.map((e) => e.id);
-        const leaverIds = leavers.map((e) => e.id);
+        const everyoneIds = [...takers, ...leavers].map((e) => e.id);
 
         // El derecho de examen es uno por año: se busca por inscripción y año,
         // ignorando el mes, igual que `applyExamRegistration`.
-        const [examFees, lessonWrites] = await Promise.all([
+        const [examFees, deletions, lessonWrites] = await Promise.all([
             prisma.fee.findMany({
-                where: { enrollmentId: { in: takerIds }, type: "EXAM", year: currentYear },
+                where: { enrollmentId: { in: everyoneIds }, type: "EXAM", year: currentYear },
+                select: { id: true, enrollmentId: true, status: true, payments: { where: { status: "VALID" }, select: { id: true } } }
+            }),
+            prisma.feeDeletion.findMany({
+                where: { enrollmentId: { in: takerIds }, type: "EXAM", year: currentYear, restoredAt: null },
                 select: { enrollmentId: true }
             }),
             takers.length > 0 ? finalExamLessonWrites(prisma, courseId, course.examDate) : Promise.resolve([]),
         ]);
 
-        const withFee = new Set(examFees.map((f) => f.enrollmentId));
+        const feeOf = new Map(examFees.map((f) => [f.enrollmentId, f]));
+        const erased = new Set(deletions.map((d) => d.enrollmentId));
+
+        const hasPaid = (id: string) => {
+            const fee = feeOf.get(id);
+            return !!fee && fee.status !== "CANCELLED" && fee.payments.length > 0;
+        };
+        const kept = leavers.filter((e) => hasPaid(e.id));
+        const leaverIds = leavers.filter((e) => !hasPaid(e.id)).map((e) => e.id);
+
+        const priceOf = (e: (typeof takers)[number]) => e.customExamPrice ?? course.examPrice;
+        // Al que se vuelve a anotar y tenía la cuota anulada, se le levanta la misma: la
+        // restricción única no deja emitir otra.
+        const toRevive = takers.filter((e) => !e.takesExam && feeOf.get(e.id)?.status === "CANCELLED" && priceOf(e) > 0);
+
         const newFees = takers.flatMap((e) => {
-            const price = e.customExamPrice !== null ? e.customExamPrice : course.examPrice;
-            if (price <= 0 || withFee.has(e.id)) return [];
+            const price = priceOf(e);
+            if (price <= 0 || feeOf.has(e.id)) return [];
+            if (e.takesExam && erased.has(e.id)) return [];
             return [{
                 studentId: e.studentId,
                 enrollmentId: e.id,
@@ -221,17 +250,44 @@ export async function setCourseExamRegistrationsAction(courseId: string, takingE
             prisma.fee.createMany({ data: newFees, skipDuplicates: true }),
             // Se saca la cuota sólo si está impaga. La condición va en la
             // sentencia y no en una lectura previa, por si entró un pago en el
-            // medio.
+            // medio. La que tiene pagos anulados no se puede borrar: se anula.
             prisma.fee.deleteMany({
-                where: { enrollmentId: { in: leaverIds }, type: "EXAM", year: currentYear, paidAmount: 0, status: "PENDING" }
+                where: { enrollmentId: { in: leaverIds }, type: "EXAM", year: currentYear, paidAmount: 0, status: "PENDING", payments: { none: {} } }
+            }),
+            prisma.fee.updateMany({
+                where: { enrollmentId: { in: leaverIds }, type: "EXAM", year: currentYear, status: "PENDING", payments: { some: {}, none: { status: "VALID" } } },
+                data: { status: "CANCELLED" }
+            }),
+            // El que vuelve a rendir y tenía la cuota borrada: el registro dice que volvió.
+            prisma.feeDeletion.updateMany({
+                where: { enrollmentId: { in: newFees.map((f) => f.enrollmentId) }, type: "EXAM", year: currentYear, restoredAt: null },
+                data: { restoredAt: new Date(), restoredById: user.userId }
             }),
             ...lessonWrites,
         ]);
 
+        // Casi nunca hay ninguno, y si lo hay es uno o dos: van de a uno porque mueven saldo.
+        const notRevived: string[] = [];
+        for (const e of toRevive) {
+            try {
+                await prisma.$transaction(async (tx) => {
+                    await applyExamRegistration(tx, e, course, true, currentYear, user.instituteId as string, user.userId);
+                });
+            } catch (error) {
+                notRevived.push(await userMessageFor(error, `No se le pudo volver a cargar el examen a ${e.student.name.trim()}.`, { action: "matriculas.cargar-examen-final", context: { courseId } }));
+            }
+        }
+
         revalidatePath(`/courses/${courseId}`);
         revalidatePath("/students/[id]", "page");
         revalidatePath("/payments");
-        return { success: true, registered: takers.length, feesCreated: (created as Prisma.BatchPayload).count };
+        return {
+            success: true,
+            registered: takers.length,
+            feesCreated: (created as Prisma.BatchPayload).count,
+            kept: kept.map((e) => e.student.name.trim()),
+            notRevived
+        };
     } catch (e: any) {
         // El detalle queda en el log de Vercel; antes se perdía y no había cómo
         // saber por qué había fallado.
@@ -242,7 +298,10 @@ export async function setCourseExamRegistrationsAction(courseId: string, takingE
 
 /**
  * Deja una inscripción rindiendo o sin rendir el examen final del año, con su
- * cuota y la clase de examen del curso. Devuelve si emitió una cuota nueva.
+ * cuota y la clase de examen del curso.
+ *
+ * Si se lo quiere sacar y ya pagó algo, no cambia nada y devuelve esa cuota
+ * (`paidFeeId`): quien llama decide qué hacer con la plata.
  */
 async function applyExamRegistration(
     tx: Prisma.TransactionClient,
@@ -250,9 +309,17 @@ async function applyExamRegistration(
     course: { examPrice: number; examDate: Date | null },
     takesExam: boolean,
     currentYear: number,
-    instituteId: string
-): Promise<boolean> {
-    let feeCreated = false;
+    instituteId: string,
+    userId: string
+): Promise<{ paidFeeId: string | null }> {
+    const existingFee = await tx.fee.findFirst({
+        where: { studentId: enrollment.studentId, enrollmentId: enrollment.id, type: "EXAM", year: currentYear },
+        select: { id: true, status: true, payments: { select: { status: true } } }
+    });
+
+    if (!takesExam && existingFee && existingFee.status !== "CANCELLED" && existingFee.payments.some((p) => p.status === "VALID")) {
+        return { paidFeeId: existingFee.id };
+    }
 
     await tx.enrollment.update({
         where: { id: enrollment.id },
@@ -271,15 +338,6 @@ async function applyExamRegistration(
             // incluye el mes, y la cuota se guardaba con el mes en que se
             // tocaba el interruptor, así que dos meses distintos no chocaban—.
             // Con `EXAM_FEE_MONTH` la base dice lo mismo que esta consulta.
-            const existingFee = await tx.fee.findFirst({
-                where: {
-                    studentId: enrollment.studentId,
-                    enrollmentId: enrollment.id,
-                    type: "EXAM",
-                    year: currentYear
-                }
-            });
-
             if (!existingFee) {
                 await tx.fee.create({
                     data: {
@@ -294,30 +352,29 @@ async function applyExamRegistration(
                         instituteId
                     }
                 });
-                feeCreated = true;
+            } else if (existingFee.status === "CANCELLED") {
+                // Se lo habían sacado y vuelve a rendir. La fila ocupa el año, así que se
+                // levanta la misma, con el precio de hoy. Lo que había pagado está en su
+                // saldo a favor y vuelve a la cuota (FIN-40).
+                await repriceFee(tx, await lockedFee(tx, existingFee.id), finalExamPrice);
             }
+            await markRestored(tx, { enrollmentId: enrollment.id, type: "EXAM", year: currentYear, month: EXAM_FEE_MONTH }, userId);
         }
 
         // La clase del examen final, en la fecha del examen. Sin fecha todavía no
         // va: aparece cuando se carga en el curso (`updateCourseAction`).
         await syncFinalExamLesson(tx, enrollment.courseId, course.examDate);
     } else {
-        // Se saca la cuota sólo si está impaga
-        const existingFee = await tx.fee.findFirst({
-            where: {
-                studentId: enrollment.studentId,
-                enrollmentId: enrollment.id,
-                type: "EXAM",
-                year: currentYear
+        // Se saca la cuota, que está impaga: el que pagó algo salió arriba. Con pagos
+        // anulados no se puede borrar, porque la nombran: se anula (FIN-33).
+        if (existingFee && existingFee.status !== "CANCELLED") {
+            if (existingFee.payments.length > 0) {
+                await tx.fee.update({ where: { id: existingFee.id }, data: { status: "CANCELLED", paidAmount: 0, datePaid: null } });
+            } else {
+                await tx.fee.delete({ where: { id: existingFee.id } });
             }
-        });
-
-        if (existingFee && existingFee.paidAmount === 0 && existingFee.status === "PENDING") {
-            await tx.fee.delete({
-                where: { id: existingFee.id }
-            });
         }
     }
 
-    return feeCreated;
+    return { paidFeeId: null };
 }

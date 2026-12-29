@@ -139,7 +139,8 @@ export async function monthlyFeesToIssue(
             select: { studentId: true },
         }),
         db.feeDeletion.findMany({
-            where: { ...period, studentId: { in: studentIds } },
+            // La que se repuso ya no está borrada (FEAT-26).
+            where: { ...period, studentId: { in: studentIds }, restoredAt: null },
             select: { studentId: true },
         }),
     ]);

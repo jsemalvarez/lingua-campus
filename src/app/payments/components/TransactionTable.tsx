@@ -35,9 +35,15 @@ interface Transaction {
     isFullDiscount?: boolean;
     /** El descuento de un cobro que trajo plata; 0 si no tuvo. FIN-13. */
     discount?: number;
+    /** Por qué se descontó, también en el del 100%. Los anteriores al 29/12/2026 no lo tienen. */
+    discountReason?: string | null;
+    /** Lo que se escribió, si el motivo fue «Otro». */
+    discountDetail?: string | null;
     /** La forma de pago de lo que entró, agrupada como en Cobros. `null` si no entró plata. */
     methodGroup?: CollectionGroup | null;
     methodLabel?: string | null;
+    /** La cuota del pago, si se puede corregir desde acá. Ver FIN-40. */
+    correctableFeeId?: string | null;
 }
 
 interface TransactionTableProps {
@@ -153,20 +159,29 @@ function Amount({ tx }: { tx: Transaction }) {
             {movesNoCash(tx) ? "" : tx.type === "INCOME" ? "+" : "-"}${tx.amount.toLocaleString("es-AR")}
         </span>
     );
-    if (!tx.discount) return amount;
+    if (!tx.discount && !tx.discountReason) return amount;
 
     // El descuento, abajo y más chico, en el índigo de «Descuentos Otorgados»: lo
     // que se le restó a la cuota además de lo que entró. Qué es, lo dice el globo.
     // En oscuro, un tono más claro que el de la fila «DESCUENTO 100%», como en el
     // lienzo: a ese tamaño el 400 se apagaba al lado del verde del monto.
-    const discount = tx.discount.toLocaleString("es-AR");
+    // Debajo, el motivo; con «Otro», lo que se escribió lo dice el globo.
+    // El del 100% ya muestra el importe arriba: ahí va sólo el motivo.
+    const discount = tx.discount ? tx.discount.toLocaleString("es-AR") : null;
+    const why = tx.discountDetail ?? tx.discountReason ?? undefined;
     return (
         <span className="inline-flex flex-col items-end gap-0.5">
             {amount}
             <Hint
-                icon={<span className={`text-xs font-semibold tabular-nums ${voided ? "line-through" : ""}`}>{discount}</span>}
+                icon={
+                    <span className={`flex flex-col items-end leading-tight ${voided ? "line-through" : ""}`}>
+                        {discount && <span className="text-xs font-semibold tabular-nums">{discount}</span>}
+                        {tx.discountReason && <span className="text-[11px] font-medium whitespace-nowrap">{tx.discountReason}</span>}
+                    </span>
+                }
                 label="Descuento"
-                ariaLabel={`Descuento: $${discount}`}
+                text={why}
+                ariaLabel={["Descuento", discount && `$${discount}`, why].filter(Boolean).join(": ")}
                 side="left"
                 className="text-indigo-700 dark:text-indigo-300"
             />
@@ -324,7 +339,8 @@ export function TransactionTable({ transactions, totalPages, currentPage, search
                 amount: tx.amount,
                 source: tx.category!,
                 isCreditApplication: tx.isCreditApplication,
-                isFullDiscount: tx.isFullDiscount
+                isFullDiscount: tx.isFullDiscount,
+                correctableFeeId: tx.correctableFeeId
             }}
         />
     );

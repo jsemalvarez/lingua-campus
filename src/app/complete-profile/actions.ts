@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { reportError } from "@/lib/errors/report";
+import { STUDENT_PROFILE_FIELDS } from "@/lib/studentFields";
 
 /**
  * Retrieves student and institute data associated with a temporary link token.
@@ -11,10 +12,15 @@ export async function getStudentByToken(token: string) {
     try {
         const foundToken = await prisma.studentDataToken.findUnique({
             where: { token },
-            include: {
+            select: {
+                consumed: true,
+                expiresAt: true,
+                // Lo que devuelve esta acción lo recibe quien tenga el enlace, sin
+                // ingresar: sólo lo que el formulario muestra (SEC-15).
                 student: {
-                    include: {
-                        institute: true
+                    select: {
+                        ...STUDENT_PROFILE_FIELDS,
+                        institute: { select: { id: true, name: true } }
                     }
                 }
             }
@@ -24,8 +30,7 @@ export async function getStudentByToken(token: string) {
         if (foundToken.consumed) return { success: false, error: "Este link ya fue utilizado" };
         if (new Date() > foundToken.expiresAt) return { success: false, error: "El link ha expirado" };
 
-        const student = foundToken.student;
-        const institute = student.institute;
+        const { institute, ...student } = foundToken.student;
         
         const instituteLevels = await prisma.level.findMany({
             where: { instituteId: institute.id },

@@ -4,6 +4,9 @@ import { useTransition, useState, useEffect } from "react";
 import { registerFullCoursePaymentAction, getStudentActiveEnrollmentsAction } from "../actions";
 import { Button } from "@/components/ui/Button";
 import { CheckCircle, AlertCircle, Info, Sparkles } from "lucide-react";
+import { discountReasonProblem, discountReasons, type DiscountReason } from "@/lib/discountReasons";
+import { submitForm } from "@/lib/submitForm";
+import { DiscountReasonField } from "./DiscountReasonField";
 import { EntitySearch } from "./EntitySearch";
 
 interface StudentListOption {
@@ -23,6 +26,9 @@ export function RegisterFullCourseFeeForm({ students }: { students: StudentListO
 
     const [amount, setAmount] = useState<number>(0);
     const [discount, setDiscount] = useState<number>(0);
+    const [method, setMethod] = useState("EFECTIVO");
+    const [reasonPicked, setReasonPicked] = useState<DiscountReason | null>(null);
+    const [reasonDetail, setReasonDetail] = useState("");
 
     useEffect(() => {
         if (selectedStudent) {
@@ -59,6 +65,11 @@ export function RegisterFullCourseFeeForm({ students }: { students: StudentListO
 
     const netToCollect = Math.max(0, amount - discount);
 
+    // El mismo motivo que pide el cobro de una cuota (FIN-13).
+    const collection = { feeType: "FULL_COURSE", method };
+    const reasonOptions = discountReasons(collection);
+    const reason = reasonOptions.some(r => r.code === reasonPicked) ? reasonPicked : null;
+
     const handleSubmit = async (formData: FormData) => {
         setStatus("idle");
 
@@ -68,10 +79,19 @@ export function RegisterFullCourseFeeForm({ students }: { students: StudentListO
             return;
         }
 
+        const reasonProblem = discountReasonProblem({ discount, reason, detail: reasonDetail }, collection);
+        if (reasonProblem) {
+            setStatus("error");
+            setErrorMsg(reasonProblem);
+            return;
+        }
+
         formData.set("studentId", selectedStudent.id);
         formData.set("enrollmentId", selectedEnrollmentId);
         formData.set("amount", amount.toString());
         formData.set("discount", discount.toString());
+        formData.set("discountReason", reason ?? "");
+        formData.set("discountDetail", reasonDetail);
 
         startTransition(async () => {
             const result = await registerFullCoursePaymentAction(formData);
@@ -82,6 +102,9 @@ export function RegisterFullCourseFeeForm({ students }: { students: StudentListO
                 setSelectedEnrollmentId("");
                 setAmount(0);
                 setDiscount(0);
+                setReasonPicked(null);
+                setReasonDetail("");
+                setMethod("EFECTIVO");
                 const formEl = document.getElementById("full-course-fee-form") as HTMLFormElement;
                 if (formEl) formEl.reset();
                 setTimeout(() => setStatus("idle"), 2500);
@@ -93,7 +116,7 @@ export function RegisterFullCourseFeeForm({ students }: { students: StudentListO
     };
 
     return (
-        <form id="full-course-fee-form" action={handleSubmit} className="space-y-4">
+        <form id="full-course-fee-form" onSubmit={(e) => submitForm(e, handleSubmit)} className="space-y-4">
             <div className="p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-xl flex items-start gap-3">
                 <Sparkles className="text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" size={18} />
                 <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">
@@ -155,7 +178,7 @@ export function RegisterFullCourseFeeForm({ students }: { students: StudentListO
                 </div>
 
                 <div className="space-y-1.5">
-                    <label className="text-sm font-semibold">Descuento Pago Contado ($)</label>
+                    <label className="text-sm font-semibold">Descuento ($)</label>
                     <input
                         type="number"
                         min="0"
@@ -168,6 +191,16 @@ export function RegisterFullCourseFeeForm({ students }: { students: StudentListO
                 </div>
             </div>
 
+            {discount > 0 && (
+                <DiscountReasonField
+                    options={reasonOptions}
+                    reason={reason}
+                    detail={reasonDetail}
+                    onReason={setReasonPicked}
+                    onDetail={setReasonDetail}
+                />
+            )}
+
             <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex justify-between items-center text-sm">
                 <span className="font-semibold text-emerald-800 dark:text-emerald-300">Total Neto a Ingresar a Caja:</span>
                 <span className="font-extrabold text-lg text-emerald-600">${netToCollect.toLocaleString("es-AR")}</span>
@@ -179,6 +212,8 @@ export function RegisterFullCourseFeeForm({ students }: { students: StudentListO
                     <select
                         name="method"
                         required
+                        value={method}
+                        onChange={(e) => setMethod(e.target.value)}
                         className="w-full px-4 py-2 rounded-lg border border-input bg-background/50 text-sm outline-none focus:ring-2 focus:ring-emerald-500/20"
                     >
                         <option value="EFECTIVO">Efectivo 💵</option>

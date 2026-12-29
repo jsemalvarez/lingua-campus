@@ -19,7 +19,10 @@ type DebtorMonth = {
     label: string;
     isCurrent: boolean;
     amount: number;
-    isPaid: boolean;
+    /** Lo que ya se pagó de la cuota, y lo que vale entera. */
+    paid: number;
+    total: number;
+    isOuting: boolean;
     month: number;
     year: number;
     studentArchived: boolean;
@@ -742,8 +745,15 @@ export function DebtorsClient({ summaryList, currentMonthLabel, currentMonth, cu
                                                         </span>
                                                     )}
                                                 </div>
-                                                <div className="text-sm font-black text-foreground">${m.amount.toLocaleString("es-AR")}</div>
-                                                <PendingFeeActions feeId={m.feeId} isPaid={m.isPaid} originalAmount={m.amount} />
+                                                <div className="mt-auto flex min-h-11 items-center justify-between gap-2">
+                                                    <div>
+                                                        <p className="text-base font-extrabold leading-tight text-foreground">${m.amount.toLocaleString("es-AR")}</p>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {m.paid > 0 ? `Pagó $${m.paid.toLocaleString("es-AR")} de $${m.total.toLocaleString("es-AR")}` : "Sin pagos"}
+                                                        </p>
+                                                    </div>
+                                                    {!m.isOuting && <PendingFeeActions feeId={m.feeId} />}
+                                                </div>
                                             </div>
                                         ))}
                                     </div>

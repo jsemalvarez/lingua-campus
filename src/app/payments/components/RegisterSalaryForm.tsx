@@ -3,6 +3,7 @@
 import { useTransition, useState } from "react";
 import { createExpenseAction } from "../actions";
 import { Button } from "@/components/ui/Button";
+import { submitForm } from "@/lib/submitForm";
 import { CheckCircle, AlertCircle } from "lucide-react";
 import { EntitySearch } from "./EntitySearch";
 import { cashDayLimits } from "@/lib/dates";
@@ -47,7 +48,7 @@ export function RegisterSalaryForm({ employees }: RegisterSalaryFormProps) {
     };
 
     return (
-        <form id="salary-form" action={handleSubmit} className="space-y-4">
+        <form id="salary-form" onSubmit={(e) => submitForm(e, handleSubmit)} className="space-y-4">
             <div className="space-y-1.5">
                 <EntitySearch
                     entities={employees}

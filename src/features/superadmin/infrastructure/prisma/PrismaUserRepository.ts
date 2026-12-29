@@ -23,6 +23,8 @@ export class PrismaUserRepository {
                 roles: ['ADMIN'],
                 instituteId: data.instituteId,
             },
+            // La acción que da de alta el instituto le devuelve esto al navegador.
+            select: { id: true, name: true, email: true },
         });
     }
 }

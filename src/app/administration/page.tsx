@@ -7,7 +7,7 @@ import { getActiveRole } from "@/lib/roles";
 import { StudentAdministrationView } from "../dashboard/components/StudentAdministrationView";
 import { instituteToday, isMinorStudent } from "@/lib/dates";
 import { feeStanding, upcomingFeeDate } from "@/lib/feeDue";
-import { paymentRows } from "@/lib/paymentRows";
+import { FAMILY_FEES, FAMILY_PAYMENTS, paymentRows } from "@/lib/paymentRows";
 import { formatFeeLabel } from "@/lib/utils";
 import { familyCourseName } from "@/lib/courseLabel";
 
@@ -27,14 +27,15 @@ export default async function StudentAdministrationPage() {
 
     const student = await prisma.student.findUnique({
         where: { id: session.user.id },
-        include: {
+        select: {
+            name: true,
+            birthDate: true,
+            creditBalance: true,
             fees: {
-                // La anulada no es deuda ni pago (FIN-33): la vista cuenta como
-                // impago todo lo que no sea PAID.
-                where: { status: { not: "CANCELLED" } },
+                where: FAMILY_FEES,
                 orderBy: [{ year: 'desc' }, { month: 'desc' }],
                 include: {
-                    payments: { where: { status: "VALID" } },
+                    payments: FAMILY_PAYMENTS,
                     // Las fechas del examen y del inicio son los vencimientos del derecho de
                     // examen y de la matrícula, y el nombre va en la etiqueta (FIN-19).
                     enrollment: { select: { course: { select: { examDate: true, startDate: true, name: true, level: true } } } },
@@ -70,7 +71,9 @@ export default async function StudentAdministrationPage() {
                 mismo hoy y la misma regla que el portal de las familias. */}
             <StudentAdministrationView
                 student={student}
-                fees={fees}
+                // La vista cuenta como impago todo lo que no sea PAID, y la anulada no es
+                // deuda (FIN-33): sólo está por los pagos que tuvo.
+                fees={fees.filter(f => f.status !== "CANCELLED")}
                 payments={paymentRows(fees, f => ({ label: f.label, studentName: student.name }))}
             />
         </div>

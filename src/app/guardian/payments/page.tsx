@@ -36,7 +36,7 @@ import { getActiveRole } from "@/lib/roles";
 import { GUARDIAN_SECTIONS, recordActivity } from "@/lib/activity";
 import { formatDate, instituteToday } from "@/lib/dates";
 import { feeStanding, upcomingFeeDate } from "@/lib/feeDue";
-import { paymentRows } from "@/lib/paymentRows";
+import { FAMILY_FEES, FAMILY_PAYMENTS, paymentRows } from "@/lib/paymentRows";
 import { UpcomingFeesSection } from "@/components/financials/UpcomingFeesSection";
 import { FeeProgress } from "@/components/financials/FeeProgress";
 import { CreditPaymentTag } from "@/components/financials/CreditPaymentTag";
@@ -79,12 +79,10 @@ export default async function GuardianPaymentsPage() {
                     name: true,
                     creditBalance: true,
                     fees: {
-                        // La anulada no es deuda ni pago: para la familia no existe
-                        // (FIN-33). Más abajo lo impago se cuenta como "no PAID".
-                        where: { status: { not: "CANCELLED" } },
+                        where: FAMILY_FEES,
                         orderBy: [{ year: 'desc' }, { month: 'desc' }],
                         include: {
-                            payments: { where: { status: "VALID" } },
+                            payments: FAMILY_PAYMENTS,
                             // Las fechas del examen y del inicio son los vencimientos del derecho de
                             // examen y de la matrícula, y el nombre va en la etiqueta (FIN-19).
                             enrollment: { select: { course: { select: { examDate: true, startDate: true, name: true, level: true } } } },
@@ -118,7 +116,8 @@ export default async function GuardianPaymentsPage() {
             return b.month - a.month;
         });
 
-    const unpaidFees = allFees.filter(f => f.status !== "PAID");
+    // La anulada no es deuda (FIN-33): sólo está por los pagos que tuvo.
+    const unpaidFees = allFees.filter(f => f.status !== "PAID" && f.status !== "CANCELLED");
     const pendingFees = unpaidFees.filter(f => f.standing !== "UPCOMING");
     const upcomingFees = unpaidFees.filter(f => f.standing === "UPCOMING");
     // Un renglón por pago, también los parciales (FIN-39).
@@ -151,14 +150,14 @@ export default async function GuardianPaymentsPage() {
                 </header>
 
                 {/* METRICS ROW */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* DEUDA CARD (ANTERIOR) */}
                     <Card className="p-8 border-y-0 border-r-0 border-l-4 border-l-rose-500 shadow-xl bg-gradient-to-br from-rose-500/10 to-transparent relative overflow-hidden rounded-[2.5rem]">
                         <div className="absolute top-0 right-0 p-8 opacity-10">
                             <AlertCircle size={80} className="text-rose-600" />
                         </div>
                         <p className="text-xs font-black uppercase tracking-widest text-rose-600 mb-2">Deuda</p>
-                        <h2 className="text-4xl font-black tracking-tight">{formatter.format(oldDebtSum)}</h2>
+                        <h2 className="text-4xl lg:text-3xl xl:text-4xl font-black tracking-tight">{formatter.format(oldDebtSum)}</h2>
                         <div className="mt-4 flex items-center gap-2 text-rose-600/70 font-bold text-sm">
                             <TrendingDown size={14} /> Ciclos anteriores
                         </div>
@@ -170,7 +169,7 @@ export default async function GuardianPaymentsPage() {
                             <Calendar size={80} className="text-amber-600" />
                         </div>
                         <p className="text-xs font-black uppercase tracking-widest text-amber-600 mb-2">Pendiente</p>
-                        <h2 className="text-4xl font-black tracking-tight">{formatter.format(currentMonthDebtSum)}</h2>
+                        <h2 className="text-4xl lg:text-3xl xl:text-4xl font-black tracking-tight">{formatter.format(currentMonthDebtSum)}</h2>
                         <p className="mt-4 text-xs text-muted-foreground font-medium">Vencimiento del mes en curso.</p>
                     </Card>
 
@@ -180,7 +179,7 @@ export default async function GuardianPaymentsPage() {
                             <ArrowUpRight size={80} className="text-emerald-600" />
                         </div>
                         <p className="text-xs font-black uppercase tracking-widest text-emerald-600 mb-2">Saldo a Favor</p>
-                        <h2 className="text-4xl font-black tracking-tight">{formatter.format(totalCreditBalance)}</h2>
+                        <h2 className="text-4xl lg:text-3xl xl:text-4xl font-black tracking-tight">{formatter.format(totalCreditBalance)}</h2>
                         <p className="mt-4 text-xs text-muted-foreground font-medium">Crédito disponible para futuras cuotas.</p>
                     </Card>
                 </div>
@@ -271,7 +270,7 @@ export default async function GuardianPaymentsPage() {
                                 {students.map(student => {
                                     const studentDebt = student.fees
                                         // Lo vencido y el mes en curso: lo que todavía no es deuda queda afuera.
-                                        .filter((f:any) => f.status !== "PAID" && f.status !== "VOIDED" && ["OVERDUE", "CURRENT"].includes(feeStanding(f, today)))
+                                        .filter((f:any) => f.status !== "PAID" && f.status !== "CANCELLED" && ["OVERDUE", "CURRENT"].includes(feeStanding(f, today)))
                                         .reduce((acc:number, f:any) => acc + (f.originalAmount - f.paidAmount), 0);
                                     
                                     return (
