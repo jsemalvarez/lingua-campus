@@ -44,14 +44,25 @@ export function feeAtPrice(
     price: number,
 ) {
     const credit = Math.max(0, collected.cash - price);
-    const originalAmount = Math.max(price, collected.capital - credit);
+    return feeWithAmount(collected, Math.max(price, collected.capital - credit));
+}
+
+/**
+ * Cómo queda una cuota con su **importe ya resuelto**, el que está guardado en
+ * `originalAmount`. Es lo que hace falta para reponer una borrada (FEAT-26).
+ *
+ * No es lo mismo que `feeAtPrice`: ahí entra un precio y el descuento se le suma si
+ * hace falta; el importe guardado ya lo tiene adentro. Pasarlo por precio lo sumaba
+ * dos veces: una cuota de $ 35.000 con $ 10.000 a favor volvía en $ 40.000 con $ 5.000.
+ */
+export function feeWithAmount(collected: { capital: number }, originalAmount: number) {
     const paidAmount = Math.min(collected.capital, originalAmount);
     const remaining = Math.max(0, originalAmount - paidAmount);
     const status: "PAID" | "PARTIAL" | "PENDING" =
         remaining <= TOLERANCE ? "PAID"
         : collected.capital > TOLERANCE ? "PARTIAL"
         : "PENDING";
-    return { originalAmount, paidAmount, remaining, credit, status };
+    return { originalAmount, paidAmount, remaining, credit: creditGivenBy(collected, originalAmount), status };
 }
 
 /** El saldo a favor que la cuota ya le dio al alumno: lo cobrado por encima de su importe. */

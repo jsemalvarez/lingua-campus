@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { formatCurrency, formatFeeLabel } from "@/lib/utils";
 import { UserError } from "@/lib/errors/userError";
-import { collectedOf, creditGivenByFee, feeAtPrice, TOLERANCE } from "@/lib/feeAmount";
+import { collectedOf, creditGivenByFee, feeAtPrice, feeWithAmount, TOLERANCE } from "@/lib/feeAmount";
 
 /**
  * Cambiar lo que vale una cuota, borrarla y volverla a poner, del lado de la base.
@@ -123,16 +123,35 @@ export function courseNameOf(fee: LockedFee["fee"]) {
 
 /**
  * Lleva la cuota a un importe nuevo con la regla de `feeAtPrice`: lo pagado de más
- * va al saldo, lo de menos queda debiendo. La que estaba borrada con pagos vuelve a
- * estar en pie, y la plata que había pasado al saldo vuelve a la cuota.
+ * va al saldo, lo de menos queda debiendo. Si estaba borrada con pagos vuelve a estar
+ * en pie con ese precio: es el examen que se prende de nuevo. Para reponerla con el
+ * importe que tenía, `reviveFee`.
  */
-export async function repriceFee(
+export function repriceFee(
     tx: Prisma.TransactionClient,
-    { fee, collected }: LockedFee,
+    locked: LockedFee,
     amount: number,
     extra: Prisma.FeeUpdateInput = {}
 ) {
-    const after = feeAtPrice(collected, amount);
+    return settleFee(tx, locked, feeAtPrice(locked.collected, amount), extra);
+}
+
+/**
+ * Pone de nuevo en pie una cuota borrada con pagos, **igual que estaba**: con el
+ * importe que tenía, que ya incluye sus descuentos (`feeWithAmount`), y con la plata
+ * que había pasado al saldo de vuelta en la cuota.
+ */
+export function reviveFee(tx: Prisma.TransactionClient, locked: LockedFee, originalAmount: number) {
+    return settleFee(tx, locked, feeWithAmount(locked.collected, originalAmount));
+}
+
+/** Graba cómo queda la cuota y mueve el saldo a favor por la diferencia. */
+async function settleFee(
+    tx: Prisma.TransactionClient,
+    { fee, collected }: LockedFee,
+    after: ReturnType<typeof feeWithAmount>,
+    extra: Prisma.FeeUpdateInput = {}
+) {
     const creditDelta = after.credit - creditGivenByFee(collected, fee);
     await moveCredit(tx, fee.studentId, creditDelta);
 

@@ -5,8 +5,8 @@ import { Prisma, type FeeDeletion } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/authz";
 import { formatFeeLabel } from "@/lib/utils";
-import { amountCorrection, collectedOf, creditGivenByFee, feeAtPrice, TOLERANCE, type FeeMoney } from "@/lib/feeAmount";
-import { cleanReason, courseNameOf, feeWithMoney, lockedFee, removeFee, repriceFee, type LockedFee } from "@/lib/feeCorrections";
+import { amountCorrection, collectedOf, creditGivenByFee, feeWithAmount, TOLERANCE, type FeeMoney } from "@/lib/feeAmount";
+import { cleanReason, courseNameOf, feeWithMoney, lockedFee, removeFee, repriceFee, reviveFee, type LockedFee } from "@/lib/feeCorrections";
 import { STUDENT_STATUS } from "@/lib/studentStatus";
 import { uniqueViolationFields, userMessageFor } from "@/lib/errors/report";
 import { UserError } from "@/lib/errors/userError";
@@ -229,7 +229,7 @@ export async function previewRestoreAction(deletionId: string) {
         if (!deletion) throw new UserError("Ese registro no existe.");
         const target = await restoreTarget(prisma, deletion);
         const { fee, collected } = target.feeId ? await feeWithMoney(prisma, target.feeId) : { fee: null, collected: collectedOf([]) };
-        const after = feeAtPrice(collected, deletion.amount);
+        const after = feeWithAmount(collected, deletion.amount);
         const preview = {
             amount: deletion.amount,
             /** Lo que sale del saldo a favor y vuelve a la cuota. */
@@ -270,7 +270,7 @@ export async function restoreFeeAction(deletionId: string) {
             if (target.feeId) {
                 const locked = await lockedFee(tx, target.feeId);
                 if (locked.fee.status !== "CANCELLED") throw new UserError(ALREADY_THERE);
-                await repriceFee(tx, locked, deletion.amount);
+                await reviveFee(tx, locked, deletion.amount);
             } else {
                 await tx.fee.create({
                     data: {

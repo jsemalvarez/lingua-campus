@@ -10668,6 +10668,12 @@ y pasa a decir cuándo se repuso y quién lo hizo.
 - **La que no tiene curso** no ofrece el botón, y **la que ya existe de nuevo** se explica en vez de fallar.
 - El script queda en el repositorio como registro de lo que se hizo en septiembre; ya no hace falta.
 
+**Corregido el 2026-12-29, salió de la prueba en stage.** Una cuota con descuento a la que después se le bajó el monto no
+volvía como estaba: valía $ 35.000 con $ 10.000 a favor y, borrada y repuesta, quedaba en $ 40.000 con $ 5.000. El importe
+guardado ya incluye el descuento, y reponer lo pasaba por `feeAtPrice`, que espera un precio y se lo sumaba otra vez: la
+familia perdía el importe del descuento, y la ventana anunciaba otro número. Ahora la ventana y la grabación usan
+`feeWithAmount`, que toma el importe tal cual. En producción no pasó: «Reponer» todavía no estaba.
+
 ---
 
 <a id="feat-27"></a>
