@@ -76,7 +76,19 @@ export default async function StudentsPage(props: PageProps) {
     const [students, totalStudents] = await Promise.all([
         prisma.student.findMany({
             where: whereClause,
-            include: {
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                phone: true,
+                dni: true,
+                birthDate: true,
+                joinDate: true,
+                status: true,
+                statusBeforeArchive: true,
+                guardian1Name: true,
+                guardian1Relation: true,
+                guardian1Phone: true,
                 enrollments: {
                     where: { 
                         status: "ACTIVE",

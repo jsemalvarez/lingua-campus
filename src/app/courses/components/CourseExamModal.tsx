@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Button } from "@/components/ui/Button";
 import { setCourseExamRegistrationsAction } from "@/app/enrollments/actions";
 import { formatCurrency } from "@/lib/utils";
+import { listInWords } from "@/lib/courseDraft";
 
 interface ExamEnrollment {
     id: string;
@@ -34,6 +35,7 @@ export function CourseExamModal({ courseId, examPrice, examDate, enrollments }: 
     const [open, setOpen] = useState(false);
     const [isPending, startTransition] = useTransition();
     const [error, setError] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
 
     const alreadyLoaded = enrollments.some(e => e.takesExam);
     const initialSelection = () => new Set(enrollments.filter(e => !alreadyLoaded || e.takesExam).map(e => e.id));
@@ -51,6 +53,7 @@ export function CourseExamModal({ courseId, examPrice, examDate, enrollments }: 
         if (next) {
             setSelected(initialSelection());
             setError(null);
+            setNotice(null);
         }
         if (!isPending) setOpen(next);
     };
@@ -66,11 +69,27 @@ export function CourseExamModal({ courseId, examPrice, examDate, enrollments }: 
 
     const handleConfirm = () => {
         setError(null);
+        setNotice(null);
         startTransition(async () => {
             const res = await setCourseExamRegistrationsAction(courseId, [...selected]);
             if (res.success) {
-                setOpen(false);
                 router.refresh();
+                const kept = res.kept ?? [];
+                // Lo que no se hizo se dice, y la ventana queda abierta para leerlo: quien
+                // ya pagó algo del examen se saca desde su ficha, donde se ve adónde va la
+                // plata (FIN-40).
+                const pending = [
+                    ...(kept.length === 0 ? [] : [kept.length === 1
+                        ? `${kept[0]} sigue con el examen, porque ya pagó algo. Se lo sacás desde su ficha, y ahí ves adónde va lo que pagó.`
+                        : `${listInWords(kept)} siguen con el examen, porque ya pagaron algo. Se los sacás desde sus fichas, y ahí ves adónde va lo que pagaron.`]),
+                    ...(res.notRevived ?? [])
+                ];
+                if (pending.length === 0) {
+                    setOpen(false);
+                    return;
+                }
+                setSelected(new Set([...selected, ...enrollments.filter(e => kept.includes(e.studentName.trim())).map(e => e.id)]));
+                setNotice(`Lo demás quedó guardado. ${pending.join(" ")}`);
             } else {
                 setError(res.error || "No se pudo cargar el examen final");
             }
@@ -151,6 +170,7 @@ export function CourseExamModal({ courseId, examPrice, examDate, enrollments }: 
                 </div>
 
                 {error && <p className="mt-3 text-sm font-medium text-red-600">{error}</p>}
+                {notice && <p role="status" className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm font-medium text-amber-800 dark:text-amber-300">{notice}</p>}
 
                 <DialogFooter className="items-center gap-2 sm:space-x-0">
                     <span className="mr-auto text-sm text-muted-foreground">

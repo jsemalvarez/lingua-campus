@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import { collectedOf, creditGivenBy } from "@/lib/outings";
+import { collectedOf, creditGivenBy } from "@/lib/feeAmount";
 import { COURSE_MEMBER_STATUSES } from "@/lib/enrollmentStatus";
 import { NOT_DELETED, STUDENT_STATUS } from "@/lib/studentStatus";
 import { dayKey, formatDate, formatDayRange, instituteMonth, instituteToday, instituteTodayKey } from "@/lib/dates";
@@ -97,7 +97,7 @@ export async function loadExamPayments(instituteId: string, { withTotals }: { wi
             orderBy: { name: "asc" }
         }),
         prisma.feeDeletion.findMany({
-            where: { instituteId, type: "EXAM", year },
+            where: { instituteId, type: "EXAM", year, restoredAt: null },
             select: { studentId: true, courseName: true }
         })
     ]);
@@ -150,7 +150,7 @@ export async function loadExamPayments(instituteId: string, { withTotals }: { wi
 
     // Los que cursan un curso con el examen cargado y no lo tienen. Quedan afuera el
     // que no paga (su precio es $ 0) y el que tenía la cuota y se la eliminaron con
-    // motivo: eso ya se decidió, y está en «Cuotas Eliminadas».
+    // motivo: eso ya se decidió, y está en «Correcciones».
     const deleted = new Set(deletions.map((d) => `${d.studentId}|${d.courseName ?? ""}`));
     const notTaking: ReviewRow[] = courses.filter((c) => byCourse.has(c.id)).flatMap((c) =>
         c.enrollments.flatMap((e) => {

@@ -66,7 +66,10 @@ export default async function SchedulePage(props: PageProps) {
     if (role === "STUDENT") {
         const student = await prisma.student.findUnique({
             where: { id: session.user.id },
-            include: { enrollments: { where: { status: { notIn: [DRAFT, DISCARDED] } }, select: { courseId: true } } }
+            select: {
+                instituteId: true,
+                enrollments: { where: { status: { notIn: [DRAFT, DISCARDED] } }, select: { courseId: true } }
+            }
         });
         if (!student) redirect("/login");
         instituteId = student.instituteId;
@@ -75,9 +78,12 @@ export default async function SchedulePage(props: PageProps) {
         const guardianId = session.user.id;
         const guardianLinks = await prisma.guardianStudentLink.findMany({
             where: { guardianId, student: NOT_DELETED },
-            include: {
+            select: {
                 student: {
-                    include: { enrollments: { where: { status: { notIn: [DRAFT, DISCARDED] } }, select: { courseId: true } } }
+                    select: {
+                        instituteId: true,
+                        enrollments: { where: { status: { notIn: [DRAFT, DISCARDED] } }, select: { courseId: true } }
+                    }
                 }
             }
         });
@@ -142,6 +148,9 @@ export default async function SchedulePage(props: PageProps) {
                 roles: { has: "TEACHER" },
                 status: "ACTIVE"
             },
+            // El filtro es un componente del navegador: lo que se pide acá viaja a
+            // cualquiera que abra la agenda, también al alumno (SEC-15).
+            select: { id: true, name: true },
             orderBy: { name: "asc" }
         }),
         prisma.classroom.findMany({
@@ -213,7 +222,7 @@ export default async function SchedulePage(props: PageProps) {
         include: {
             course: {
                 include: {
-                    teacher: true,
+                    teacher: { select: { name: true } },
                     lessons: {
                         where: lessonsWhere,
                         include: { plan: { select: { chosen: true } } }

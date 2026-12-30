@@ -21,7 +21,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
 
     const year = Number.isInteger(yearParam) ? yearParam : now.year;
     // `0` es "todo el año"; el estado inicial es el mes en curso, al revés que
-    // Cuotas Eliminadas —que arranca sin filtro— porque acá hay gastos todos los
+    // Correcciones —que arranca sin filtro— porque acá hay gastos todos los
     // meses y la pregunta que trae al dueño es "qué gasté este mes". Ver FEAT-31.
     const month = Number.isInteger(monthParam) && monthParam >= 0 && monthParam <= 12
         ? monthParam
@@ -68,7 +68,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         orderBy: { category: "asc" }
     });
 
-    // Igual que en Cuotas Eliminadas: sin filtrar por estado, que a quien cargó
+    // Igual que en Correcciones: sin filtrar por estado, que a quien cargó
     // el gasto lo hayan dado de baja después no puede borrarlo del registro.
     const operators = await prisma.user.findMany({
         where: { instituteId: user.instituteId },

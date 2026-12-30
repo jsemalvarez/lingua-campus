@@ -20,7 +20,8 @@ export default async function EditInstitutePage({ params }: { params: Promise<{ 
         where: { id },
         include: {
             users: {
-                where: { roles: { has: "ADMIN" } }
+                where: { roles: { has: "ADMIN" } },
+                select: { id: true, name: true, email: true }
             }
         }
     });

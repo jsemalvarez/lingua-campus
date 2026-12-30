@@ -14,9 +14,15 @@ export default async function GuardianDetailPage({ params }: { params: Promise<{
 
     const guardian = await prisma.user.findUnique({
         where: { id: id },
-        include: {
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            roles: true,
+            instituteId: true,
             guardianLinks: {
-                include: { student: true }
+                select: { relation: true, student: { select: { id: true, name: true } } }
             }
         }
     });
@@ -42,7 +48,7 @@ export default async function GuardianDetailPage({ params }: { params: Promise<{
                     <h1 className="text-3xl font-bold tracking-tight">Ficha del Tutor</h1>
                 </header>
 
-                <GuardianProfileView guardian={guardian as any} />
+                <GuardianProfileView guardian={guardian} />
             </main>
         </div>
     );

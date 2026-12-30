@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { PUBLISHED_COURSE_STATUSES } from "@/lib/courseDraft";
-import { INSTITUTE_STAFF, requireRole } from "@/lib/authz";
+import { requireRole } from "@/lib/authz";
 import { Navbar } from "@/components/layout/Navbar";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -12,7 +12,8 @@ import { formatDate } from "@/lib/dates";
 import { SeasonTitle } from "@/components/seasons/SeasonSticker";
 
 export default async function TeachersPage() {
-    const user = await requireRole(INSTITUTE_STAFF);
+    // Sólo Dirección, como dice el menú y como la ficha a la que lleva (SEC-16).
+    const user = await requireRole(["ADMIN"]);
     if (!user) redirect("/dashboard");
 
     const activeRole = user.activeRole;
@@ -24,7 +25,13 @@ export default async function TeachersPage() {
             status: "ACTIVE",
             roles: { hasSome: ["TEACHER", "SECRETARY"] }
         },
-        include: {
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            roles: true,
+            createdAt: true,
             // Los cursos donde figuran como titulares. El borrador no cuenta hasta que se publica (FEAT-40).
             courses: { where: { status: { in: [...PUBLISHED_COURSE_STATUSES] } } }
         },
